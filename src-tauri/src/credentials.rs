@@ -63,14 +63,26 @@ fn entry_for(provider: &str) -> Result<Entry, String> {
 /// Builds the `credentials/set` notification frame (ADR-0002 framing).
 /// `None` clears the provider sidecar-side.
 fn credentials_frame(provider: &str, token: Option<&str>) -> Zeroizing<Vec<u8>> {
-    let body = serde_json::json!({
-        "jsonrpc": "2.0",
-        "method": "credentials/set",
-        "params": { "provider": provider, "token": token },
-    })
-    .to_string();
-    let frame = format!("Content-Length: {}\r\n\r\n{}", body.len(), body);
-    Zeroizing::new(frame.into_bytes())
+    #[derive(Serialize)]
+    struct Params<'a> {
+        provider: &'a str,
+        token: Option<&'a str>,
+    }
+
+    // Borrow the token. Reserve for worst-case JSON escaping (six bytes per
+    // input byte) so growth cannot leave a plaintext copy in freed memory.
+    let mut body = Zeroizing::new(Vec::with_capacity(
+        128 + 6 * (provider.len() + token.map_or(0, str::len)),
+    ));
+    body.extend_from_slice(br#"{"jsonrpc":"2.0","method":"credentials/set","params":"#);
+    serde_json::to_writer(&mut *body, &Params { provider, token })
+        .expect("serializing credential strings into memory");
+    body.push(b'}');
+    let header = format!("Content-Length: {}\r\n\r\n", body.len());
+    let mut frame = Zeroizing::new(Vec::with_capacity(header.len() + body.len()));
+    frame.extend_from_slice(header.as_bytes());
+    frame.extend_from_slice(&body);
+    frame
 }
 
 /// Operator-command path (save/clear): marks the provider operator-owned so
@@ -248,6 +260,27 @@ pub fn preload_into_sidecar(state: &SidecarState) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn credential_frame_preserves_byte_length_escaping_and_null() {
+        let long = "\"".repeat(MAX_TOKEN_LEN);
+        for token in [None, Some("synthetic-λ\\\""), Some(long.as_str())] {
+            let frame = credentials_frame("ado", token);
+            let (header, body) = std::str::from_utf8(&frame)
+                .unwrap()
+                .split_once("\r\n\r\n")
+                .unwrap();
+            assert_eq!(header, format!("Content-Length: {}", body.len()));
+            let parsed: serde_json::Value = serde_json::from_str(body).unwrap();
+            assert_eq!(
+                parsed,
+                serde_json::json!({
+                    "jsonrpc": "2.0", "method": "credentials/set",
+                    "params": {"provider": "ado", "token": token}
+                })
+            );
+        }
+    }
 
     #[test]
     fn save_failures_expose_only_the_stage() {
