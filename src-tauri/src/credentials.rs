@@ -63,14 +63,26 @@ fn entry_for(provider: &str) -> Result<Entry, String> {
 /// Builds the `credentials/set` notification frame (ADR-0002 framing).
 /// `None` clears the provider sidecar-side.
 fn credentials_frame(provider: &str, token: Option<&str>) -> Zeroizing<Vec<u8>> {
-    let body = serde_json::json!({
-        "jsonrpc": "2.0",
-        "method": "credentials/set",
-        "params": { "provider": provider, "token": token },
-    })
-    .to_string();
-    let frame = format!("Content-Length: {}\r\n\r\n{}", body.len(), body);
-    Zeroizing::new(frame.into_bytes())
+    #[derive(Serialize)]
+    struct Params<'a> {
+        provider: &'a str,
+        token: Option<&'a str>,
+    }
+
+    // Borrow the token. Reserve for worst-case JSON escaping (six bytes per
+    // input byte) so growth cannot leave a plaintext copy in freed memory.
+    let mut body = Zeroizing::new(Vec::with_capacity(
+        128 + 6 * (provider.len() + token.map_or(0, str::len)),
+    ));
+    body.extend_from_slice(br#"{"jsonrpc":"2.0","method":"credentials/set","params":"#);
+    serde_json::to_writer(&mut *body, &Params { provider, token })
+        .expect("serializing credential strings into memory");
+    body.push(b'}');
+    let header = format!("Content-Length: {}\r\n\r\n", body.len());
+    let mut frame = Zeroizing::new(Vec::with_capacity(header.len() + body.len()));
+    frame.extend_from_slice(header.as_bytes());
+    frame.extend_from_slice(&body);
+    frame
 }
 
 /// Operator-command path (save/clear): marks the provider operator-owned so
@@ -87,42 +99,51 @@ fn push_to_sidecar(
         .map_err(|_| "failed to deliver credential to sidecar".to_string())
 }
 
-/// Store a token in the OS keychain and deliver it to the running sidecar.
-/// The WebView calls this once with operator-pasted input and never sees the
-/// token again — there is deliberately no `credential_get`.
+/// Only a confirmed pre-write failure permits retrying an earlier deletion.
+/// Never send the underlying Keychain or delivery error to the WebView.
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SaveFailure {
+    NotStored,
+    DeliveryFailed,
+    Unknown,
+}
+
 #[tauri::command]
 pub async fn credential_save(
     app: AppHandle,
     provider: String,
     token: String,
-) -> Result<(), String> {
+) -> Result<(), SaveFailure> {
+    let token = Zeroizing::new(token);
     tauri::async_runtime::spawn_blocking(move || {
-        save(&app.state::<SidecarState>(), provider, token)
+        let state = app.state::<SidecarState>();
+        let _action = state
+            .credential_actions
+            .lock(&provider)
+            .map_err(|_| SaveFailure::NotStored)?;
+        save(&state, &provider, &token, || {
+            entry_for(&provider)?
+                .set_password(&token)
+                .map_err(|_| "credential store failed".to_string())
+        })
     })
     .await
-    .map_err(|_| "credential worker failed".to_string())?
+    .map_err(|_| SaveFailure::Unknown)?
 }
 
-fn save(state: &SidecarState, provider: String, token: String) -> Result<(), String> {
-    let token = Zeroizing::new(token);
-    let _action = state.credential_actions.lock(&provider)?;
-    if token.is_empty() || token.len() > MAX_TOKEN_LEN {
-        return Err(format!("token must be 1..={MAX_TOKEN_LEN} characters"));
+fn save(
+    state: &SidecarState,
+    provider: &str,
+    token: &str,
+    store: impl FnOnce() -> Result<(), String>,
+) -> Result<(), SaveFailure> {
+    if token.is_empty() || token.len() > MAX_TOKEN_LEN || token.chars().any(char::is_control) {
+        return Err(SaveFailure::NotStored);
     }
-    if token.chars().any(char::is_control) {
-        return Err("token contains control characters".into());
-    }
-
-    entry_for(&provider)?
-        .set_password(&token)
-        .map_err(|e| format!("credential store error: {e}"))?;
-    deliver_saved(state, &provider, &token)
-}
-
-fn deliver_saved(state: &SidecarState, provider: &str, token: &str) -> Result<(), String> {
-    // Until delivery succeeds, the sidecar may still have the old credential.
-    // A pending clear can safely retry its delivery without touching Keychain.
-    push_to_sidecar(state, provider, Some(token))?;
+    store().map_err(|_| SaveFailure::NotStored)?;
+    // A pending delivery-only clear can still remove the old sidecar token.
+    push_to_sidecar(state, provider, Some(token)).map_err(|_| SaveFailure::DeliveryFailed)?;
     state.set_pending_clear(provider, false);
     Ok(())
 }
@@ -241,13 +262,67 @@ mod tests {
     use super::*;
 
     #[test]
+    fn credential_frame_preserves_byte_length_escaping_and_null() {
+        let long = "\"".repeat(MAX_TOKEN_LEN);
+        for token in [None, Some("synthetic-λ\\\""), Some(long.as_str())] {
+            let frame = credentials_frame("ado", token);
+            let (header, body) = std::str::from_utf8(&frame)
+                .unwrap()
+                .split_once("\r\n\r\n")
+                .unwrap();
+            assert_eq!(header, format!("Content-Length: {}", body.len()));
+            let parsed: serde_json::Value = serde_json::from_str(body).unwrap();
+            assert_eq!(
+                parsed,
+                serde_json::json!({
+                    "jsonrpc": "2.0", "method": "credentials/set",
+                    "params": {"provider": "ado", "token": token}
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn save_failures_expose_only_the_stage() {
+        let state = SidecarState::default();
+        state.set_pending_clear("ado", true);
+        let error = save(
+            &state,
+            "github",
+            "synthetic",
+            || Err("private error".into()),
+        )
+        .unwrap_err();
+        assert_eq!(serde_json::to_value(error).unwrap(), "notStored");
+        assert_eq!(
+            serde_json::to_value(SaveFailure::DeliveryFailed).unwrap(),
+            "deliveryFailed"
+        );
+        assert_eq!(
+            serde_json::to_value(SaveFailure::Unknown).unwrap(),
+            "unknown"
+        );
+        assert_eq!(
+            save(&state, "github", "", || panic!(
+                "invalid token reached store"
+            )),
+            Err(SaveFailure::NotStored)
+        );
+        assert!(state.has_pending_clear("ado"));
+        assert!(!state.has_pending_clear("github"));
+    }
+
+    #[test]
     fn failed_replacement_delivery_keeps_old_retry_provider_scoped() {
         let state = SidecarState::default();
         state.set_pending_clear("github", true);
         state.set_pending_clear("ado", true);
 
         // No running child, so the delivery fails after the simulated durable save.
-        assert!(deliver_saved(&state, "github", "synthetic-test-value").is_err());
+        assert_eq!(
+            save(&state, "github", "synthetic-test-value", || Ok(())),
+            Err(SaveFailure::DeliveryFailed)
+        );
         assert!(state.has_pending_clear("github"));
         assert!(state.has_pending_clear("ado"));
 
