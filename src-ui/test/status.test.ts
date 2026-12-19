@@ -256,6 +256,38 @@ describe('Status panel Keychain controls', () => {
     ]);
   });
 
+  it.each([
+    ['notStored', true],
+    ['deliveryFailed', false],
+    ['unknown', false],
+  ] as const)('handles failed deletion followed by Save failure (%s)', async (failure, retry) => {
+    let attempted = false;
+    shell.mockImplementation(async (command, args) => {
+      if (command === 'credential_clear') {
+        attempted = true;
+        throw new Error('Keychain unavailable');
+      }
+      if (command === 'credential_save') throw failure;
+      const unavailable = attempted && (args as { provider: string }).provider === 'github';
+      return { store: unavailable ? 'store-unavailable' : 'configured', retryClear: false };
+    });
+    panel.update(snapshot('auth-failed'));
+    panel.toggle();
+    await vi.waitFor(() => expect(status('github')).toBe('Credential stored in Keychain'));
+    button('github', 'Clear').click();
+    await vi.waitFor(() => expect(status('github')).toBe('Keychain unavailable'));
+    expect(button('github', 'Retry Clear').hidden).toBe(false);
+    card('github').querySelector('input')!.value = 'synthetic-replacement';
+    button('github', 'Save').click();
+    await vi.waitFor(() => expect(status('github')).toBe('Keychain unavailable'));
+    const message = card('github').querySelector('[role=alert]')?.textContent;
+    expect(message).toContain('Save failed.');
+    expect(message?.includes('Removal from the running app is unconfirmed.')).toBe(retry);
+    expect(button('github', retry ? 'Retry Clear' : 'Clear').hidden).toBe(!retry);
+    expect(button('ado', 'Clear').hidden).toBe(false);
+    expect(card('ado').querySelector('[role=alert]')?.textContent).toBe('');
+  });
+
   it('retries delivery without deleting a saved replacement after a failed save delivery', async () => {
     let replacementSaved = false;
     let pendingDelivery = true;

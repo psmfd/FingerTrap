@@ -224,13 +224,14 @@ class CredentialControls {
     this.updateControls();
     if (mutation) {
       this.mutationError = '';
-      if (mutation.kind === 'save') this.clearFailed = false;
       try {
         await mutation.run();
         this.clearFailed = false;
         this.pendingDelivery = false;
-      } catch {
-        // The Keychain mutation may have succeeded before sidecar delivery failed.
+      } catch (failure) {
+        // A replacement may already exist unless the shell confirmed no write.
+        // Keep delivery-only recovery independent of a local deletion retry.
+        if (mutation.kind === 'save' && failure !== 'notStored') this.clearFailed = false;
         if (mutation.kind === 'clear') this.clearFailed = true;
         this.mutationError = mutation.kind === 'save' ? 'Save failed.' : 'Clear failed.';
       }
