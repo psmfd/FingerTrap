@@ -298,8 +298,10 @@
     "scripts/test.mjs",
     "scripts/check-provenance.mjs",
     "contracts/runtime-profile.v1.cases.json",
+    "contracts/session-isolation.v1.cases.json",
     "runtime/profile.ts",
     "runtime/test/profile.test.ts",
+    "runtime/test/session-isolation.test.ts",
     "import-slices.json",
     "scripts/lib/import-manifest.mjs",
     "scripts/test/import-manifest.test.mjs"

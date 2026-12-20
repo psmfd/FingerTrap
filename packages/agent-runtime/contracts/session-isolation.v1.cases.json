@@ -1,0 +1,19 @@
+{
+  "runtimeId": "pi-0.85.1-psmfd.1",
+  "workspace": "shared",
+  "sessionId": "s-42",
+  "entries": [
+    {"root":"profiles/alpha/agent/sessions","workspace":"shared","id":"s-42","marker":"forecast"},
+    {"root":"profiles/beta/agent/sessions","workspace":"shared","id":"s-42","marker":"itinerary"},
+    {"root":"operator","workspace":"shared","id":"s-42","marker":"notebook"},
+    {"root":"profiles/alpha/agent/sessions","workspace":"other","id":"s-42","marker":"other workspace"},
+    {"root":"profiles/beta/agent/sessions","workspace":"shared","id":"s-43","marker":"other session"}
+  ],
+  "cases": [
+    {"profile":"alpha","read":"profiles/alpha/agent/sessions","result":"forecast"},
+    {"profile":"beta","read":"profiles/beta/agent/sessions","result":"itinerary"},
+    {"profile":null,"read":"operator","result":"notebook"},
+    {"profile":"missing","read":"profiles/missing/agent/sessions","result":"missing-root"},
+    {"profile":"../beta","read":null,"result":"invalid-profile"}
+  ]
+}
