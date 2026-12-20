@@ -5,7 +5,11 @@ Ported [CF-2a](cf2-profile-session-contract.md) from 8fc932e onto dev
 profile parsers. See WORK_LOG.md for negative controls and toolchain fixes.
 No production selection, credential, runtime pin or backend change.
 
-Next verify draft CI on all platforms before CF-3. Begin CF-3 with a
+CF-2b commit 55ef943 pushed to [draft #262](https://github.com/psmfd/FingerTrap/pull/262)
+against dev. CI started on all three platforms. No activation or merge.
+Check with `gh pr checks 262 --repo psmfd/FingerTrap` before CF-3.
+
+Begin CF-3 with a
 failing sidecar test for session and worktree reads across profile roots.
 Live resume remains blocked by pre-trust writes and managed startup policy.
 Reproduce with ~/.dotnet first on PATH and DOTNET_ROOT set to ~/.dotnet,

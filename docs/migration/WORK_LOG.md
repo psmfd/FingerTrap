@@ -3670,3 +3670,7 @@ fixture failed SessionIsolationTests. Restoring the fixture passed 1/1.
 The scanner initially lacked cache access and passed with host access.
 Next scan the staged changes and verify draft CI. See STATUS.md for reruns.
 No physical store, provider, real child or live resume exercised.
+
+CF-2b commit 55ef943 pushed to [draft #262](https://github.com/psmfd/FingerTrap/pull/262)
+against dev. CI started on all three platforms. No activation or merge.
+Check with `gh pr checks 262 --repo psmfd/FingerTrap` before CF-3.
