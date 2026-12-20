@@ -79,8 +79,10 @@
       "path": "extensions/cache-meter/test/record.test.ts",
       "source_path": "agent/extensions/cache-meter/test/record.test.ts",
       "source_blob": "1bf80f37226e242142e397998adc9dc43edacb51",
-      "sha256": "4d27fc07abe1414db92b74565b58aa4be0f8fde4be0f220184c80bed56c41811",
-      "transformations": [],
+      "sha256": "24855fb4d4d61a8f2cca6e9d224eded0cebd85191fd987d3509874ebf1d39464",
+      "transformations": [
+        "Removed a redundant TypeScript assertion for typescript-eslint 8.76.0. Test inputs and expected values are unchanged."
+      ],
       "slice": "M1a",
       "source": {
         "repo": "psmfd/pi_config",
@@ -208,9 +210,10 @@
       "path": "extensions/token-meter/test/record.test.ts",
       "source_path": "agent/extensions/token-meter/test/record.test.ts",
       "source_blob": "d3ab4a7c6c9921ba7617e783e13b4c49cf547f0f",
-      "sha256": "db20f72105a0c6c260b7a5448dc09e26be5be56c589794351edde7d1e9d2c8d4",
+      "sha256": "b3a45732374aa8ff9c98b0151a4ff5f451f967484d841c5a00975fbad1b34c11",
       "transformations": [
-        "Removed one trailing blank line to pass new-file whitespace checks; test assertions are unchanged."
+        "Removed one trailing blank line to pass new-file whitespace checks; test assertions are unchanged.",
+        "Removed a redundant TypeScript assertion for typescript-eslint 8.76.0. Test inputs and expected values are unchanged."
       ],
       "slice": "M1a",
       "source": {

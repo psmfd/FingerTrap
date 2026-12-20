@@ -44,7 +44,7 @@ test("buildRecord defaults missing usage fields to 0 and cost to null", () => {
 
 test("buildRecord coerces non-finite usage values to 0", () => {
   const rec = buildRecord(
-    { role: "assistant", usage: { input: Number.NaN, cacheRead: Infinity } as never },
+    { role: "assistant", usage: { input: Number.NaN, cacheRead: Infinity } },
     CTX,
   );
   assert.equal(rec?.input, 0);
