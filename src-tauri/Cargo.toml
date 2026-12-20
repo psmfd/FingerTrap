@@ -1,6 +1,6 @@
 [package]
 name = "fingertrap"
-version = "0.1.0"
+version = "0.6.0"
 description = "FingerTrap — personal terminal application"
 authors = ["Paul Davis"]
 edition = "2021"
