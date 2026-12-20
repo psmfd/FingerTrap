@@ -14,10 +14,25 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\FingerTrap.Sidecar\FingerTrap.Sidecar.csproj" />
     <ProjectReference Include="..\..\src\FingerTrap.Sidecar.Abstractions\FingerTrap.Sidecar.Abstractions.csproj" />
+    <!-- Build-order only: PiRpcClientTests spawns FakePi's built output as
+         a real child process (located relative to the test output dir),
+         never links against it. -->
+    <ProjectReference Include="..\FakePi\FakePi.csproj" ReferenceOutputAssembly="false" />
+    <!-- Build-order only: VM process tests launch FakeMcm's apphost directly. -->
+    <ProjectReference Include="..\FakeMcm\FakeMcm.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- RPC contract goldens (#139): committed transcripts consumed by the
+         replay lane, plus the recorder's pi extension fixture. -->
+    <Content Include="Goldens\data\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Goldens\fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\packages\agent-runtime\contracts\runtime-profile.v1.cases.json"
+             Link="RuntimeFixtures\runtime-profile.v1.cases.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

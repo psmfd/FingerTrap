@@ -230,6 +230,8 @@ PublishScripts/
 **/[Pp]ackages/*
 # except build/, which is used as an MSBuild target.
 !**/[Pp]ackages/build/
+# FingerTrap's authored TypeScript runtime is not a NuGet cache.
+!/packages/agent-runtime/
 # Uncomment if necessary however generally it will be regenerated when needed
 #!**/[Pp]ackages/repositories.config
 # NuGet v3's project.json files produces more ignorable files
@@ -477,3 +479,7 @@ ehthumbs.db
 .env
 .env.*
 !.env.example
+
+# Local agent/tooling artifacts (never commit — swept into #109 by accident once)
+.cocoindex_code/
+CLAUDE.md

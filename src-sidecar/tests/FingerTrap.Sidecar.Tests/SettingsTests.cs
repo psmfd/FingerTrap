@@ -99,9 +99,57 @@ public sealed class SettingsTests
         // Refuse rather than best-effort: a future schema may reuse a key with
         // different meaning, so reading it under version-1 rules could apply a
         // setting the operator never intended.
-        var ex = Assert.Throws<SettingsException>(() => SettingsLoader.Parse("""{"version": 2}"""));
+        var ex = Assert.Throws<SettingsException>(() => SettingsLoader.Parse("""{"version": 42}"""));
 
-        Assert.Contains("version 2", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("version 42", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_ManagedVersionTwo_PreservesExplicitSelection()
+    {
+        var settings = SettingsLoader.Parse("""
+            {"version":2,"pi":{"mode":"managed","profileId":"alpha","runtimeId":"pi-0.85.1-psmfd.1"}}
+            """);
+        Assert.Equal("managed", settings.Pi?.Mode);
+        Assert.Equal("alpha", settings.Pi?.ProfileId);
+        Assert.Equal("pi-0.85.1-psmfd.1", settings.Pi?.RuntimeId);
+    }
+
+    [Theory]
+    [InlineData("""{"version":1,"pi":{"mode":"managed","profileId":"alpha","runtimeId":"pi-0.85.1"}}""")]
+    [InlineData("""{"version":2}""")]
+    [InlineData("""{"version":2,"pi":{"mode":"Managed","profileId":"alpha","runtimeId":"pi-0.85.1"}}""")]
+    [InlineData("""{"version":2,"pi":{"mode":"managed","profileId":"../alpha","runtimeId":"pi-0.85.1"}}""")]
+    [InlineData("""{"version":2,"pi":{"mode":"managed","profileId":"alpha","runtimeId":"/operator/pi"}}""")]
+    [InlineData("""{"version":2,"pi":{"mode":"managed","profileId":"alpha"}}""")]
+    [InlineData("""{"version":2,"pi":{"mode":"managed","profileId":"alpha","runtimeId":"pi-0.85.1","path":"/operator/pi"}}""")]
+    [InlineData("""{"version":2,"pi":{"mode":"user-managed","profileId":"alpha"}}""")]
+    public void Parse_InvalidManagedSelection_FailsClosed(string json)
+    {
+        Assert.Throws<SettingsException>(() => SettingsLoader.Parse(json));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("/explicit/pi")]
+    public void ResolvePi_UnactivatedManagedSelection_NeverUsesLegacyFallback(string? requested)
+    {
+        using var piEnv = EnvScope("FINGERTRAP_PI", "/ambient/pi");
+        var settings = SettingsLoader.Parse("""
+            {"version":2,"pi":{"mode":"managed","profileId":"alpha","runtimeId":"pi-0.85.1"}}
+            """);
+        var error = Assert.Throws<PiNotFoundException>(() =>
+            PtyService.ResolveExecutable(PaneKind.Pi, requested, settings.Pi));
+        Assert.Contains("managed runtime activation", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ResolvePi_ExplicitUserManagedVersionTwo_RetainsLegacyPrecedence()
+    {
+        using var piEnv = EnvScope("FINGERTRAP_PI", "/ambient/pi");
+        var settings = SettingsLoader.Parse("""{"version":2,"pi":{"mode":"user-managed","path":"/configured/pi"}}""");
+        Assert.Equal("/configured/pi", PtyService.ResolveExecutable(PaneKind.Pi, null, settings.Pi));
+        Assert.Equal("/requested/pi", PtyService.ResolveExecutable(PaneKind.Pi, "/requested/pi", settings.Pi));
     }
 
     [Fact]
@@ -284,5 +332,67 @@ public sealed class SettingsTests
         using var _ = EnvScope(PaneKinds.DefaultKindEnvVar, null);
 
         Assert.Throws<ArgumentException>(() => PaneKinds.Parse(null, new PaneSettings { DefaultKind = "pie" }));
+    }
+
+    // --- keybindings + settings/get (FT-1 slice 3, ADR-0021) ---------------
+
+    [Fact]
+    public void Parse_KeybindingsSection_ReadsMapVerbatim()
+    {
+        var s = SettingsLoader.Parse("""
+            {"version": 1, "keybindings": {"palette.toggle": "ctrl+shift+k", "pane.new": "ctrl+n"}}
+            """);
+
+        Assert.Equal("ctrl+shift+k", s.Keybindings?["palette.toggle"]);
+        Assert.Equal("ctrl+n", s.Keybindings?["pane.new"]);
+    }
+
+    [Fact]
+    public void Parse_NoKeybindingsSection_YieldsNull()
+    {
+        // Absent means "all defaults" — the UI owns the default chords.
+        var s = SettingsLoader.Parse("""{"version": 1}""");
+
+        Assert.Null(s.Keybindings);
+    }
+
+    [Fact]
+    public async Task SettingsGet_Defaults_ReportsPiAndNoBindings()
+    {
+        using var _ = EnvScope(PaneKinds.DefaultKindEnvVar, null);
+        using var surface = new RpcSurface(NSubstitute.Substitute.For<IPtyService>());
+
+        var result = await surface.SettingsGetAsync();
+
+        Assert.Equal("pi", result.PaneDefaultKind);
+        Assert.Empty(result.Keybindings);
+    }
+
+    [Fact]
+    public async Task SettingsGet_ResolvesDefaultKindThroughTheSpawnChain()
+    {
+        // Same resolver as a real unqualified spawn (PaneKinds.Parse): settings
+        // outrank the environment.
+        using var _ = EnvScope(PaneKinds.DefaultKindEnvVar, "pi");
+        using var surface = new RpcSurface(
+            NSubstitute.Substitute.For<IPtyService>(),
+            new PaneSettings { DefaultKind = "shell" });
+
+        var result = await surface.SettingsGetAsync();
+
+        Assert.Equal("shell", result.PaneDefaultKind);
+    }
+
+    [Fact]
+    public async Task SettingsGet_ServesKeybindingOverridesVerbatim()
+    {
+        using var _ = EnvScope(PaneKinds.DefaultKindEnvVar, null);
+        var bindings = new Dictionary<string, string> { ["palette.toggle"] = "ctrl+shift+k" };
+        using var surface = new RpcSurface(
+            NSubstitute.Substitute.For<IPtyService>(), keybindings: bindings);
+
+        var result = await surface.SettingsGetAsync();
+
+        Assert.Equal("ctrl+shift+k", result.Keybindings["palette.toggle"]);
     }
 }

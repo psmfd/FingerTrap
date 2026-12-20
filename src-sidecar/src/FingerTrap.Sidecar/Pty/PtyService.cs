@@ -1,7 +1,11 @@
 using System.Buffers;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using FingerTrap.Sidecar.Abstractions;
+using FingerTrap.Sidecar.Executables;
+using FingerTrap.Sidecar.Processes;
 using FingerTrap.Sidecar.Settings;
+using FingerTrap.Sidecar.Runtime;
 
 namespace FingerTrap.Sidecar.Pty;
 
@@ -18,15 +22,18 @@ internal sealed class PtyService : IPtyService
     private readonly ConcurrentDictionary<string, Session> _sessions = new(StringComparer.Ordinal);
 
     private readonly PiSettings? _piSettings;
+    private readonly PiLaunchContextResolver _launchResolver;
+    private int _disposeStarted;
 
     /// <param name="piSettings">
     /// Persisted pi configuration (N-1, #52), or null to rely on the
     /// environment and PATH alone. Injected rather than loaded here so the
     /// settings file is read exactly once per process, in Program.cs.
     /// </param>
-    public PtyService(PiSettings? piSettings = null)
+    public PtyService(PiSettings? piSettings = null, PiLaunchContextResolver? launchResolver = null)
     {
         _piSettings = piSettings;
+        _launchResolver = launchResolver ?? new PiLaunchContextResolver();
     }
 
     public event EventHandler<PtyOutputEventArgs>? Output;
@@ -38,22 +45,37 @@ internal sealed class PtyService : IPtyService
         ArgumentNullException.ThrowIfNull(sessionId);
         ArgumentNullException.ThrowIfNull(options);
         cancellationToken.ThrowIfCancellationRequested();
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposeStarted) != 0, this);
 
-        var shellPath = ResolveExecutable(options.Kind, options.Shell, _piSettings);
+        var context = options.Kind == PaneKind.Pi
+            ? _launchResolver.Resolve(_piSettings, rpc: false, options.Shell, options.Cwd,
+                options.SessionPath, options.Env, cancellationToken)
+            : null;
+        var shellPath = context?.Executable ?? ResolveExecutable(options.Kind, options.Shell, _piSettings);
+        if (context is { EnvironmentMode: ChildEnvironmentMode.Inherit, WorkingDirectory: { } workingDirectory })
+        {
+            PiExecutableResolver.ValidateLegacyUnixPtyPath(shellPath, workingDirectory);
+        }
 
         var ptyOptions = new global::Porta.Pty.PtyOptions
         {
             App = shellPath,
-            CommandLine = ResolveCommandLine(options.Kind),
-            Cwd = ResolveCwd(options.Cwd),
+            CommandLine = context?.Arguments.ToArray() ?? ResolveCommandLine(options.Kind, options.SessionPath),
+            Cwd = context?.WorkingDirectory ?? ResolveCwd(options.Cwd),
             Cols = Math.Max(1, options.Cols),
             Rows = Math.Max(1, options.Rows),
-            Environment = options.Env is not null
+            EnvironmentMode = context?.EnvironmentMode == ChildEnvironmentMode.Replace
+                ? global::Porta.Pty.EnvironmentMode.Replace : global::Porta.Pty.EnvironmentMode.Inherit,
+            Environment = context is not null
+                ? new Dictionary<string, string>(context.Environment)
+                : options.Env is not null
                 ? new Dictionary<string, string>(options.Env)
                 : new Dictionary<string, string>(),
         };
 
-        var connection = await global::Porta.Pty.PtyProvider.SpawnAsync(ptyOptions, cancellationToken).ConfigureAwait(false);
+        var connection = await ChildSpawnCoordinator.RunAsync(
+            () => global::Porta.Pty.PtyProvider.SpawnAsync(ptyOptions, cancellationToken),
+            cancellationToken).ConfigureAwait(false);
 
         var session = new Session(sessionId, connection);
         if (!_sessions.TryAdd(sessionId, session))
@@ -64,10 +86,9 @@ internal sealed class PtyService : IPtyService
 
         connection.ProcessExited += (_, e) =>
         {
-            // The session may already be out of the map (Close() removes it
-            // before the process dies); dispose the captured session either
-            // way — Dispose is idempotent — so a killed session's timer, CTS
-            // and streams are still released.
+            // Signal waiters before disposing the connection; app shutdown
+            // keeps the PTY reader alive until the process tree is gone.
+            session.MarkExited();
             _sessions.TryRemove(sessionId, out Session? _);
             session.Dispose();
 
@@ -104,36 +125,74 @@ internal sealed class PtyService : IPtyService
 
     public void Close(string sessionId)
     {
-        // Kill, don't Dispose. Dispose tears the read loop down FIRST, and a
-        // PTY child dying with nothing draining the master can wedge
-        // uninterruptibly in terminal teardown on macOS — SIGKILL pending,
-        // waitpid never returning, no exit event (found by the FT-1 stdio
-        // probe; the process sat in `ps` state `?Es` indefinitely). Killing
-        // while the reader still drains lets the process actually exit; the
-        // ProcessExited handler then disposes the session and raises Exited,
-        // so a kill produces the same pty/exit notification as a self-exit.
+        // Kill while the PTY reader is still draining. Process.Kill(true) is
+        // shared with whole-app shutdown so shell grandchildren cannot outlive
+        // a closed pane; the Porta.Pty kill remains the fallback when process
+        // enumeration is unavailable.
         if (_sessions.TryRemove(sessionId, out var session))
         {
-            try
-            {
-                session.Connection.Kill();
-            }
-            catch
-            {
-                // Already exited — the ProcessExited handler owns cleanup.
-            }
+            KillTree(session);
         }
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        foreach (var session in _sessions.Values)
+        if (Interlocked.Exchange(ref _disposeStarted, 1) != 0)
+        {
+            return;
+        }
+
+        var sessions = _sessions.Values.ToArray();
+        _sessions.Clear();
+
+        foreach (var session in sessions)
+        {
+            KillTree(session);
+        }
+
+        try
+        {
+            await Task.WhenAll(sessions.Select(session => session.ExitedTask))
+                .WaitAsync(TimeSpan.FromSeconds(2))
+                .ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            // A broken PTY backend must not make application quit unbounded.
+        }
+
+        foreach (var session in sessions)
         {
             session.Dispose();
         }
+    }
 
-        _sessions.Clear();
-        return ValueTask.CompletedTask;
+    private static void KillTree(Session session)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(session.Connection.Pid);
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+
+            return;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException
+            or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            // Fall through to Porta.Pty's platform-specific direct kill.
+        }
+
+        try
+        {
+            session.Connection.Kill();
+        }
+        catch
+        {
+            // Already exited or already reaped.
+        }
     }
 
     /// <summary>
@@ -141,10 +200,7 @@ internal sealed class PtyService : IPtyService
     /// hatch until the settings system (Native track N-1) exists; a pi
     /// installed somewhere unusual should not require a code change.
     /// </summary>
-    internal const string PiPathEnvVar = "FINGERTRAP_PI";
-
-    /// <summary>Executable name searched for on <c>PATH</c>.</summary>
-    private const string PiExecutableName = "pi";
+    internal const string PiPathEnvVar = Executables.PiExecutableResolver.PiPathEnvVar;
 
     /// <summary>
     /// Map a pane kind onto the executable to spawn.
@@ -174,106 +230,26 @@ internal sealed class PtyService : IPtyService
     /// login shell re-reads the profile files (<c>~/.zprofile</c> on macOS)
     /// where users put <c>PATH</c> additions — a non-login pane shell leaves
     /// user-installed tools unreachable (#77). pi panes are spawned by
-    /// resolved absolute path and take no arguments.
+    /// resolved absolute path and take no arguments, unless the session
+    /// browser is resuming a session (FT-2 slice 5) — then pi gets
+    /// <c>--session &lt;path&gt;</c>, mirroring the RPC-pane spawn
+    /// (<see cref="PiRpc.RpcPaneService"/>).
     /// </remarks>
-    internal static string[] ResolveCommandLine(PaneKind kind) => kind switch
+    internal static string[] ResolveCommandLine(PaneKind kind, string? sessionPath = null) => kind switch
     {
         PaneKind.Shell => new[] { "-l" },
+        PaneKind.Pi when !string.IsNullOrEmpty(sessionPath) => new[] { "--session", sessionPath },
         _ => Array.Empty<string>(),
     };
 
     /// <summary>
     /// Locate the pi executable: explicit request, then settings, then
-    /// <see cref="PiPathEnvVar"/>, then <c>PATH</c>. Throws rather than
-    /// falling back.
+    /// <see cref="PiPathEnvVar"/>, then <c>PATH</c>. Delegates to the shared
+    /// <see cref="Executables.PiExecutableResolver"/> (FT-2 slice 2) so PTY
+    /// panes and native RPC panes cannot diverge on which pi they find.
     /// </summary>
-    internal static string ResolvePi(string? requested, PiSettings? settings = null)
-    {
-        if (!string.IsNullOrEmpty(requested))
-        {
-            return requested;
-        }
-
-        // Settings outrank the environment (N-1, #52); the env var survives as
-        // a lower layer for ephemeral overrides rather than being retired.
-        if (!string.IsNullOrEmpty(settings?.Path))
-        {
-            return settings.Path;
-        }
-
-        var fromEnv = Environment.GetEnvironmentVariable(PiPathEnvVar);
-        if (!string.IsNullOrEmpty(fromEnv))
-        {
-            return fromEnv;
-        }
-
-        var onPath = FindOnPath(PiExecutableName);
-        if (onPath is not null)
-        {
-            return onPath;
-        }
-
-        throw new PiNotFoundException(
-            $"no pi executable found. Tried: the spawn request's explicit path, settings pi.path, " +
-            $"${PiPathEnvVar}, then PATH. Fix: install pi, set pi.path in settings.json or " +
-            $"{PiPathEnvVar}=/path/to/pi, or request a shell pane instead.");
-    }
-
-    /// <summary>
-    /// First executable match for <paramref name="name"/> across <c>PATH</c>,
-    /// or null.
-    /// </summary>
-    /// <remarks>
-    /// Hand-rolled rather than shelling out to <c>which</c>/<c>where</c>:
-    /// spawning a process to decide what to spawn is a needless dependency on
-    /// yet another binary being present, and this runs on the pane-open path.
-    /// The executable-bit check is what stops a same-named directory or a
-    /// non-executable file from being returned as a usable answer.
-    /// </remarks>
-    private static string? FindOnPath(string name)
-    {
-        var path = Environment.GetEnvironmentVariable("PATH");
-        if (string.IsNullOrEmpty(path))
-        {
-            return null;
-        }
-
-        foreach (var dir in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-        {
-            string candidate;
-            try
-            {
-                candidate = Path.Combine(dir.Trim(), name);
-            }
-            catch (ArgumentException)
-            {
-                // A PATH entry containing invalid path characters is skipped
-                // rather than aborting the whole search — one bad entry must
-                // not hide a good one further along.
-                continue;
-            }
-
-            if (!File.Exists(candidate))
-            {
-                continue;
-            }
-
-            if (OperatingSystem.IsWindows())
-            {
-                return candidate;
-            }
-
-            var mode = File.GetUnixFileMode(candidate);
-            const UnixFileMode AnyExecute =
-                UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
-            if ((mode & AnyExecute) != 0)
-            {
-                return candidate;
-            }
-        }
-
-        return null;
-    }
+    internal static string ResolvePi(string? requested, PiSettings? settings = null) =>
+        Executables.PiExecutableResolver.ResolvePi(requested, settings);
 
     private static string ResolveShell(string? requested)
     {
@@ -378,6 +354,8 @@ internal sealed class PtyService : IPtyService
         private int _pendingRows;
         private Timer? _resizeTimer;
         private bool _disposed;
+        private readonly TaskCompletionSource _exited =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Session(string id, global::Porta.Pty.IPtyConnection connection)
         {
@@ -390,6 +368,10 @@ internal sealed class PtyService : IPtyService
         public global::Porta.Pty.IPtyConnection Connection { get; }
 
         public CancellationTokenSource Cancellation { get; } = new();
+
+        public Task ExitedTask => _exited.Task;
+
+        public void MarkExited() => _exited.TrySetResult();
 
         public void QueueResize(int cols, int rows)
         {

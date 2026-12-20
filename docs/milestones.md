@@ -1,16 +1,33 @@
 # Milestones
 
+**Migration accepted (2026-10-20):**
+[ADR-0034](../adrs/0034-own-agent-runtime-and-retire-pi-config.md) establishes
+FingerTrap as the development home for functionality migrating from pi_config.
+The approved sequence covers component inventory, source import, an isolated
+managed profile, SDK-worker evaluation, managed distribution, and eventual
+pi_config retirement. The [component inventory and issue ledger](migration/README.md)
+are recorded, with successor issues #200–#206.
+[M1a: token/cache meters](migration/m1a-import.md) is imported and validated
+locally in an inactive package. Remaining M1 imports and managed-profile
+isolation are pending. The executable/RPC backend stays in use.
+Production SDK adoption requires a subsequent decision. Existing approval,
+credential, platform, and release
+gates remain in force.
+
 FingerTrap is sequenced as **two parallel tracks**.
 
 The **Home track** (FT-0 … FT-3) delivers the pi Home interface — the shell the
-operator lives in. Its phases and gates are defined by `pi_config`'s curated
-feature plan (`notes/curated-feature-plan.md`, Track 6), which elevated
-FingerTrap from a long-horizon item to the Home interface on 2026-08-11.
-`pi_config` remains the governance home: the phase gates, the credential
-policy, and the migration map live there. FingerTrap **renders and hosts; it
-never owns policy, credential policy, or approval semantics**.
+operator lives in. Its phases originated in `pi_config`'s curated feature
+plan (`notes/curated-feature-plan.md`, Track 6), which elevated FingerTrap to
+the Home interface on 2026-08-11. Under ADR-0034, FingerTrap now owns planning
+and development of the migrating runtime, policy, and approval semantics.
+Existing runtime enforcement remains in place until each component is migrated
+and verified. Source ownership does not grant the WebView approval authority:
+it renders output and collects intent; protected operations retain their
+current refusal/TUI path until a trusted native approval design is implemented.
+Existing application-safety confirmations retain their established scope.
 
-The **Native track** (N-1 … N-4) carries FingerTrap's own terminal features —
+The **Native track** (N-1 … N-5) carries FingerTrap's own terminal features —
 the ones that predate the Home framing and have no place in it. They are
 sequenced separately so that elevating the Home work does not silently drop
 them. See [ADR-0012](../adrs/0012-home-phase-resequencing.md) for why the plan
@@ -22,17 +39,19 @@ individual item says otherwise.
 ## Status at a glance
 
 | Item | Track | State |
-|---|---|---|
+| --- | --- | --- |
 | M0 — Skeleton | foundation | **complete** |
 | M1 — Local PTY (Linux + macOS) | foundation | **complete** (v0.3.0) |
 | FT-0 — Revive + host | Home | **complete** ([#46](https://github.com/psmfd/FingerTrap/issues/46), PRs #47–#50, #53) |
-| FT-1 — Chrome | Home | **in progress** ([#58](https://github.com/psmfd/FingerTrap/issues/58), ADR-0021; slice 1 landed) |
-| FT-2 — Structured control + observability | Home | not started |
+| FT-1 — Chrome | Home | **complete** ([#58](https://github.com/psmfd/FingerTrap/issues/58), ADR-0021; slices 1–3, follow-ups [#70](https://github.com/psmfd/FingerTrap/issues/70)/[#72](https://github.com/psmfd/FingerTrap/issues/72), and splits ([#118](https://github.com/psmfd/FingerTrap/issues/118), ADR-0024)) |
+| FT-2 — Structured control + observability | Home | **control scope complete** ([#120](https://github.com/psmfd/FingerTrap/issues/120)): native RPC panes, session list/resume, worktree-orphan surfacing, model/status readouts, hello ready-gate/version — all delivered and operator-smoke-validated. The two additive panels are deferred to their own slices: observability dashboards [#157](https://github.com/psmfd/FingerTrap/issues/157), expertise drafts panel [#158](https://github.com/psmfd/FingerTrap/issues/158) |
 | FT-3 — Tool host | Home | not started |
+| Agent runtime migration | Home | **inventory and M1a source import complete locally** (ADR-0034, [import report](migration/m1a-import.md)); package inactive; remaining imports [#200](https://github.com/psmfd/FingerTrap/issues/200) and profile isolation [#201](https://github.com/psmfd/FingerTrap/issues/201) pending; SDK adoption undecided ([#202](https://github.com/psmfd/FingerTrap/issues/202)) |
 | N-1 — Settings and persistence | Native | **in progress** ([#51](https://github.com/psmfd/FingerTrap/issues/51); settings foundation landed, ADR-0014) |
 | N-2 — Packaging | Native | partially standing (semantic-release wired) |
 | N-3 — SSH terminal | Native | not started |
 | N-4 — SFTP tree | Native | not started |
+| N-5 — VM host | Native | **provider foundation landed** ([#169](https://github.com/psmfd/FingerTrap/issues/169); contract [#172](https://github.com/psmfd/FingerTrap/issues/172), fake-only provider [#174](https://github.com/psmfd/FingerTrap/issues/174), Darwin spawn hardening [#175](https://github.com/psmfd/FingerTrap/issues/175), ADR-0029/0030). Production status remains blocked on [mcm#80](https://github.com/psmfd/mac-container-machine/issues/80); normalized list remains blocked on [mcm#81](https://github.com/psmfd/mac-container-machine/issues/81). |
 
 Windows remains deferred across the PTY layer: `pty/spawn` throws
 `PlatformNotSupportedException` until a ConPty backend lands.
@@ -127,8 +146,8 @@ the status bar rendering providers dynamically off provider events), and the
 whole of M6 (global keymap, command palette on Cmd/Ctrl+P, configurable
 bindings, commands invoking RPC methods or UI actions).
 
-Credentials at this phase are **bounded static** under policy stated in
-`pi_config`: fine-grained PATs or ADO equivalents, read-only scopes only,
+Credentials at this phase remain **bounded static** under the inherited policy
+now maintained in FingerTrap: fine-grained PATs or ADO equivalents, read-only scopes only,
 native expiry required (no non-expiring tokens), OS-keychain-or-equivalent
 storage. FT-3's minted leases are the terminus.
 
@@ -137,29 +156,54 @@ storage. FT-3's minted leases are the terminus.
 **Gate:** FT-1, **and** an RPC-contract study note — in `pi_config`'s `notes/`
 or this repo's `docs/` — enumerating the `pi --mode rpc` methods and events
 FT-2 consumes, verified against the pinned pi version, with gaps filed as
-issues.
+issues. **Satisfied:** FT-1 complete ([#58](https://github.com/psmfd/FingerTrap/issues/58));
+the study note is [rpc-contract.md](rpc-contract.md) (verified against
+`v0.84.1-psmfd.1`, re-verified at `v0.84.2-psmfd.1` via the #139 golden
+re-record; gaps filed as psmfd/pi#54–#57 and psmfd/pi_config#1018, of which
+pi#54/#56/#57 shipped in `v0.84.2-psmfd.1`).
+Tracked as [#120](https://github.com/psmfd/FingerTrap/issues/120).
 
 The sidecar drives `pi --mode rpc`: session list and resume, worktree-orphan
-surfacing, model and status readouts. Read-only observability dashboards over
-`pi_config`'s meter JSONL files — **observe from outside**: FingerTrap
-renders, the recorders stay in `pi_config`.
+surfacing, model and status readouts — **the control scope, delivered and
+validated by the first operator GUI smoke** (2026-08-21). That smoke also
+found and fixed three defects the unit tests structurally could not catch:
+a stuck command-palette overlay ([#154](https://github.com/psmfd/FingerTrap/pull/154)),
+a UI↔sidecar RPC arg-count mismatch on the session browser
+([#156](https://github.com/psmfd/FingerTrap/pull/156)), and a login-PATH gap
+that hid user tools from pi extensions on a Finder launch
+([#155](https://github.com/psmfd/FingerTrap/issues/155)); plus the control-finish
+follow-ups — hello version in the pane header ([#150](https://github.com/psmfd/FingerTrap/issues/150)),
+live tab rename ([#133](https://github.com/psmfd/FingerTrap/issues/133)), and
+crash-orphan reaping ([#124](https://github.com/psmfd/FingerTrap/issues/124)).
 
-Also the native counterpart of the expertise drafts-review panel (`pi_config`
-curated plan, Track 5 rung 4) — **display and intent only**. The single-use
-approval ledger and its semantics stay in `pi_config`.
+Two additive pieces of the original scope are **deferred to their own
+slices**, tracked and not dropped:
+
+- Read-only observability dashboards over the runtime's meter JSONL files —
+  **observe from outside**; the recorders and schemas migrate from pi_config
+  into FingerTrap's runtime package under ADR-0034
+  ([#157](https://github.com/psmfd/FingerTrap/issues/157)).
+- The native counterpart of the expertise drafts-review panel (originally
+  pi_config curated plan, Track 5 rung 4) — **display and intent only** until
+  the trusted native approval design is implemented. The ledger and policy
+  source migrate under ADR-0034 while current approval restrictions remain
+  enforced ([#158](https://github.com/psmfd/FingerTrap/issues/158)).
 
 ### FT-3 — Tool host
 
-**Gate:** `pi_config`'s Track 3 Phase 2 — credential broker and grant
-enforcement — live. Phase 1's engine alone is insufficient, because FT-3's
-deliverable is a credential-holding backend.
+**Gate:** credential broker and grant enforcement live — the requirement
+inherited from pi_config's Track 3 Phase 2, now owned by FingerTrap under
+ADR-0034. Phase 1's engine alone is insufficient, because FT-3's deliverable
+is a credential-holding backend.
 
 Sidecar JSON-RPC methods exposed as digest-reviewed descriptors: the .NET
 tool-authoring path. The sidecar becomes a credential-holding backend behind
 the broker's discipline, using minted leases.
 
-Descriptor authoring, review, digests, grants, and approval ledgers remain in
-`pi_config`. FingerTrap hosts tool *backends*, never tool *authority*.
+Descriptor authoring, review, digests, grants, and approval ledgers migrate
+into FingerTrap's runtime under ADR-0034. Tool backends remain subject to
+those controls; source ownership does not authorize a generic sidecar bridge
+or make WebView intent an approval.
 
 ## Native track
 
@@ -211,13 +255,39 @@ rail. File download and upload. Drag-and-drop into the active terminal pane.
 Depends on N-3 — the shared-auth constraint above is the reason the two are
 adjacent and ordered.
 
+### N-5 — VM host
+
+FingerTrap observes and eventually manages the Lima VMs owned by
+[mac-container-machine](https://github.com/psmfd/mac-container-machine) (mcm),
+and opens repo-scoped VM terminal panes without duplicating mcm's machine,
+profile, or provisioning semantics. The .NET sidecar invokes an explicitly
+approved mcm client entrypoint behind `IVmProvider`; mcm remains the source of
+machine state and lifecycle behavior.
+
+The first implementation slice is macOS-only, read-only status infrastructure:
+interfaces, a bounded subprocess runner exercised only against fake-mcm, a
+versioned source-generated JSON parser, and the trust/authorization seams. A
+later shell-approval slice and mcm's client-safe status contract
+([mcm#80](https://github.com/psmfd/mac-container-machine/issues/80)) gate real
+mcm launches. VM listing waits for normalized mcm-owned rows
+([mcm#81](https://github.com/psmfd/mac-container-machine/issues/81)); FingerTrap
+does not bind to raw Lima JSON.
+
+Later slices add endpoint resolution, VM terminal panes, repo mappings,
+lifecycle operations, destructive-action confirmation, and deep links. See
+[#169](https://github.com/psmfd/FingerTrap/issues/169) for the ledger and
+[ADR-0029](../adrs/0029-vm-provider-and-subprocess-trust-contract.md) for the
+provider, process, trust, and untrusted-output boundaries. N-5 may interleave
+with N-1 through N-4; its individual upstream gates, rather than the numeric
+order, control when each slice starts.
+
 ## M-number mapping
 
 Existing issues and ADRs cite M-numbers. This table keeps those references
 resolvable; the M-numbers themselves are retired.
 
 | Was | Now | Note |
-|---|---|---|
+| --- | --- | --- |
 | M0 | complete | unchanged, retained above |
 | M1 | complete | unchanged, retained above |
 | M2 — local terminal panes | **split**: pane *type* → FT-0; splits, focus, lifecycle chrome → FT-1 | the typed-pane concept is FT-0's deliverable; the chrome around it is FT-1's |

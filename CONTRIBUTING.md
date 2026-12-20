@@ -11,7 +11,9 @@ scripts/dev-setup.sh             # check what's missing
 scripts/dev-setup.sh --install   # install missing deps (Debian/Ubuntu and macOS)
 ```
 
-Required tools: .NET 10 SDK, Node 22+, pnpm 10, rustup + cargo, Tauri Linux deps (Linux only).
+Required tools: .NET 10 SDK, Node 22.22.2+ (22.x), 24.15.0+ (24.x), or 26+;
+pnpm 10, rustup + cargo, Tauri Linux deps (Linux only). The Node minimum matches
+the UI's jsdom test dependency and `src-ui/package.json` engines.
 
 ## Repo layout
 
@@ -28,7 +30,7 @@ Required tools: .NET 10 SDK, Node 22+, pnpm 10, rustup + cargo, Tauri Linux deps
 ## Branching and PRs
 
 - Feature/fix work targets `dev`, never `main`. `main` only receives `dev` via release-promotion PRs (per [`ADR-0004`](adrs/0004-repo-conventions.md) and the agent-framework `github-flow` rule).
-- Feature branch naming: `<type>/kebab-case-description` where `<type>` is a Conventional Commits type (`feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`, `style`).
+- Feature branch naming: `<type>/kebab-case-description` where `<type>` is a Conventional Commits type (`feat`, `fix`, `perf`, `docs`, `chore`, `refactor`, `test`, `ci`, `style`).
 - PR title must be a valid Conventional Commits message — it becomes the squash-commit message on `dev`.
 - PR template at [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) is mandatory; fill all sections.
 
@@ -90,10 +92,22 @@ To produce a real `.app` / `.deb` / `.AppImage` locally, you must first
 publish the sidecar so the companion native lib lands in
 `src-tauri/binaries/` alongside the sidecar binary, then run the Tauri
 bundler. See [`ADR-0010`](adrs/0010-tauri-bundle-companion-libs.md) for the
-full mechanism (`bundle.macOS.frameworks` on macOS, `bundle.resources` +
-RPATH on Linux).
+original mechanism. The current macOS configuration uses `bundle.macOS.files`
+to place `libporta_pty.dylib` in `Contents/MacOS/` beside the sidecar, where its
+loader resolves it. Linux uses `bundle.resources` plus RPATH. ADR-0032 records
+the current Apple Silicon release scope and accepts this existing macOS layout.
 
 ### macOS (arm64)
+
+This is the packaged release target. Intel Macs are unsupported. Signing,
+notarization and auto-update remain separate N-2 work. A successful build does
+not certify Finder launch, keychain interaction, second-instance activation or
+quit behavior; those require a packaged Apple Silicon smoke check.
+
+The `apple-silicon-candidate` workflow produces review artifacts and checks the
+sidecar inside the bundle. Use the
+[Tart acceptance checklist](docs/apple-silicon-release-validation.md) on an
+Apple Silicon workstation for clean installation and GUI validation.
 
 ```bash
 publish_dir=$(mktemp -d)
@@ -151,12 +165,42 @@ cargo tauri build --no-bundle
 scripts/check.sh                      # repo structure + ADR numbering + lock-file shape
 dotnet build src-sidecar -c Release   # 0 warnings, 0 errors
 dotnet test  src-sidecar -c Release   # all green
-python3 scripts/smoke-pty.py          # sidecar PTY end-to-end (macOS/Linux only)
+python3 scripts/smoke-pty.py          # sidecar PTY end-to-end incl. real pi spawn (macOS/Linux; pi case self-skips when pi is absent)
 cd src-ui && pnpm lint && pnpm build  # frontend
 cd src-tauri && cargo fmt --check && cargo clippy --all-targets
 ```
 
 CI runs the full matrix on Windows, macOS, and Linux automatically; the local checks above are the fastest signal.
+
+### Testing doctrine (ADR-0027 P10)
+
+Review-checklist lines for any new or changed test:
+
+1. **Verify the world, not the self-report** — e2e assertions re-read files or re-run commands externally; never keyword-probe the agent's or parser's own output for success.
+2. **A guard only guards if the regression fails it** — before trusting a new conformance or guard test, introduce the regression, watch the suite go red, revert. Record the red-first proof in the PR body.
+3. **Test the real entry path** — the kept smoke (`scripts/smoke-pty.py`) drives the real sidecar binary over stdio and spawns real pi the way the app does, not the source plane; it stays a kept check, never a one-time verification.
+
+### RPC contract goldens (#139, ADR-0027 P1)
+
+The pi RPC contract is pinned by record–replay goldens:
+`src-sidecar/tests/FingerTrap.Sidecar.Tests/Goldens/data/*.golden.jsonl`.
+Every PR replays them keylessly through `PiRpcClient` against FakePi
+(`GoldenReplayTests`) — that lane is just part of `dotnet test`. Recording
+is opt-in and only needed on a pi pin bump or when adding a scenario:
+
+```bash
+FT_RECORD_GOLDENS=1 dotnet test src-sidecar -c Release \
+  -- --filter-method "*Record_Scenario*"
+```
+
+The recorder needs a real `pi` on PATH (macOS/Linux; it self-skips
+otherwise) but no API keys and no tokens — model turns are served by a
+local canned endpoint from a hermetic temp HOME. Each scenario is recorded
+twice and must normalize byte-identically before it writes; the resulting
+working-tree diff of `Goldens/data/` is the pin-bump drift report (see the
+ritual in `docs/rpc-contract.md`). Scenario definitions live in
+`GoldenScenarios.cs` and drive both lanes, so recorder and replay cannot
+drift apart.
 
 ## Verifying changes in a clean environment (SmolVM)
 
@@ -224,8 +268,8 @@ For Linux bundle changes (ADR-0010 territory). Produces a `.deb` on
 the host via the [Production bundle workflow](#production-bundle-workflow),
 then verifies it installs and the binary's dynamic-linker chain
 resolves on a fresh Debian 13 / Ubuntu 24.04 image. Does **not**
-launch the GUI — SmolVM has no display server. GUI launch is covered
-by CI's `tauri` matrix and your own manual `cargo tauri build` run.
+launch the GUI — SmolVM has no display server. CI's `tauri` matrix compiles and
+tests components; GUI launch requires a separate manual packaged-app check.
 
 ```bash
 # Assumes you have already produced the .deb per CONTRIBUTING.md's
@@ -260,17 +304,15 @@ no `not found` entries on either image.
 
 ### Notes on coverage and follow-ups
 
-- **smoke-pty.py is currently hardcoded** to `aarch64-apple-darwin`
-  (line 24). Until it is RID-parameterized (tracked against #17), the
-  SmolVM Linux runner recipe for the sidecar smoke test is deferred
-  — see #29 item 2.
+- **smoke-pty.py defaults** to `aarch64-apple-darwin`; use `--sidecar` to select another executable.
+  The SmolVM Linux runner recipe remains a separate follow-up (#29 item 2).
 - **A prebuilt `FingerTrap.smolmachine` dev box** (image preloaded
   with .NET 10, Node 22, rust + cargo-tauri, Tauri Linux deps) would
   let new contributors skip the `dev-setup.sh` loop entirely. Build
   and distribution policy for that artifact is a separate scope —
   see #29 item 3.
-- **A wrapper script** that runs `dev-setup.sh --check` + `check.sh`
-  + the bundle-install recipe in one go would shorten the pre-PR
+- **A wrapper script** that runs `dev-setup.sh --check`, `check.sh`
+  and the bundle-install recipe in one go would shorten the pre-PR
   loop. Optional polish — see #29 item 5.
 
 ## Architecture decisions

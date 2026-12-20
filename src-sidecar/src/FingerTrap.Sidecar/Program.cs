@@ -1,6 +1,7 @@
 using FingerTrap.Sidecar.Abstractions;
 using FingerTrap.Sidecar.Ipc;
 using FingerTrap.Sidecar.Pty;
+using FingerTrap.Sidecar.Sessions;
 using FingerTrap.Sidecar.Settings;
 using FingerTrap.Sidecar.Status;
 using Nerdbank.Streams;
@@ -33,7 +34,12 @@ var handler = new HeaderDelimitedMessageHandler(stdio, stdio, formatter);
 FingerTrapSettings settings;
 try
 {
+#if FINGERTRAP_MANAGED_QUALIFICATION
+    settings = SettingsLoader.LoadFrom(args.Length == 7 ? args[6]
+        : throw new ArgumentException("qualification requires an explicit settings fixture"));
+#else
     settings = SettingsLoader.Load();
+#endif
 }
 catch (SettingsException ex)
 {
@@ -41,9 +47,47 @@ catch (SettingsException ex)
     return 1;
 }
 
+// Recover the operator's login-shell PATH so pane children — pi and the
+// extensions it spawns (github-read, repo-dash → gh) — can find
+// user-installed tools when the app was launched from Finder/Launchpad with
+// the bare launchd PATH (#155/#77). Shell panes get this via -l already; pi
+// panes spawn by absolute path with no shell, so applying it to this process
+// is what makes their inherited PATH correct. Fails soft — a broken profile
+// leaves PATH untouched.
+#if !FINGERTRAP_MANAGED_QUALIFICATION
+FingerTrap.Sidecar.Executables.LoginEnvironment.ApplyToProcess(TimeSpan.FromSeconds(5));
+#endif
+
 // Single platform-agnostic PtyService backed by Porta.Pty (ADR-0008);
 // platform branching now lives inside the vendored library.
-await using var pty = new PtyService(settings.Pi);
+// ADR-0036: production supplies no managed selection; qualification remains gated.
+#if FINGERTRAP_MANAGED_QUALIFICATION
+// Only the separately published test host compiles this branch. The product
+// assembly contains neither this selection loader nor a runtime enable switch.
+var piLaunchResolver = FingerTrap.Sidecar.Qualification.Selection.Load(args, settings.Pi);
+#else
+var piLaunchResolver = new FingerTrap.Sidecar.Runtime.PiLaunchContextResolver();
+#endif
+await using var pty = new PtyService(settings.Pi, piLaunchResolver);
+// Reap pi RPC children orphaned by a prior sidecar crash before spawning any
+// new panes (#124): an unclean sidecar death reparents its children, which
+// keep holding worktree locks and making billed LLM calls untracked. The same
+// registry then tracks this run's children.
+#if FINGERTRAP_MANAGED_QUALIFICATION
+var rpcChildRegistry = new FingerTrap.Sidecar.PiRpc.RpcChildRegistry(
+    Path.Combine(args[0], "qualification-" + settings.Pi!.ProfileId + "-children.json"));
+#else
+var rpcChildRegistry = new FingerTrap.Sidecar.PiRpc.RpcChildRegistry();
+#endif
+var reaped = rpcChildRegistry.ReapOrphans();
+if (reaped > 0)
+{
+    Console.Error.WriteLine($"fingertrap-sidecar: reaped {reaped} orphaned pi rpc child(ren) from a prior crash");
+}
+
+// Native RPC panes (FT-2 slice 2, ADR-0025): one pi --mode rpc child per
+// attached session, relayed thin through the surface's IRpcPaneSink.
+await using var rpcPanes = new FingerTrap.Sidecar.PiRpc.RpcPaneService(settings.Pi, rpcChildRegistry, piLaunchResolver);
 // Provider tokens live only here, delivered by the shell over stdin
 // (credentials/set, ADR-0022); status providers read them per-request.
 var credentials = new CredentialCache();
@@ -52,7 +96,18 @@ await using var status = new StatusService([
     new AdoStatusProvider(credentials, settings.Status?.Ado),
     new LocalGitStatusProvider(settings.Status?.Git),
 ]);
-using var surface = new RpcSurface(pty, settings.Pane, credentials, status);
+// Session browser (FT-2 slice 5, ADR-0026): read-only scans of pi's session
+// store and the worktree extension's durable orphan signals.
+var sessionStore = new SessionStore();
+var worktreeReconciler = new WorktreeReconciler();
+// Rust intercepts ExitRequested and sends one shell-originated shutdown
+// notification. The signal lets this host leave its RPC wait and run every
+// async service disposer before the shell's bounded fallback exits the app.
+var shutdownRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+using var surface = new RpcSurface(
+    pty, settings.Pane, credentials, status, settings.Keybindings, rpcPanes,
+    sessionStore, worktreeReconciler,
+    requestShutdown: () => shutdownRequested.TrySetResult());
 
 var rpc = new JsonRpc(handler);
 rpc.AddLocalRpcTarget(surface, new JsonRpcTargetOptions
@@ -66,10 +121,21 @@ rpc.AddLocalRpcTarget(surface, new JsonRpcTargetOptions
     UseSingleObjectParameterDeserialization = true,
 });
 surface.AttachRpc(rpc);
+rpcPanes.AttachSink(surface);
 rpc.StartListening();
 status.Start();
 
 Console.Error.WriteLine("fingertrap-sidecar: listening on stdio");
-await rpc.Completion;
-Console.Error.WriteLine("fingertrap-sidecar: rpc completion");
+var completed = await Task.WhenAny(rpc.Completion, shutdownRequested.Task);
+if (ReferenceEquals(completed, shutdownRequested.Task))
+{
+    Console.Error.WriteLine("fingertrap-sidecar: graceful shutdown requested");
+    rpc.Dispose();
+}
+else
+{
+    await rpc.Completion;
+    Console.Error.WriteLine("fingertrap-sidecar: rpc completion");
+}
+
 return 0;
