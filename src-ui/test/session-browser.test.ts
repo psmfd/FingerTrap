@@ -40,6 +40,35 @@ function record(overrides: Partial<WorktreeRecord> & { sid: string }): WorktreeR
 }
 
 describe('buildBrowserModel', () => {
+  for (const mode of ['managed', 'legacy']) {
+    it(`renders each ${mode} cycle once and keeps its descendants attached`, () => {
+      const fork = (id: string, parent: string): SessionSummary => {
+        const row = session({ sessionPath: id, name: id });
+        return mode === 'managed'
+          ? { ...row, sessionPath: null, sessionRef: id, parentSessionRef: parent }
+          : { ...row, parentSessionPath: parent };
+      };
+      // Visit a descendant first to ensure the break occurs inside the cycle.
+      const rows = [
+        fork('leaf', 'c'), fork('a', 'b'), fork('b', 'a'),
+        fork('c', 'd'), fork('d', 'e'), fork('e', 'c'), fork('self', 'self'),
+      ];
+      const model = buildBrowserModel(rows, [], rows.length);
+      const roots = model.groups.flatMap((group) => group.roots);
+      expect(roots).toHaveLength(3);
+      const nodes = [...roots];
+      for (const node of nodes) {
+        nodes.push(...node.children);
+        expect(nodes.length).toBeLessThanOrEqual(rows.length);
+      }
+      expect(nodes.map((node) => node.session.id).sort()).toEqual(rows.map((row) => row.id).sort());
+      expect(nodes.find((node) => node.session.id === 'c')?.children.map((child) => child.session.id))
+        .toContain('leaf');
+      const filtered = buildBrowserModel(rows, [], rows.length, 'leaf');
+      expect(filtered.groups[0].roots[0].session.id).toBe('leaf');
+    });
+  }
+
   it('groups by repo and sorts groups and roots by recency', () => {
     const model = buildBrowserModel(
       [

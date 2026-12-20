@@ -85,12 +85,30 @@ export function buildBrowserModel(
     if (s.sessionRef != null) return s.parentSessionRef == null ? null : `ref:${s.parentSessionRef}`;
     return s.parentSessionPath == null ? null : `path:${s.parentSessionPath}`;
   };
-  const byPath = new Map(shown.map((s) => [key(s), s]));
+  const parents = new Map(shown.map((s) => [key(s), parentKey(s)]));
+  // A cycle has no root. Promote its first repeated member, preserving
+  // every other edge, including descendants encountered before the cycle.
+  const checked = new Set<string>();
+  for (const start of parents.keys()) {
+    if (checked.has(start)) continue;
+    const chain = new Set<string>();
+    let current: string | null = start;
+    while (current !== null && !checked.has(current)) {
+      if (chain.has(current)) {
+        parents.set(current, null);
+        break;
+      }
+      chain.add(current);
+      current = parents.get(current) ?? null;
+    }
+    for (const member of chain) checked.add(member);
+  }
+
   const childrenOf = new Map<string, SessionSummary[]>();
   const roots: SessionSummary[] = [];
   for (const session of shown) {
-    const parent = parentKey(session);
-    if (parent !== null && byPath.has(parent) && parent !== key(session)) {
+    const parent = parents.get(key(session));
+    if (parent != null && parents.has(parent)) {
       const list = childrenOf.get(parent) ?? [];
       list.push(session);
       childrenOf.set(parent, list);
