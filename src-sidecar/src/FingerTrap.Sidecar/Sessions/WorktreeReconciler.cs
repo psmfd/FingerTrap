@@ -405,7 +405,7 @@ internal sealed class WorktreeReconciler
             if (root.ValueKind != JsonValueKind.Object
                 || !root.TryGetProperty("v", out var v)
                 || v.ValueKind != JsonValueKind.Number
-                || v.GetInt32() != 1)
+                || !v.TryGetInt32(out var schema) || schema != 1)
             {
                 return null;
             }

@@ -3690,3 +3690,32 @@ Removed the delay. Next verify the unmodified timing with the full suite.
 CF-2b normal timing passed 419 with 12 skips and scripts/check.sh passed.
 No temporary delays or golden edits retained. Next verify the Ubuntu job
 on the new head of #262 with gh pr checks 262 --repo psmfd/FingerTrap.
+
+## CF-3a · 2026-12-20 · #201 read-only profile discovery
+
+#262 passed CI on d6d18ae and merged to dev as 510b75c. Bind session
+and worktree reads to an immutable profile and workspace. Exercise the
+real parsers over temporary shared fixtures, missing and corrupt data,
+duplicate ownership, links and bounded input. First reproduce an
+out-of-scope read, then run focused and full .NET 10 tests and repo checks.
+No IPC, operator default, launch, credential or activation changes.
+
+CF-3a regression confirmed. With an explicit alpha SessionStore root the
+real parser returned beta's parent path. Next require exact membership in
+the selected workspace listing and keep repository-wide Git joins out of
+managed manifests.
+
+CF-3a first regression now passes with the scoped reader. Next exercise
+concurrent disk fixtures and restart, malformed records, limits and links.
+
+CF-3a expanded suite first build hit CS1519 from a misplaced test class
+brace. Corrected it. Next rerun the expanded fixtures.
+
+CF-3a all seven focused tests passed on macOS arm64. Next restrict
+snapshot reads to enumerated entries, bind mtime to the file handle and
+verify cancellation, directory bounds and the complete Release suite.
+
+CF-3a local verification passed. Release suite on macOS arm64, .NET 10,
+428 passed and 12 skipped including all nine new tests passing. Repo
+checks passed. Next scan staged changes and verify draft CI. See STATUS.md
+for the focused rerun. No production wiring, Git probes or live Pi tests.

@@ -1,3 +1,16 @@
+## CF-3a · 2026-12-20 · #201 read-only profile discovery
+
+[CF-2b](https://github.com/psmfd/FingerTrap/pull/262) passed on d6d18ae
+and merged as 510b75c. [CF-3a](cf2-profile-session-contract.md#cf-3a-read-only-discovery)
+adds internal session and worktree manifest discovery over actual files.
+Local .NET 10 Release tests passed 428 with 12 skips. Repository checks passed.
+
+Next verify draft CI for native file checks on all platforms. Reproduce with
+`dotnet test src-sidecar -c Release -- --filter-class '*ProfileDiscoveryTests'`
+using .NET 10. No production selection, IPC, backend or activation changes.
+Keep managed resume blocked pending verified startup, file identity checks
+and sidecar-issued references.
+
 ## CF-2b · 2026-12-20 · #201 shared session isolation
 
 Ported [CF-2a](cf2-profile-session-contract.md) from 8fc932e onto dev
@@ -5,21 +18,8 @@ Ported [CF-2a](cf2-profile-session-contract.md) from 8fc932e onto dev
 profile parsers. See WORK_LOG.md for negative controls and toolchain fixes.
 No production selection, credential, runtime pin or backend change.
 
-CF-2b commit 55ef943 pushed to [draft #262](https://github.com/psmfd/FingerTrap/pull/262)
-against dev. CI started on all three platforms. No activation or merge.
-Check with `gh pr checks 262 --repo psmfd/FingerTrap` before CF-3.
-
-Begin CF-3 with a
-failing sidecar test for session and worktree reads across profile roots.
-Live resume remains blocked by pre-trust writes and managed startup policy.
-Reproduce with ~/.dotnet first on PATH and DOTNET_ROOT set to ~/.dotnet,
-then run dotnet test src-sidecar -c Release and pnpm test from
-packages/agent-runtime after frozen install.
-
-CF-2b CI follow-up · Fixed the held-chunk race in the golden driver.
-With delayed text_delta, 2 of 13 failed before and all passed after.
-Normal Release run passed 419 with 12 skips. Confirm the new Ubuntu
-sidecar result on #262 before proceeding. No golden or runtime changes.
+CF-2b commit 55ef943 and held-chunk replay fix d6d18ae merged in #262.
+Ubuntu sidecar job 156356626969 passed. See WORK_LOG.md for reproduction.
 
 ## DEP-1 · 2026-12-20 · dependency maintenance
 

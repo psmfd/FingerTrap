@@ -83,3 +83,34 @@ over the same map. This does not prove actual filesystem or process isolation.
 The pinned CLI's [pre-trust migrations](s3-launch-foundation.md) and the
 managed resolver's resume refusal remain blockers for live managed resume.
 Keep [ADR-0034](../../adrs/0034-own-agent-runtime-and-retire-pi-config.md) gates intact.
+
+## CF-3a read-only discovery
+
+The host constructs one internal [ProfileDiscovery](../../src-sidecar/src/FingerTrap.Sidecar/Sessions/ProfileDiscovery.cs)
+per pane with a validated profile and absolute workspace. It reuses the
+session and manifest parsers on bounded snapshots. It has no IPC entry
+point. Existing operator defaults remain separate. Invalid numeric schema
+versions now skip a corrupt record in both modes.
+
+- Session ownership requires a matching raw workspace and a unique ID
+  in that listing. A missing workspace still yields a missing-cwd row.
+  Only exact, listed, non-self parent paths survive. No parent is opened.
+- Manifest ownership requires an exact repository match and the supported
+  `.worktrees/<sessionId>` layout. Return metadata only. Git locks, WIP
+  refs and PIDs have no reliable profile identity, so no Git or liveness
+  probe runs. Profile-qualified worktree names remain S5-C work.
+- Missing storage fails without creating it. Links, duplicate ownership
+  and excess input fail the listing. Initial internal budgets are 200
+  entries per directory, 200 session files, 8 MiB per session, 64 KiB per
+  manifest and 64 MiB per scan. Revisit budgets before UI integration.
+  No results are cached between calls.
+- Path checks assume a trusted application root and a stable host-owned
+  directory tree. Check components before and after opening, and check the
+  link count on the opened file. These checks do not provide atomic
+  containment against an adversary concurrently replacing directories.
+  Session paths and manifest values remain internal, untrusted metadata.
+  Never use them as launch authority or forward them directly to the UI.
+
+Before enabling resume, bind opaque references to the selected profile,
+runtime and file identity, revalidate at use, and independently qualify
+the managed startup policy. No managed launch is enabled by this slice.
