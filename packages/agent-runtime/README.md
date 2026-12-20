@@ -25,10 +25,13 @@ pnpm test
 The package-local `.npmrc` disables dependency lifecycle scripts. Dependencies
 and integrity hashes are recorded in `pnpm-lock.yaml`; no global install,
 source-repo node_modules link, or home-cache helper is used.
-`@earendil-works/pi-coding-agent@0.85.1` supplies **development types only**.
+`@earendil-works/pi-coding-agent@1.10.0` supplies **development types only**.
 The runtime imports TypeBox and Node builtins; it does not create an SDK
 session. These npm types do not establish equivalence with the patched Pi
 executable or change FingerTrap's `v0.85.1-psmfd.1` runtime selection.
+The pnpm overrides are scoped to this exact development package because it
+pins vulnerable minimatch and semver patches. Review both overrides at the
+next types update and remove them when the upstream pins pass the audit.
 
 `pnpm test` runs the suites explicitly registered in
 [import-slices.json](import-slices.json): all six inherited `node:test` files,

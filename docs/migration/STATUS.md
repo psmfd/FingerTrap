@@ -1,3 +1,12 @@
+## DEP-1 · 2026-12-20 · dependency maintenance
+
+Pi development types 1.10.0 merged in #259 (f6d632c) and dev CI passed.
+The combined #256–258 changes passed local checks with the two test-only
+cast removals recorded in provenance. Both pnpm audits returned zero
+findings. Next verify the combined PR on all platforms and recheck
+Dependabot on the default branch after the next promotion. No additional
+imports, managed activation, SDK adoption or production CLI pin change.
+
 ## Pi upgrade and SDK evaluation tracker — 2026-11-18
 
 The maintainer agreed to this sequence and approved execution of the first slice

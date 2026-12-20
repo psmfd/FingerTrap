@@ -69,7 +69,7 @@ test("aggregateByModel groups per model, sums, and sorts by totalTokens desc", (
 });
 
 test("aggregateByModel skips malformed rows (no model)", () => {
-  const t = aggregateByModel([{ input: 5 } as Partial<TurnRecord>, { model: "", output: 3 }, { model: "m", output: 1 }]);
+  const t = aggregateByModel([{ input: 5 }, { model: "", output: 3 }, { model: "m", output: 1 }]);
   assert.equal(t.length, 1);
   assert.equal(t[0].model, "m");
 });
