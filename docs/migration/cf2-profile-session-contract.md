@@ -114,3 +114,27 @@ versions now skip a corrupt record in both modes.
 Before enabling resume, bind opaque references to the selected profile,
 runtime and file identity, revalidate at use, and independently qualify
 the managed startup policy. No managed launch is enabled by this slice.
+
+## CF-3b managed listing references
+
+A host-supplied [browser](../../src-sidecar/src/FingerTrap.Sidecar/Sessions/ManagedSessionBrowser.cs)
+owns one immutable profile, runtime and workspace through its discovery
+context. Only tests currently inject one. The zero-argument sessions/list
+response replaces file and parent paths with opaque sessionRef and
+parentSessionRef values. Opening a new listing invalidates prior references,
+including when the refresh fails. Restart requires a fresh listing.
+The browser omits repository-wide orphan data. Production managed settings
+no longer get operator browser stores when a host selection is unavailable.
+
+Both pty/spawn and rpc/spawn reject an unknown reference or a reference
+combined with a path. A recognized reference triggers a fresh bounded scan
+and requires the same workspace, session header ID, file identity and byte
+digest. Even an append requires refresh. Filesystem errors return a generic
+message. Neither the reference nor the validated file is sent to Pi.
+
+The UI threads managed rows by reference and disables both actions.
+User-managed callers retain sessionPath and their missing-cwd behavior.
+Before enabling either managed action, qualify the exact runtime against
+the startup policy and provide a handoff that preserves file identity
+through use. The current checks cannot prevent changes after validation.
+A real managed history resume has not been demonstrated.

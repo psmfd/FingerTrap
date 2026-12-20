@@ -23,7 +23,10 @@ internal sealed class ProfileDiscovery
 
     public RuntimeProfile Profile { get; }
 
-    public async Task<IReadOnlyList<SessionSummary>> ListSessionsAsync(CancellationToken cancellationToken)
+    internal sealed record Version(ProfileFileHandle.Identity Identity, string Digest);
+
+    public async Task<IReadOnlyList<SessionSummary>> ListSessionsAsync(CancellationToken cancellationToken,
+        Action<string, Version>? capture = null)
     {
         var sessions = new List<SessionSummary>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -34,6 +37,8 @@ internal sealed class ProfileDiscovery
                 _workspace, cancellationToken).ConfigureAwait(false);
             if (row is null) continue;
             if (!ids.Add(row.Id)) throw new InvalidDataException("Ambiguous session in this workspace.");
+            capture?.Invoke(file.Path, new Version(file.Identity,
+                Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(file.Bytes))));
             sessions.Add(row);
         }
 

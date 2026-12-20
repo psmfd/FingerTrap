@@ -23,7 +23,8 @@ public sealed record PtySpawnRequest(
     int Rows,
     IReadOnlyDictionary<string, string>? Env,
     string? Kind = null,
-    string? SessionPath = null);
+    string? SessionPath = null,
+    string? SessionRef = null);
 
 /// <summary>
 /// Wire-string ↔ <see cref="PaneKind"/> conversion, and the host default.

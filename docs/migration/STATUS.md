@@ -1,3 +1,28 @@
+## CF-3b · 2026-12-20 · #201 managed browser references
+
+CF-3a c96c4d3 passed all 23 CI checks and CodeRabbit reported no actionable
+findings. [#263](https://github.com/psmfd/FingerTrap/pull/263) merged into
+dev as e743e7c. CF-3b adds [listing references](cf2-profile-session-contract.md#cf-3b-managed-listing-references)
+and pre-dispatch validation. Local Release suite passed 436 with 12 skips.
+All 112 UI tests, lint, build and repository checks passed.
+
+CF-3b commit 1ca1c87 pushed to [#264](https://github.com/psmfd/FingerTrap/pull/264)
+against dev e743e7c. All 23 checks passed including CodeQL, Apple Silicon
+packaging and sidecar/UI on all platforms.
+No merge, activation or live managed resume.
+Reproduce with .NET 10 from root using
+`dotnet test src-sidecar -c Release -- --filter-class '*ManagedSessionBrowserTests'`
+and `pnpm test` in src-ui after a frozen install. Managed browsing is
+fixture-only. Production managed selection and live resume remain blocked
+by the startup gate and the lack of a verified file-to-runtime handoff.
+
+CF-3b review · Break one parent edge per cycle in the display model only.
+Both regressions now pass, including attached descendants and filtering.
+Verified all 33,614 five-row parent assignments across both modes with
+each row displayed once. UI tests (114), lint, typecheck, build and
+scripts/check.sh passed. Existing Vite chunk warning remains. Next verify
+CI on #264 and resolve CodeRabbit discussion 4994945710.
+
 ## CF-3a · 2026-12-20 · #201 read-only profile discovery
 
 [CF-2b](https://github.com/psmfd/FingerTrap/pull/262) passed on d6d18ae
@@ -5,7 +30,7 @@ and merged as 510b75c. [CF-3a](cf2-profile-session-contract.md#cf-3a-read-only-d
 adds internal session and worktree manifest discovery over actual files.
 Local .NET 10 Release tests passed 428 with 12 skips. Repository checks passed.
 
-Next verify draft CI for native file checks on all platforms. Reproduce with
+Native file checks passed on all platforms. Reproduce with
 `dotnet test src-sidecar -c Release -- --filter-class '*ProfileDiscoveryTests'`
 using .NET 10. No production selection, IPC, backend or activation changes.
 Keep managed resume blocked pending verified startup, file identity checks

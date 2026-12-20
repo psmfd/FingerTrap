@@ -3719,3 +3719,49 @@ CF-3a local verification passed. Release suite on macOS arm64, .NET 10,
 428 passed and 12 skipped including all nine new tests passing. Repo
 checks passed. Next scan staged changes and verify draft CI. See STATUS.md
 for the focused rerun. No production wiring, Git probes or live Pi tests.
+
+## CF-3b · 2026-12-20 · #201 managed browser references
+
+CF-3a c96c4d3 passed all 23 checks on #263. Starting from that head.
+Bind opaque references to a current profile listing, recheck file and
+workspace on both spawn paths and prevent operator fallback. Keep the
+unqualified runtime refusal. Verify negative controls, .NET tests, UI
+tests, build, lint and repository checks. No production activation.
+
+CF-3b negative controls failed as expected. Unknown sessionRef was ignored
+by legacy PTY deserialization, and managed UI rows retained enabled
+resume actions. Next add paired IPC fields, listing identity and refusal.
+
+CF-3b UI lint, test and build passed with the existing bundle-size
+warning. Next verify file replacement, invalid references and both
+spawn refusals against internal host-selected fixtures.
+
+CF-3a merged to dev as e743e7c after green checks and no actionable
+review comments. Tree matches c96c4d3. Seven focused CF-3b tests passed.
+Next verify full paired suites and rebase the scoped commit onto dev.
+
+CF-3b local Release passed 436 with 12 skips including a real JSON-RPC
+transport test of both refusal paths. UI lint, 112 tests and build passed.
+scripts/check.sh passed. Next publish a draft against dev and verify CI.
+No provider, real managed child, activation or backend change.
+
+CF-3b commit 1ca1c87 pushed to [draft #264](https://github.com/psmfd/FingerTrap/pull/264)
+against dev e743e7c. All 23 checks passed including CodeQL, Apple Silicon
+packaging and sidecar/UI on all platforms. Next review #264 before CF-3c.
+No merge, activation or live managed resume.
+
+CF-3b review · On #264, fix cyclic parent links hiding entire session trees.
+First reproduce two- and three-node cycles with descendants in both
+reference and path modes, then verify normal threading, filtering, UI
+checks and CI. Preserve the managed resume gate.
+
+CF-3b review · Both regression cases failed on 1ca1c87. Only the self-parent
+row was rooted instead of three visible trees. Next break one parent link
+per cycle and rerun UI validation.
+
+CF-3b review · Break one parent edge per cycle in the display model only.
+Both regressions now pass, including attached descendants and filtering.
+Verified all 33,614 five-row parent assignments across both modes with
+each row displayed once. UI tests (114), lint, typecheck, build and
+scripts/check.sh passed. Existing Vite chunk warning remains. Next verify
+CI on #264 and resolve CodeRabbit discussion 4994945710.

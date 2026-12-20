@@ -18,7 +18,8 @@ public sealed record RpcSpawnRequest(
     string SessionId,
     string? Cwd = null,
     string? SessionPath = null,
-    IReadOnlyDictionary<string, string>? Env = null);
+    IReadOnlyDictionary<string, string>? Env = null,
+    string? SessionRef = null);
 
 public sealed record RpcKillRequest(string SessionId);
 

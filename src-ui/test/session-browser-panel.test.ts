@@ -59,6 +59,20 @@ describe('SessionBrowserPanel', () => {
     panel = new SessionBrowserPanel(host, actions as unknown as ResumeActions);
   });
 
+  it('never sends managed references as paths to either pane', async () => {
+    stubLists([{ ...session({ sessionPath: '/ignored' }), sessionPath: null, sessionRef: 'opaque' }]);
+    panel.toggle();
+    await settled();
+    const buttons = host.querySelectorAll<HTMLButtonElement>('.sb-resume');
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      button.click();
+      expect(button.disabled).toBe(true);
+    }
+    expect(actions.resumeRpc).not.toHaveBeenCalled();
+    expect(actions.resumePty).not.toHaveBeenCalled();
+  });
+
   it('starts hidden and fetches both lists on first toggle', async () => {
     stubLists([session({ sessionPath: '/s/a.jsonl' })]);
     const root = host.querySelector<HTMLElement>('.session-browser')!;
