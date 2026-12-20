@@ -61,6 +61,8 @@ export interface PtySpawnRequest {
    * prompt.
    */
   sessionPath?: string;
+  /** Exclusive with sessionPath. Managed resume remains gated. */
+  sessionRef?: string;
 }
 
 export interface PtySpawnResult {
@@ -106,6 +108,8 @@ export interface RpcSpawnRequest {
   sessionId: string;
   cwd?: string;
   sessionPath?: string;
+  /** Exclusive with sessionPath. Managed resume remains gated. */
+  sessionRef?: string;
   env?: Record<string, string>;
 }
 
@@ -281,14 +285,16 @@ export interface SettingsGetResult {
 }
 
 /**
- * Session browser (FT-2 slice 5, ADR-0026). `sessionPath` is the only
+ * Session browser (FT-2 slice 5, ADR-0026). `sessionPath` is the legacy
  * functional resume key — everything else is sanitized display data. When
  * `cwdMissing` is true, RPC-pane resume is disabled (pi hard-exits on a
  * missing cwd in rpc mode); PTY-pane resume is offered with `originalRepo`
  * as the pane cwd when the session was a reaped worktree.
  */
 export interface SessionSummary {
-  sessionPath: string;
+  sessionPath: string | null;
+  sessionRef?: string | null;
+  parentSessionRef?: string | null;
   id: string;
   cwd: string;
   name: string | null;

@@ -98,8 +98,11 @@ await using var status = new StatusService([
 ]);
 // Session browser (FT-2 slice 5, ADR-0026): read-only scans of pi's session
 // store and the worktree extension's durable orphan signals.
-var sessionStore = new SessionStore();
-var worktreeReconciler = new WorktreeReconciler();
+// Managed mode has no production profile browser yet. Never fall back
+// to the operator's sessions or repository-wide orphan scan.
+var managedMode = settings.Pi?.Mode == "managed";
+var sessionStore = managedMode ? null : new SessionStore();
+var worktreeReconciler = managedMode ? null : new WorktreeReconciler();
 // Rust intercepts ExitRequested and sends one shell-originated shutdown
 // notification. The signal lets this host leave its RPC wait and run every
 // async service disposer before the shell's bounded fallback exits the app.

@@ -203,3 +203,14 @@ describe('relativeAge', () => {
     expect(relativeAge('not a date', now)).toBe('not a date');
   });
 });
+
+it('threads managed sessions by reference without mixing legacy paths', () => {
+  const legacy = session({ sessionPath: 'a' });
+  const managed = { ...legacy, sessionPath: null, sessionRef: 'a', id: 'managed' };
+  const child = { ...managed, sessionRef: 'b', parentSessionRef: 'a', id: 'child' };
+  const model = buildBrowserModel([legacy, managed, child], [], 3);
+  const roots = model.groups[0].roots;
+  expect(roots).toHaveLength(2);
+  expect(roots.find((node) => node.session === legacy)?.children).toHaveLength(0);
+  expect(roots.find((node) => node.session === managed)?.children[0].session).toBe(child);
+});

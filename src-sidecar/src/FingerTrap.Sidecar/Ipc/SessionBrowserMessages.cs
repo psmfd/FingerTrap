@@ -9,7 +9,7 @@ namespace FingerTrap.Sidecar.Ipc;
 /// parameters must never declare a non-<c>default(T)</c> default.
 /// </summary>
 /// <param name="SessionPath">
-/// Absolute path of the session's JSONL file — the ONLY functional resume
+/// User-managed path to the JSONL file. This is the legacy resume
 /// key (it is sidecar-enumerated, never round-tripped through
 /// sanitization). Everything else on this record is display data.
 /// </param>
@@ -43,7 +43,7 @@ namespace FingerTrap.Sidecar.Ipc;
 /// hostile cwd may yield an invalid directory here; pi then errors visibly.
 /// </param>
 public sealed record SessionSummary(
-    string SessionPath,
+    string? SessionPath,
     string Id,
     string Cwd,
     string? Name,
@@ -54,7 +54,9 @@ public sealed record SessionSummary(
     string? ParentSessionPath,
     bool CwdMissing,
     bool ReapedWorktree,
-    string? OriginalRepo = null);
+    string? OriginalRepo = null,
+    string? SessionRef = null,
+    string? ParentSessionRef = null);
 
 /// <param name="TotalCount">
 /// Total session files on disk, which can exceed

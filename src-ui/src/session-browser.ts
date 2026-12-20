@@ -7,7 +7,7 @@ import type { SessionSummary, WorktreeRecord } from './api';
  * badge derivation unit-test without a DOM.
  *
  * Everything in the inputs is sanitized display data from the sidecar
- * except `sessionPath`, the only functional resume key. This module never
+ * except legacy paths and opaque managed listing references. This module never
  * invents display text from unsanitized sources — it only rearranges what
  * the sidecar already sanitized.
  */
@@ -76,15 +76,21 @@ export function buildBrowserModel(
     if (!record.alive) orphanBySid.set(record.sid, record);
   }
 
-  // Thread forks: parentSessionPath → sessionPath, resolved among the
+  // Resolve parent links within the same key space, among the
   // filtered set only. A filtered-out or missing parent makes its children
   // roots (flagged forkChild so the row can still show the badge).
-  const byPath = new Map(shown.map((s) => [s.sessionPath, s]));
+  const key = (s: SessionSummary) =>
+    s.sessionRef != null ? `ref:${s.sessionRef}` : `path:${s.sessionPath}`;
+  const parentKey = (s: SessionSummary) => {
+    if (s.sessionRef != null) return s.parentSessionRef == null ? null : `ref:${s.parentSessionRef}`;
+    return s.parentSessionPath == null ? null : `path:${s.parentSessionPath}`;
+  };
+  const byPath = new Map(shown.map((s) => [key(s), s]));
   const childrenOf = new Map<string, SessionSummary[]>();
   const roots: SessionSummary[] = [];
   for (const session of shown) {
-    const parent = session.parentSessionPath;
-    if (parent !== null && byPath.has(parent) && parent !== session.sessionPath) {
+    const parent = parentKey(session);
+    if (parent !== null && byPath.has(parent) && parent !== key(session)) {
       const list = childrenOf.get(parent) ?? [];
       list.push(session);
       childrenOf.set(parent, list);
@@ -102,7 +108,7 @@ export function buildBrowserModel(
     session,
     forkChild,
     orphan: orphanBySid.get(session.id),
-    children: (childrenOf.get(session.sessionPath) ?? [])
+    children: (childrenOf.get(key(session)) ?? [])
       .slice()
       .sort(byModifiedDesc)
       .map((child) => toNode(child, true)),
@@ -112,7 +118,7 @@ export function buildBrowserModel(
   for (const session of roots.slice().sort(byModifiedDesc)) {
     const key = repoKey(session);
     const list = groups.get(key) ?? [];
-    list.push(toNode(session, session.parentSessionPath !== null));
+    list.push(toNode(session, parentKey(session) !== null));
     groups.set(key, list);
   }
 
@@ -131,7 +137,7 @@ export function buildBrowserModel(
 }
 
 /**
- * Resume-action availability per ADR-0026: a missing cwd disables RPC-pane
+ * User-managed resume availability per ADR-0026: a missing cwd disables RPC-pane
  * resume (spawn-time `--session` in rpc mode hard-exits with no JSON
  * error); PTY-pane resume is always offered — interactive pi owns the
  * missing-cwd fallback prompt. `ptyCwd` is the pane cwd a PTY resume

@@ -53,7 +53,8 @@ internal sealed class RpcSurface : IDisposable, IRpcPaneSink
         RpcPaneService? rpcPanes = null,
         SessionStore? sessions = null,
         WorktreeReconciler? worktrees = null,
-        Action? requestShutdown = null)
+        Action? requestShutdown = null,
+        ManagedSessionBrowser? managedBrowser = null)
     {
         _pty = pty;
         _paneSettings = paneSettings;
@@ -61,6 +62,7 @@ internal sealed class RpcSurface : IDisposable, IRpcPaneSink
         _status = status;
         _keybindings = keybindings;
         _rpcPanes = rpcPanes;
+        _managedBrowser = managedBrowser;
         _sessions = sessions;
         _worktrees = worktrees;
         _requestShutdown = requestShutdown;
@@ -68,6 +70,7 @@ internal sealed class RpcSurface : IDisposable, IRpcPaneSink
 
     private readonly StatusService? _status;
     private readonly IReadOnlyDictionary<string, string>? _keybindings;
+    private readonly ManagedSessionBrowser? _managedBrowser;
     private readonly SessionStore? _sessions;
     private readonly WorktreeReconciler? _worktrees;
 
@@ -130,10 +133,29 @@ internal sealed class RpcSurface : IDisposable, IRpcPaneSink
         }
     }
 
+    private async Task CheckResumeAsync(string? path, string? reference, CancellationToken token)
+    {
+        if (reference is null)
+        {
+            if (_managedBrowser is not null && path is not null)
+                throw new InvalidOperationException("Managed sessions cannot accept paths.");
+            return;
+        }
+
+        if (_managedBrowser is null || path is not null)
+            throw new InvalidOperationException("Invalid managed session selection.");
+
+        await _managedBrowser.ValidateAsync(reference, token).ConfigureAwait(false);
+        // A validated listing does not qualify the runtime to resume. Never
+        // turn the reference into an operator path or fall through to spawn.
+        throw new InvalidOperationException("Managed resume is not enabled for this runtime.");
+    }
+
     [JsonRpcMethod("pty/spawn")]
     public async Task<PtySpawnResult> PtySpawnAsync(PtySpawnRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        await CheckResumeAsync(request.SessionPath, request.SessionRef, cancellationToken).ConfigureAwait(false);
         var kind = PaneKinds.Parse(request.Kind, _paneSettings);
         var options = new PtySpawnOptions(
             request.Shell, request.Cwd, request.Cols, request.Rows, request.Env, kind, request.SessionPath);
@@ -169,6 +191,7 @@ internal sealed class RpcSurface : IDisposable, IRpcPaneSink
     public async Task<RpcSpawnResult> RpcSpawnAsync(RpcSpawnRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        await CheckResumeAsync(request.SessionPath, request.SessionRef, cancellationToken).ConfigureAwait(false);
         var options = new RpcPaneSpawnOptions(request.Cwd, request.SessionPath, request.Env);
         var hello = await RequireRpcPanes().SpawnAsync(request.SessionId, options, cancellationToken).ConfigureAwait(false);
         // Null hello = a legacy (pre-hello) pin — surface an unknown version
@@ -411,6 +434,7 @@ internal sealed class RpcSurface : IDisposable, IRpcPaneSink
     /// </summary>
     [JsonRpcMethod("sessions/list")]
     public Task<SessionsListResult> SessionsListAsync(CancellationToken cancellationToken) =>
+        _managedBrowser?.ListAsync(cancellationToken) ??
         (_sessions ?? throw new InvalidOperationException("the session browser is not wired on this host"))
             .ListAsync(cancellationToken);
 
@@ -420,6 +444,7 @@ internal sealed class RpcSurface : IDisposable, IRpcPaneSink
     /// </summary>
     [JsonRpcMethod("worktrees/list")]
     public Task<WorktreesListResult> WorktreesListAsync(CancellationToken cancellationToken) =>
+        _managedBrowser is not null ? Task.FromResult(new WorktreesListResult([])) :
         (_worktrees ?? throw new InvalidOperationException("the session browser is not wired on this host"))
             .ListAsync(cancellationToken);
 

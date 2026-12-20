@@ -31,6 +31,7 @@ export class SessionBrowserPanel {
   private readonly root: HTMLElement;
   private readonly actions: ResumeActions;
   private visible = false;
+  private generation = 0;
   private filter = '';
   private sessions: api.SessionsListResult | undefined;
   private worktrees: api.WorktreesListResult | undefined;
@@ -47,18 +48,22 @@ export class SessionBrowserPanel {
     this.visible = !this.visible;
     this.root.hidden = !this.visible;
     if (this.visible) {
-      this.render();
       void this.refresh();
     }
   }
 
   /** Fetch both lists; each degrades alone into an error line. */
   private async refresh(): Promise<void> {
+    const generation = ++this.generation;
+    this.sessions = undefined;
+    this.worktrees = undefined;
     this.loadError = undefined;
+    this.render();
     const [sessions, worktrees] = await Promise.allSettled([
       api.sessionsList(),
       api.worktreesList(),
     ]);
+    if (generation !== this.generation) return;
     if (sessions.status === 'fulfilled') {
       this.sessions = sessions.value;
     } else {
@@ -178,24 +183,33 @@ export class SessionBrowserPanel {
       );
     }
 
+    const path = s.sessionPath;
+    const managed = s.sessionRef != null || !path;
+    const reason = 'Managed resume is unavailable for this runtime.';
     const plan = planResume(s);
     const rpc = button('sb-resume', 'resume (rpc)', () => {
-      this.actions.resumeRpc(s.sessionPath);
+      if (managed) return;
+      this.actions.resumeRpc(path);
       this.toggle();
     });
-    if (!plan.rpcEnabled) {
+    if (managed || !plan.rpcEnabled) {
       rpc.disabled = true;
       // title is a native tooltip and a plain-text sink; the reason string
       // is panel-authored, not sidecar content.
-      rpc.title = plan.rpcDisabledReason ?? '';
+      rpc.title = managed ? reason : plan.rpcDisabledReason ?? '';
     }
     line.appendChild(rpc);
-    line.appendChild(
-      button('sb-resume', 'resume (pty)', () => {
-        this.actions.resumePty(s.sessionPath, plan.ptyCwd);
-        this.toggle();
-      }),
-    );
+    const pty = button('sb-resume', 'resume (pty)', () => {
+      if (managed) return;
+      this.actions.resumePty(path, plan.ptyCwd);
+      this.toggle();
+    });
+    if (managed) {
+      pty.disabled = true;
+      pty.title = reason;
+      line.appendChild(el('span', 'sb-badge', 'resume unavailable'));
+    }
+    line.appendChild(pty);
     li.appendChild(line);
     li.appendChild(el('div', 'sb-cwd', s.cwd));
     list.appendChild(li);

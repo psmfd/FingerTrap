@@ -3719,3 +3719,28 @@ CF-3a local verification passed. Release suite on macOS arm64, .NET 10,
 428 passed and 12 skipped including all nine new tests passing. Repo
 checks passed. Next scan staged changes and verify draft CI. See STATUS.md
 for the focused rerun. No production wiring, Git probes or live Pi tests.
+
+## CF-3b · 2026-12-20 · #201 managed browser references
+
+CF-3a c96c4d3 passed all 23 checks on #263. Starting from that head.
+Bind opaque references to a current profile listing, recheck file and
+workspace on both spawn paths and prevent operator fallback. Keep the
+unqualified runtime refusal. Verify negative controls, .NET tests, UI
+tests, build, lint and repository checks. No production activation.
+
+CF-3b negative controls failed as expected. Unknown sessionRef was ignored
+by legacy PTY deserialization, and managed UI rows retained enabled
+resume actions. Next add paired IPC fields, listing identity and refusal.
+
+CF-3b UI lint, test and build passed with the existing bundle-size
+warning. Next verify file replacement, invalid references and both
+spawn refusals against internal host-selected fixtures.
+
+CF-3a merged to dev as e743e7c after green checks and no actionable
+review comments. Tree matches c96c4d3. Seven focused CF-3b tests passed.
+Next verify full paired suites and rebase the scoped commit onto dev.
+
+CF-3b local Release passed 436 with 12 skips including a real JSON-RPC
+transport test of both refusal paths. UI lint, 112 tests and build passed.
+scripts/check.sh passed. Next publish a draft against dev and verify CI.
+No provider, real managed child, activation or backend change.

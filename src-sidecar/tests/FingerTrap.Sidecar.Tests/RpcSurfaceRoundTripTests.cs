@@ -161,7 +161,7 @@ public sealed class RpcSurfaceRoundTripTests
 
     /// <summary>Mirrors Program.cs's transport setup on both ends of an
     /// in-memory duplex pair; the surface is the server-side target.</summary>
-    private static (JsonRpc Client, JsonRpc Server) CreateConnectedPair(RpcSurface surface)
+    internal static (JsonRpc Client, JsonRpc Server) CreateConnectedPair(RpcSurface surface)
     {
         var (clientStream, serverStream) = FullDuplexStream.CreatePair();
 
