@@ -107,6 +107,12 @@ def command(argv, timeout=60, **kwargs):
     ).stdout
 
 
+def dmg_name(version):
+    if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version):
+        raise ValueError("Expected a numeric app release version")
+    return f"FingerTrap_{version}_aarch64.dmg"
+
+
 def prepare(archive, runtime):
     reference = json.loads((EVIDENCE / "artifact-reference.json").read_text())
     verify_digest(archive, reference["archiveDigest"].removeprefix("sha256:"))
@@ -140,14 +146,16 @@ def prepare(archive, runtime):
     try:
         safe_unzip(archive, run / "share")
         share = run / "share"
+        dmg = dmg_name(reference["appVersion"])
         for name, key in [
             ("FingerTrap-apple-silicon.app.zip", "appArchiveDigest"),
-            ("FingerTrap_0.1.0_aarch64.dmg", "dmgDigest"),
+            (dmg, "dmgDigest"),
         ]:
             verify_digest(share / name, reference[key].removeprefix("sha256:"))
         build = json.loads((share / "build.json").read_text())
         if (
             build["commit"] != reference["buildCommit"]
+            or build["app_version"] != reference["appVersion"]
             or build["target"] != "aarch64-apple-darwin"
         ):
             raise ValueError("App build provenance differs")
@@ -182,7 +190,7 @@ def prepare(archive, runtime):
             )
         state["binaries"] = binaries
         state["appArchiveSha256"] = digest(share / "FingerTrap-apple-silicon.app.zip")
-        state["dmgSha256"] = digest(share / "FingerTrap_0.1.0_aarch64.dmg")
+        state["dmgSha256"] = digest(share / dmg)
         shutil.copyfile(runtime, share / "pi-production.tar.gz")
         # These are fixed reviewed scripts, not operator configuration or credentials.
         shutil.copyfile(ROOT / "scripts/smoke-pty.py", share / "smoke-pty.py")
@@ -315,7 +323,9 @@ def guest_session(run, hold_seconds, graphics=False, vnc=False):
     verify_digest(
         run / "share/FingerTrap-apple-silicon.app.zip", state["appArchiveSha256"]
     )
-    verify_digest(run / "share/FingerTrap_0.1.0_aarch64.dmg", state["dmgSha256"])
+    verify_digest(
+        run / "share" / dmg_name(state["build"]["app_version"]), state["dmgSha256"]
+    )
     verify_digest(run / "share/pi-production.tar.gz", RUNTIME_ARCHIVE_SHA)
     info, parent = SOFTNET.lstat(), SOFTNET.parent.lstat()
     if (
