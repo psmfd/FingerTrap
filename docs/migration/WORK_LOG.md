@@ -3588,3 +3588,33 @@ Tart exec poll timed out during VM teardown. All passing observations and
 shutdown receipts precede the timeout. Sanitized evidence hashes and exact
 fixture sources retained. Worksheet now six PASS and six BLOCKED. Next:
 scope supported provider login in CF1-07 and keep existing gates.
+
+## 2026-12-20 · DEP-1 · Dependabot review
+
+Inspect the type-only Pi API update separately from the tooling group.
+Validate the combined graph against the 17 development alerts, both
+meter suites, the shared profile contract and provenance checks.
+Review found two lint failures in #256, both unnecessary test assertions.
+Next reproduce and fix them without changing test inputs or runtime logic.
+
+### DEP-1 · Pi development types and tooling lint
+
+PR #259 passed 84 runtime tests locally and merged to dev as f6d632c.
+The meters import only types from the npm package. Production Pi stays
+at v0.85.1-psmfd.1. Combining #256–258 reproduced the two reported
+no-unnecessary-type-assertion errors. Removed only the redundant casts
+and recorded the changed digests. Next verify the test and advisory results.
+
+### DEP-1 · combined verification
+
+Dev CI passed for f6d632c. The combined lockfile passed the 17 recorded
+advisory ranges. Audit also caught ESLint plugin-kit and upstream pins for
+minimatch and semver. Updated ESLint within major 9 and limited both pnpm
+overrides to the specific development package. An offline metadata miss
+during the exact pin change was resolved by refreshing registry metadata.
+Frozen installs, provenance (20 files), lint, typecheck, 84 runtime tests,
+110 UI tests and the UI build passed. Both pnpm audits returned zero.
+Repeat from each package with pnpm install --frozen-lockfile --ignore-scripts,
+pnpm audit, pnpm lint, pnpm typecheck and pnpm test. Also run pnpm
+check:provenance in the runtime and pnpm build in the UI. Next verify CI
+and the post-merge dev tree. Default-branch alert closure awaits promotion.
