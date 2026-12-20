@@ -16,6 +16,11 @@ Reproduce with ~/.dotnet first on PATH and DOTNET_ROOT set to ~/.dotnet,
 then run dotnet test src-sidecar -c Release and pnpm test from
 packages/agent-runtime after frozen install.
 
+CF-2b CI follow-up · Fixed the held-chunk race in the golden driver.
+With delayed text_delta, 2 of 13 failed before and all passed after.
+Normal Release run passed 419 with 12 skips. Confirm the new Ubuntu
+sidecar result on #262 before proceeding. No golden or runtime changes.
+
 ## DEP-1 · 2026-12-20 · dependency maintenance
 
 Pi development types 1.10.0 merged in #259 (f6d632c) and dev CI passed.

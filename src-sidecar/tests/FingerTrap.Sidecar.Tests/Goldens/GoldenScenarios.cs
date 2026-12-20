@@ -60,8 +60,7 @@ internal static class GoldenScenarios
                 var ack = await host.Client.SendAsync("prompt", """{"message":"First."}""", ct);
                 Assert.True(ack.Success, ack.Error);
 
-                // First assistant delta = turn 1 is streaming and now held.
-                await host.NextEventAsync("message_update", ct);
+                await WaitForHeldChunkAsync(host, ct);
 
                 var followUp = await host.Client.SendAsync("follow_up", """{"message":"Second."}""", ct);
                 Assert.True(followUp.Success, followUp.Error);
@@ -88,7 +87,7 @@ internal static class GoldenScenarios
 
                 var ack = await host.Client.SendAsync("prompt", """{"message":"Start."}""", ct);
                 Assert.True(ack.Success, ack.Error);
-                await host.NextEventAsync("message_update", ct);
+                await WaitForHeldChunkAsync(host, ct);
 
                 var steer = await host.Client.SendAsync("steer", """{"message":"Change course."}""", ct);
                 Assert.True(steer.Success, steer.Error);
@@ -265,12 +264,7 @@ internal static class GoldenScenarios
                 var ack = await host.Client.SendAsync("prompt", """{"message":"Start."}""", ct);
                 Assert.True(ack.Success, ack.Error);
 
-                // Consume BOTH events of the held first chunk (text_start
-                // + text_delta) so the wire is quiescent before EOF — the
-                // stdin_eof control record's position must not race the
-                // pump.
-                await host.NextEventAsync("message_update", ct);
-                await host.NextEventAsync("message_update", ct);
+                await WaitForHeldChunkAsync(host, ct);
 
                 // EOF lands mid-turn with the model stream held open — the
                 // golden records how far up the ladder that actually goes.
@@ -361,6 +355,19 @@ internal static class GoldenScenarios
         using var parsed = JsonDocument.Parse(state.Json);
         return parsed.RootElement.GetProperty("data").GetProperty("sessionFile").GetString()
             ?? throw new InvalidOperationException($"get_state without sessionFile: {state.Json}");
+    }
+
+    // The held first chunk produces two updates. Acting on text_start alone
+    // races the inbound pump and can put follow_up, steer or EOF before the delta.
+    private static async Task WaitForHeldChunkAsync(ScenarioHost host, CancellationToken ct)
+    {
+        foreach (var expected in new[] { "text_start", "text_delta" })
+        {
+            var update = await host.NextEventAsync("message_update", ct);
+            using var parsed = JsonDocument.Parse(update.Json);
+            var assistantEvent = parsed.RootElement.GetProperty("assistantMessageEvent");
+            Assert.Equal(expected, assistantEvent.GetProperty("type").GetString());
+        }
     }
 
     private static int MessageCount(PiRpcResponse state)

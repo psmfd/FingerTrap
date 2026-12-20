@@ -3674,3 +3674,19 @@ No physical store, provider, real child or live resume exercised.
 CF-2b commit 55ef943 pushed to [draft #262](https://github.com/psmfd/FingerTrap/pull/262)
 against dev. CI started on all three platforms. No activation or merge.
 Check with `gh pr checks 262 --repo psmfd/FingerTrap` before CF-3.
+
+CF-2b CI follow-up · Ubuntu job 156354077819 sent follow_up between
+text_start and text_delta. Reproduce by temporarily separating FakePi
+writes, verify the same case and steer with a first-chunk barrier, then
+remove instrumentation and rerun the unchanged goldens and sidecar suite.
+
+CF-2b reproduction · A temporary 150 ms split after text_start failed
+follow-up-queue at position 1649 and steer-interrupt (2 of 13). Next
+check both held-chunk events explicitly and repeat the same stress test.
+
+CF-2b stress run passed all 13 replays with the same injected delay.
+Removed the delay. Next verify the unmodified timing with the full suite.
+
+CF-2b normal timing passed 419 with 12 skips and scripts/check.sh passed.
+No temporary delays or golden edits retained. Next verify the Ubuntu job
+on the new head of #262 with gh pr checks 262 --repo psmfd/FingerTrap.
