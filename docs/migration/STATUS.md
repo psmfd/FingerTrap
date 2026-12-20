@@ -1,3 +1,18 @@
+## CF-3c · 2026-12-20 · #201 profile storage and identity
+
+[#264](https://github.com/psmfd/FingerTrap/pull/264) merged as 3d9495e
+after the b2ea49a cycle fix and passing CI. [CF-3c](cf2-profile-session-contract.md#cf-3c-profile-storage)
+adds explicit managed meter bindings, profile-qualified worktree paths
+and host-driven identity preview. Local .NET 10 tests passed 437 with
+12 skips. Runtime lint, typecheck, provenance and all 88 tests passed.
+
+Next verify draft CI across the three platforms. Reproduce in
+packages/agent-runtime with `pnpm install --frozen-lockfile --ignore-scripts`,
+`pnpm check:provenance && pnpm lint && pnpm typecheck && pnpm test`, and
+from root with `dotnet test src-sidecar -c Release` and `scripts/check.sh`.
+No live identity import, child binding, managed activation or resume.
+A trusted Git index check and confirmation UI remain unwired.
+
 ## CF-3b · 2026-12-20 · #201 managed browser references
 
 CF-3a c96c4d3 passed all 23 CI checks and CodeRabbit reported no actionable
@@ -20,8 +35,8 @@ CF-3b review · Break one parent edge per cycle in the display model only.
 Both regressions now pass, including attached descendants and filtering.
 Verified all 33,614 five-row parent assignments across both modes with
 each row displayed once. UI tests (114), lint, typecheck, build and
-scripts/check.sh passed. Existing Vite chunk warning remains. Next verify
-CI on #264 and resolve CodeRabbit discussion 4994945710.
+scripts/check.sh passed. Existing Vite chunk warning remains. CodeRabbit discussion
+4994945710 was resolved. CI passed on b2ea49a.
 
 ## CF-3a · 2026-12-20 · #201 read-only profile discovery
 

@@ -15,6 +15,7 @@
  * pi_config ADR-0034 (not FingerTrap's migration ADR).
  */
 
+import type { ProfileMeters } from "../../runtime/profile-meters.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 import { buildRecord } from "./record.ts";
@@ -34,7 +35,16 @@ function resolveProvider(ctx: ExtensionContext): string {
 }
 
 export default function cacheMeter(pi: ExtensionAPI): void {
-  const config = process.env.CACHE_METER_CONFIG?.trim();
+  register(pi);
+}
+
+export function registerCacheMeter(pi: ExtensionAPI, managed: ProfileMeters): void {
+  if (!managed) throw new Error("managed meter binding required");
+  register(pi, managed);
+}
+
+function register(pi: ExtensionAPI, managed?: ProfileMeters): void {
+  const config = managed ? managed.cacheConfig : process.env.CACHE_METER_CONFIG?.trim();
   // Inert unless a measurement config is named — no recording in normal use.
   if (!config) return;
 
@@ -59,7 +69,10 @@ export default function cacheMeter(pi: ExtensionAPI): void {
         providerFallback: resolveProvider(ctx),
         config,
       });
-      if (record) await appendTurn(record);
+      if (record) {
+        if (managed) await managed.appendCache(record);
+        else await appendTurn(record);
+      }
     } catch {
       // Measurement must never disturb a turn.
     }

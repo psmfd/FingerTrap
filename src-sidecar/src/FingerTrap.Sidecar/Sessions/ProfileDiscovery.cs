@@ -72,7 +72,7 @@ internal sealed class ProfileDiscovery
                 await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false));
             if (manifest is null || manifest.Repo != _workspace) continue;
             if (!RuntimeProfile.IsIdentifier(manifest.SessionId)
-                || manifest.WorktreePath != Path.Combine(_workspace, ".worktrees", manifest.SessionId)
+                || manifest.WorktreePath != Path.Combine(_workspace, ".worktrees", Profile.WorktreeName(manifest.SessionId))
                 || !ids.Add(manifest.SessionId))
             {
                 throw new InvalidDataException("Invalid or ambiguous profile worktree.");

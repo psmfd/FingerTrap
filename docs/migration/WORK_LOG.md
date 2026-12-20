@@ -3765,3 +3765,32 @@ Verified all 33,614 five-row parent assignments across both modes with
 each row displayed once. UI tests (114), lint, typecheck, build and
 scripts/check.sh passed. Existing Vite chunk warning remains. Next verify
 CI on #264 and resolve CodeRabbit discussion 4994945710.
+
+CF-3c · Verified #264 merged into dev as 3d9495e after CI and the cycle fix.
+Bind the existing meters to explicit profile storage, isolate repository
+identity with preview and confirmation, and qualify worktree ownership.
+Test concurrent profiles over the same repository, malformed inputs,
+missing overrides, links and collisions. Verify imported provenance,
+both suites and CI. Keep activation, credentials and live resume gated.
+
+CF-3c · CF-3c red first. The existing meter hooks ignored the profile settings
+and produced no alpha token log (ENOENT). Next pass a bound storage
+adapter to both recorders and verify the same disk fixture.
+
+CF-3c · CF-3c red-to-green. Both imported hooks wrote the expected distinct
+JSONL values for s-42 under alpha and beta. Runtime typecheck passed.
+Next verify sidecar ownership and exercise explicit identity import.
+
+CF-3c · CF-3c .NET 10 Release suite passed 437 with 12 skips. A copied sibling
+manifest was rejected and the original remained readable. Next verify the
+runtime tests, imported hashes and identity preview guards.
+
+CF-3c · CF-3c three focused runtime tests passed. Lint flagged the nested
+identity login regex. Next use explicit hyphen checks and test disabled
+meter configuration and an index change after preview.
+
+CF-3c local checks passed after simplifying login validation. Verified 20
+imported files and ten suites. All 88 runtime tests passed including
+changed index, changed source, alias retargeting and disabled settings.
+Lint and typecheck passed. Updated three imported hashes and transformation
+notes. No new source imports. Next verify draft CI using STATUS.md commands.

@@ -28,6 +28,7 @@ import { promises as fs } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
+import type { ProfileMeters } from "../../runtime/profile-meters.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
@@ -79,22 +80,33 @@ function resolveSessionKey(ctx: ExtensionContext): string {
 }
 
 export default function tokenMeter(pi: ExtensionAPI): void {
+  register(pi);
+}
+
+export function registerTokenMeter(pi: ExtensionAPI, managed: ProfileMeters): void {
+  if (!managed) throw new Error("managed meter binding required");
+  register(pi, managed);
+}
+
+function register(pi: ExtensionAPI, managed?: ProfileMeters): void {
   // A child (subagent) process inherits enablement + the root session key.
-  let enabled = process.env[ENV_ENABLED] === "1";
+  let enabled = !managed && process.env[ENV_ENABLED] === "1";
   let sessionKey = "unknown-session";
+  const recordsForSession = () => managed ? managed.readTokens() : readSession(sessionKey);
   let turn = 0;
   // #521: normalized once here (in-memory only). The env write-back that keeps
   // the whole descendant tree on the same literal (a child of an untagged root
   // sees "untagged", not "") happens in propagate(), i.e. the enabled path only
   // — writing it unconditionally at load broke the "inert when disabled"
   // invariant (#807).
-  let policyTag = process.env[ENV_POLICY_TAG]?.trim() || UNTAGGED;
+  let policyTag = managed ? UNTAGGED : process.env[ENV_POLICY_TAG]?.trim() || UNTAGGED;
 
   // Export env so subagent child processes inherit enablement + the root key.
   // Only the ROOT stamps the session id (guarded) — descendants keep the root's.
   // The policy tag is stamped here too so it rides the same enabled-only path:
   // a disabled load leaves the environment untouched.
   const propagate = (): void => {
+    if (managed) return;
     if (!process.env[ENV_SESSION]) process.env[ENV_SESSION] = sessionKey;
     process.env[ENV_ENABLED] = "1";
     process.env[ENV_POLICY_TAG] = policyTag;
@@ -114,7 +126,7 @@ export default function tokenMeter(pi: ExtensionAPI): void {
     lastStatusMs = now;
     let totals: ReturnType<typeof aggregateByModel> = [];
     try {
-      totals = aggregateByModel(await readSession(sessionKey));
+      totals = aggregateByModel(await recordsForSession());
     } catch {
       // Unreadable log → fall back to the plain "on" indicator.
     }
@@ -129,9 +141,9 @@ export default function tokenMeter(pi: ExtensionAPI): void {
 
   pi.on("session_start", async (_event, ctx) => {
     turn = 0;
-    sessionKey = resolveSessionKey(ctx);
+    sessionKey = managed ? managed.sessionId : resolveSessionKey(ctx);
     if (!enabled) {
-      enabled = (await readSettingsEnabled()) || pi.getFlag("token-meter") === true;
+      enabled = (await (managed ? managed.enabled() : readSettingsEnabled())) || pi.getFlag("token-meter") === true;
     }
     if (enabled) {
       propagate();
@@ -152,17 +164,17 @@ export default function tokenMeter(pi: ExtensionAPI): void {
         await updateStatus(ctx, true);
       } else if (sub === "off") {
         enabled = false;
-        process.env[ENV_ENABLED] = "0";
+        if (!managed) process.env[ENV_ENABLED] = "0";
         if (ctx.hasUI) ctx.ui.setStatus("token-meter", "");
       } else if (sub === "policy" || sub.startsWith("policy ")) {
         // #521: retag from here forward. Subagents spawned earlier keep the
         // old tag (env is copied at spawn — the ADR-0073 caveat applies).
         policyTag = raw.slice("policy".length).trim() || UNTAGGED;
-        process.env[ENV_POLICY_TAG] = policyTag;
+        if (!managed) process.env[ENV_POLICY_TAG] = policyTag;
       }
       let summary = "no usage recorded yet";
       try {
-        summary = formatTerse(aggregateByModel(await readSession(sessionKey)));
+        summary = formatTerse(aggregateByModel(await recordsForSession()));
       } catch {
         /* status still reported below */
       }
@@ -188,7 +200,10 @@ export default function tokenMeter(pi: ExtensionAPI): void {
           providerFallback: (ctx as unknown as ModelContext).model?.provider ?? "unknown",
           policyTag,
         });
-        if (record) await appendTurn(sessionKey, record);
+        if (record) {
+          if (managed) await managed.appendToken(record);
+          else await appendTurn(sessionKey, record);
+        }
       }
       // Refresh the live footer on every message_end, not just assistant
       // turns: a toolResult end is when freshly-appended subagent usage
@@ -221,10 +236,12 @@ export default function tokenMeter(pi: ExtensionAPI): void {
     async execute(_toolCallId, params) {
       let records;
       try {
-        records = await readSession(sessionKey);
+        records = await recordsForSession();
       } catch (err) {
         return {
-          content: [{ type: "text" as const, text: `token_usage: could not read the session log — ${(err as Error).message}` }],
+          content: [{ type: "text" as const, text: managed
+            ? "token_usage: profile session log unavailable"
+            : `token_usage: could not read the session log — ${(err as Error).message}` }],
           details: undefined,
           isError: true,
         };

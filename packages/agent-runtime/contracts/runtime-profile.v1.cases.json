@@ -5,6 +5,11 @@
     "sessionsDir": "agent/sessions",
     "extensionsDir": "agent/extensions",
     "worktreeManifestsDir": "agent/extensions/worktree/sessions",
+    "settingsFile": "agent/settings.json",
+    "sharedStateDir": "agent/extensions/shared",
+    "identityDir": "repository-identities",
+    "tokenSessionsDir": "agent/extensions/token-meter/sessions",
+    "cacheMeterFile": "agent/extensions/cache-meter/turns.jsonl",
     "cacheDir": "cache",
     "tempDir": "tmp",
     "homeDir": "home"

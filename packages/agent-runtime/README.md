@@ -7,8 +7,9 @@ and it has no Pi package registration, entry point, or installer integration.
 Managed activation waits for [#201](https://github.com/psmfd/FingerTrap/issues/201)
 and runtime qualification.
 The authored [profile contract helper](runtime/profile.ts) validates profile
-definitions and projects paths under ADR-0035. It does not yet redirect the
-meter entry points or enable a managed launcher.
+definitions and projects paths under ADR-0035. The named meter registration functions
+accept [profile storage](runtime/profile-meters.ts) for controlled tests.
+The default exports retain the legacy behavior.
 
 ## Develop and verify
 
@@ -46,13 +47,28 @@ This is test isolation, not a security sandbox for arbitrary extensions.
 
 | Component | Retained behavior | Remaining activation gate |
 | --- | --- | --- |
-| [token-meter](extensions/token-meter/README.md) | Per-session JSONL usage, model/provider/tier/policy aggregation, enabled-only child environment propagation, optional UI status and `token_usage` | Replace legacy settings/session paths through the common profile contract |
-| [cache-meter](extensions/cache-meter/README.md) | Config-gated observational JSONL recorder, provider attribution, optional status | Replace legacy log path and qualify child environment propagation |
+| [token-meter](extensions/token-meter/README.md) | Per-session JSONL usage, model/provider/tier/policy aggregation, enabled-only child environment propagation, optional UI status and `token_usage` | Qualify explicit meter bindings in the selected runtime and its children |
+| [cache-meter](extensions/cache-meter/README.md) | Config-gated observational JSONL recorder, provider attribution, optional status | Qualify explicit cache configuration and child propagation |
 | [profile contract](runtime/profile.ts) | Validated definition, explicit root, common C#/TypeScript fixtures | Launcher verification and all-consumer integration; no filesystem authority from path projection alone |
 
-The recorder logic, schemas and defaults retain the source behavior. Both
-extensions still construct legacy `~/.pi/agent` paths when no storage root is
-supplied; installing the package does not make them managed-profile-safe.
+Managed tests bind both meters to a host-selected profile and root session.
+The named registration functions require an explicit binding. They reuse
+the original record builders and JSONL schemas, ignore ambient meter
+variables and never export them. Profile settings reads have a 1 MiB limit
+and token summaries read up to 16 MiB. Profile roots must already exist.
+The host must supply stable, private directories. Link and file-type checks
+do not guarantee containment against concurrent directory replacement.
+
+[Repository identity](runtime/repository-identity.ts) keys each pin by
+profile and canonical repository root. No pin means no identity. Only a
+host-requested preview reads a legacy file. The host must confirm the file
+is untracked at preview and confirmation. The helper accepts one login
+per line and ignores blank lines and whole-line comments. Confirmation
+selects one previewed login and creates a new profile file exclusively.
+It never overwrites existing pins or modifies project files. Production
+Git index verification, operator confirmation UI and guard integration
+remain unwired.
+
 Native dashboards, the legacy shell analysis helpers, prefill-meter, subagent
 hosting, and SDK-worker adoption are outside this import.
 

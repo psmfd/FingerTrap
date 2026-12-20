@@ -14,6 +14,11 @@ export interface RuntimeProfile {
   readonly sessionsDir: string;
   readonly extensionsDir: string;
   readonly worktreeManifestsDir: string;
+  readonly settingsFile: string;
+  readonly sharedStateDir: string;
+  readonly identityDir: string;
+  readonly tokenSessionsDir: string;
+  readonly cacheMeterFile: string;
   readonly cacheDir: string;
   readonly tempDir: string;
   readonly homeDir: string;
@@ -75,8 +80,19 @@ export function resolveRuntimeProfile(input: unknown, applicationRoot: string): 
     sessionsDir: join(agentDir, "sessions"),
     extensionsDir,
     worktreeManifestsDir: join(extensionsDir, "worktree", "sessions"),
+    settingsFile: join(agentDir, "settings.json"),
+    sharedStateDir: join(extensionsDir, "shared"),
+    identityDir: join(root, "repository-identities"),
+    tokenSessionsDir: join(extensionsDir, "token-meter", "sessions"),
+    cacheMeterFile: join(extensionsDir, "cache-meter", "turns.jsonl"),
     cacheDir: join(root, "cache"),
     tempDir: join(root, "tmp"),
     homeDir: join(root, "home"),
   });
+}
+
+/** Length-prefix the profile so hyphenated ID pairs cannot alias. */
+export function worktreeName(profile: RuntimeProfile, sessionId: string): string {
+  if (!isIdentifier(sessionId)) throw new Error("invalid worktree session");
+  return `ft-${profile.id.length}-${profile.id}-${sessionId}`;
 }

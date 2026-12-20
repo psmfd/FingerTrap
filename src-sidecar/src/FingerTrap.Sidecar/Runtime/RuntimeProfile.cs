@@ -24,6 +24,18 @@ internal sealed record RuntimeProfile
     public string SessionsDir => Path.Combine(AgentDir, "sessions");
     public string ExtensionsDir => Path.Combine(AgentDir, "extensions");
     public string WorktreeManifestsDir => Path.Combine(ExtensionsDir, "worktree", "sessions");
+    public string SettingsFile => Path.Combine(AgentDir, "settings.json");
+    public string SharedStateDir => Path.Combine(ExtensionsDir, "shared");
+    public string IdentityDir => Path.Combine(Root, "repository-identities");
+    public string TokenSessionsDir => Path.Combine(ExtensionsDir, "token-meter", "sessions");
+    public string CacheMeterFile => Path.Combine(ExtensionsDir, "cache-meter", "turns.jsonl");
+
+    public string WorktreeName(string sessionId)
+    {
+        if (!IsIdentifier(sessionId)) throw new ArgumentException("Invalid worktree session.", nameof(sessionId));
+        return $"ft-{Id.Length}-{Id}-{sessionId}";
+    }
+
     public string CacheDir => Path.Combine(Root, "cache");
     public string TempDir => Path.Combine(Root, "tmp");
     public string HomeDir => Path.Combine(Root, "home");

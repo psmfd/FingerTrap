@@ -100,6 +100,10 @@ export async function readSession(
   } catch {
     return [];
   }
+  return parseSession(raw);
+}
+
+export function parseSession(raw: string): Partial<TurnRecord>[] {
   const out: Partial<TurnRecord>[] = [];
   for (const line of raw.split("\n")) {
     const t = line.trim();
