@@ -122,13 +122,19 @@ internal sealed class SessionStore
             return null;
         }
 
+        return await ParseStreamAsync(stream, path, mtimeUtc, null, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal static async Task<SessionSummary?> ParseStreamAsync(
+        Stream stream, string path, DateTime mtimeUtc, string? workspace, CancellationToken cancellationToken)
+    {
         await using (stream.ConfigureAwait(false))
         {
             using var reader = new StreamReader(stream, Encoding.UTF8);
 
             var headerLine = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
             var header = ParseHeader(headerLine);
-            if (header is null)
+            if (header is null || (workspace is not null && header.Cwd != workspace))
             {
                 return null;
             }
@@ -258,7 +264,7 @@ internal sealed class SessionStore
                 || StringProperty(root, "type") != "session"
                 || !root.TryGetProperty("version", out var version)
                 || version.ValueKind != JsonValueKind.Number
-                || version.GetInt32() != 3)
+                || !version.TryGetInt32(out var schema) || schema != 3)
             {
                 return null;
             }

@@ -6,15 +6,20 @@ namespace FingerTrap.Sidecar.Tests;
 
 public sealed class SessionIsolationTests
 {
-    private sealed record Entry(string Root, string Workspace, string Id, string Marker);
-    private sealed record Case(string? Profile, string? Read, string Result);
-    private sealed record Fixture(string RuntimeId, string Workspace, string SessionId, Entry[] Entries, Case[] Cases);
+    internal sealed record Entry(string Root, string Workspace, string Id, string Marker);
+    internal sealed record Case(string? Profile, string? Read, string Result);
+    internal sealed record Fixture(string RuntimeId, string Workspace, string SessionId, Entry[] Entries, Case[] Cases);
+
+    internal static Fixture LoadFixture()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "RuntimeFixtures", "session-isolation.v1.cases.json");
+        return JsonSerializer.Deserialize<Fixture>(File.ReadAllText(path), JsonSerializerOptions.Web)!;
+    }
 
     [Fact]
     public async Task SessionOwnership_SurvivesRebuildingConcurrentProfileContexts()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "RuntimeFixtures", "session-isolation.v1.cases.json");
-        var fixture = JsonSerializer.Deserialize<Fixture>(File.ReadAllText(path), JsonSerializerOptions.Web)!;
+        var fixture = LoadFixture();
         var app = Path.Combine(Path.GetTempPath(), "synthetic-app");
         var directories = fixture.Entries.ToLookup(row => row.Root, StringComparer.Ordinal);
 
