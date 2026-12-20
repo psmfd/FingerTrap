@@ -122,6 +122,7 @@
   ],
   "authored_tests": [
     "runtime/test/profile.test.ts",
+    "runtime/test/session-isolation.test.ts",
     "scripts/test/import-manifest.test.mjs"
   ]
 }

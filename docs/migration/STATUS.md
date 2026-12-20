@@ -1,3 +1,17 @@
+## CF-2b · 2026-12-20 · #201 shared session isolation
+
+Ported [CF-2a](cf2-profile-session-contract.md) from 8fc932e onto dev
+806555f. Local verification passed with synthetic directories and real
+profile parsers. See WORK_LOG.md for negative controls and toolchain fixes.
+No production selection, credential, runtime pin or backend change.
+
+Next verify draft CI on all platforms before CF-3. Begin CF-3 with a
+failing sidecar test for session and worktree reads across profile roots.
+Live resume remains blocked by pre-trust writes and managed startup policy.
+Reproduce with ~/.dotnet first on PATH and DOTNET_ROOT set to ~/.dotnet,
+then run dotnet test src-sidecar -c Release and pnpm test from
+packages/agent-runtime after frozen install.
+
 ## DEP-1 · 2026-12-20 · dependency maintenance
 
 Pi development types 1.10.0 merged in #259 (f6d632c) and dev CI passed.

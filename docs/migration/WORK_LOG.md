@@ -3618,3 +3618,55 @@ Repeat from each package with pnpm install --frozen-lockfile --ignore-scripts,
 pnpm audit, pnpm lint, pnpm typecheck and pnpm test. Also run pnpm
 check:provenance in the runtime and pnpm build in the UI. Next verify CI
 and the post-merge dev tree. Default-branch alert closure awaits promotion.
+
+## 2026-12-20 · CF-2a · start #201 through #216
+
+After the stable source release, document the compatibility baseline, profile
+and session identity, command/event ownership and the first isolation cases.
+Verify source parity, entry points, fixtures and repository checks. Scope is
+contract review only. Preserve user-managed mode and all activation gates.
+
+### CF-2a · baseline inspection
+
+Verified equal v0.6.0 and dev trees. The default stores still point to
+operator data and the managed resolver refuses raw resume paths. Wrote the
+compatibility proposal. Next verify fixture count, links and repository checks.
+
+### CF-2a · local verification
+
+All contract links resolve, the shared profile inventory contains 25 cases,
+and scripts/check.sh passed with zero warnings or errors. This verified the
+proposal against the source, without executing a worker or changing runtime
+behavior. Next review the CF-2b fixture expectations before implementation.
+
+## CF-2b · 2026-12-20 · #201 shared session isolation
+
+Port CF-2a from 8fc932e to dev 806555f. Exercise shared synthetic listings,
+restart, invalid profiles and missing roots in C# and TypeScript. Validate
+with a deliberate wrong lookup, both suites, provenance and scripts/check.sh.
+No production selection, credentials, runtime pin or backend changes.
+
+CF-2b baseline verified. v0.6.1 and dev share tree 54f35c3. Offline
+pnpm lacked typebox and sandboxed SDK initialization failed. Frozen pnpm
+and locked .NET restores succeeded with host access. Next run the wrong-root
+negative control and then both corrected suites.
+
+CF-2b negative control failed as expected. Ignoring the profile root in
+TypeScript matched three s-42 entries instead of one. Next verify scoped
+directory selection in both languages.
+
+CF-2b runtime tests passed (85) but Map.groupBy exceeds the configured
+TypeScript library. Replaced it with a typed map. The default .NET 11
+host lacked runtime 10. Retry with the installed ~/.dotnet SDK and recheck
+lint, types, provenance and tests.
+
+### CF-2b · local verification
+
+Runtime provenance verified 20 imports and nine suites. Lint, typecheck,
+85 runtime tests and scripts/check.sh passed. With DOTNET_ROOT and PATH
+selecting ~/.dotnet SDK 10.0.301, locked restore and Release tests passed
+(419 passed, 12 skipped). Moving alpha's row to beta in the build output
+fixture failed SessionIsolationTests. Restoring the fixture passed 1/1.
+The scanner initially lacked cache access and passed with host access.
+Next scan the staged changes and verify draft CI. See STATUS.md for reruns.
+No physical store, provider, real child or live resume exercised.

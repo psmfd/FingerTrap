@@ -1,0 +1,85 @@
+# CF-2a · Profile and session compatibility review
+
+**Proposal for [#201](https://github.com/psmfd/FingerTrap/issues/201) under
+[#216](https://github.com/psmfd/FingerTrap/issues/216).** Start with read-only
+session discovery in two profiles. A test can prove which sessions each
+profile sees before any managed process is allowed to start.
+
+## Released baseline
+
+[FingerTrap v0.6.1](https://github.com/psmfd/FingerTrap/releases/tag/v0.6.1)
+is source commit `a47bf990228b446c5b2f8ef9d035874375dab4fa`. It shares tree
+`54f35c37173607c20e303d2f8e51f6f63dab2b2a` with dev `806555f`.
+Keep executable Pi `v0.85.1-psmfd.1` at fork revision
+`e7d09c9dc5fca409f46a5476669e3c0404054d69`. The [qualification harness](../../scripts/qualify-client-baseline.py)
+pins the Apple Silicon archive and executable digests. The npm development
+dependency alone cannot identify the fork. SDK runtime and dependency closure
+remain unselected.
+
+| Released behavior | Compatibility requirement |
+| --- | --- |
+| [Program.cs](../../src-sidecar/src/FingerTrap.Sidecar/Program.cs) constructs one default SessionStore and WorktreeReconciler. Their default roots use the operator home. | Keep both defaults for user-managed callers. Managed consumers must require the selected profile's SessionsDir and WorktreeManifestsDir. Never change process-wide HOME. |
+| [RpcSurface.cs](../../src-sidecar/src/FingerTrap.Sidecar/Ipc/RpcSurface.cs) exposes zero-argument sessions/list and worktrees/list. [api.ts](../../src-ui/src/api.ts) uses sessionPath for PTY and RPC resume. | Preserve these methods and their missing-cwd behavior. Keep the managed path separate and update both languages together when extending IPC. |
+| [PiLaunchContextResolver](../../src-sidecar/src/FingerTrap.Sidecar/Runtime/PiLaunchContextResolver.cs) accepts no production managed selection and rejects managed session paths. | Keep both refusals until trusted selection and containment tests pass. Never forward a WebView-supplied managed path. |
+| [Profile v1](../../packages/agent-runtime/contracts/runtime-profile.v1.cases.json) has 25 shared cases. [S1](profile-foundation.md) defines a pure layout. | Reuse profile v1 and the [S3](s3-launch-foundation.md) verified artifact and replacement environment. Path projection alone cannot establish filesystem containment. |
+
+## Proposed contract for review
+
+The shell keeps the credential boundary. The UI requests an operation and
+displays sanitized results. The sidecar binds each pane to a trusted profile
+and a verified runtime for its lifetime. It owns launch, path checks, terminal
+and RPC routing, child cancellation and disposal. A future JavaScript worker
+gets only one session, selected resources and narrow operations. It cannot
+select host paths, import the parent environment or invoke arbitrary host RPC.
+
+- **Persistent identity.** Scope a session to profile ID, runtime ID and a
+  sidecar-issued opaque session reference. Rebuild references on fresh listing
+  after restart. Resolve a reference only against that profile's verified
+  listing. Recheck ownership, containment, file identity, expected session
+  header and cwd at use. Reject ambiguous, stale, linked or replaced entries.
+  Parent references and worktree records must stay inside the same scope.
+- **Live identity.** Give each launch a new generation. Capture it in the
+  sidecar's routing table. Never deliver a delayed event to a replacement
+  process, even if the pane ID and persisted session are unchanged.
+- **Command/event v1.** Proposed internal adapter envelope fields are
+  `version`, `generation`, `requestId`, `kind` and a kind-specific `payload`.
+  A start binds a verified session. Prompt, steer, follow-up, abort and close
+  target the bound generation. Replies correlate by request ID. Stream events
+  carry a per-generation sequence and the originating request ID. Emit exactly
+  one terminal success, failure or cancellation per accepted request, including
+  on child exit. Reject duplicate IDs, unknown versions and unsupported kinds
+  before dispatch. On overflow, stop the affected stream and report failure.
+  This is separate from the existing Pi wire protocol and adds no public IPC.
+- **State and credentials.** Select the exact executable, manifest, tools,
+  cwd and replacement environment once. Narrow these for descendants. Keep
+  meters, temporary files and identity overrides under the selected profile.
+  Key identity overrides by canonical repository and require explicit import.
+  Use credential references only. Reject unavailable providers before launch.
+  Never include secrets in session projections or diagnostics.
+
+## First proof and exit criteria
+
+1. **CF-2b, shared fixtures.** Use two synthetic profiles A and B with equal
+   session IDs, distinct markers and a third marker in a fake operator home.
+   List concurrently and after recreating both contexts. Expect one local
+   marker per profile and zero ambient reads. Keep a user-managed control
+   that can see the operator fixture. Include corrupt metadata and an absent
+   profile root. Neither may cause fallback.
+2. **CF-3, sidecar integration.** Start with a failing test for cross-profile
+   browse and resume. Exercise duplicate IDs, traversal, links and file swaps
+   between list and resume. Verify rejection before spawning. Test both PTY
+   and RPC paths and worktree ownership. Keep project trust and missing-cwd
+   behavior explicit.
+3. **CF-3/4/7, full proof.** Run two profiles, meters and child processes
+   concurrently. Abort or crash one child, restart, relist and resume both
+   histories. Require no credential crossover, duplicate extension loading or
+   writes outside approved state and workspace roots. Include read-only
+   checks of operator Pi state, global package locations and shell startup files.
+
+The [shared cases](../../packages/agent-runtime/contracts/session-isolation.v1.cases.json)
+exercise real profile parsing against a synthetic directory map. Reads mean
+attempted directory lookups. Restart means reconstructing the profile contexts
+over the same map. This does not prove actual filesystem or process isolation.
+The pinned CLI's [pre-trust migrations](s3-launch-foundation.md) and the
+managed resolver's resume refusal remain blockers for live managed resume.
+Keep [ADR-0034](../../adrs/0034-own-agent-runtime-and-retire-pi-config.md) gates intact.

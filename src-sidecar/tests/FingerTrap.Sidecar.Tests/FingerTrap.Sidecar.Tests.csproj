@@ -34,5 +34,7 @@
     <Content Include="Goldens\fixtures\**" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\packages\agent-runtime\contracts\runtime-profile.v1.cases.json"
              Link="RuntimeFixtures\runtime-profile.v1.cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\packages\agent-runtime\contracts\session-isolation.v1.cases.json"
+             Link="RuntimeFixtures\session-isolation.v1.cases.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
