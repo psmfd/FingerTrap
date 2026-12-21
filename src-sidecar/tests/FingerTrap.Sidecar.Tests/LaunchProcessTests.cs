@@ -182,15 +182,30 @@ public sealed class LaunchProcessTests
         }
     }
 
+    private sealed class ExitSink : IRpcPaneSink
+    {
+        private readonly TaskCompletionSource _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task Exited => _exit.Task;
+        public Task PublishEventAsync(string sessionId, string? eventType, string json, bool truncated) => Task.CompletedTask;
+        public Task PublishExitAsync(string sessionId, int exitCode, string stderrTail)
+        {
+            _exit.TrySetResult();
+            return Task.CompletedTask;
+        }
+    }
+
     [Fact]
     public async Task SharedServices_ConcurrentProfilesAndGrandchildren_StayIndependent()
     {
         using var fixture = new ManagedLaunchFixture(includeRuntime: true);
-        var registry = new RpcChildRegistry(Path.Combine(fixture.Root, "children.json"));
         var a = new PiLaunchContextResolver(fixture.Selection("alpha"));
         var b = new PiLaunchContextResolver(fixture.Selection("beta"));
-        await using var rpcA = new RpcPaneService(ManagedLaunchFixture.Settings("alpha"), registry, a);
-        await using var rpcB = new RpcPaneService(ManagedLaunchFixture.Settings("beta"), registry, b);
+        await using var rpcA = new RpcPaneService(ManagedLaunchFixture.Settings("alpha"), launchResolver: a);
+        await using var rpcB = new RpcPaneService(ManagedLaunchFixture.Settings("beta"), launchResolver: b);
+        var exitA = new ExitSink();
+        var exitB = new ExitSink();
+        rpcA.AttachSink(exitA);
+        rpcB.AttachSink(exitB);
         await using var ptyA = new PtyService(ManagedLaunchFixture.Settings("alpha"), a);
         await using var ptyB = new PtyService(ManagedLaunchFixture.Settings("beta"), b);
         var previous = Environment.GetEnvironmentVariable("FT_ISOLATION_SENTINEL");
@@ -221,12 +236,27 @@ public sealed class LaunchProcessTests
                 }
             }
 
+            foreach (var id in new[] { "alpha", "beta" })
+            {
+                var registry = RpcChildRegistry.ManagedPath(fixture.Profile(id));
+                var entries = JsonSerializer.Deserialize<List<RpcChildRegistry.Entry>>(File.ReadAllText(registry))!;
+                var child = Assert.Single(entries);
+                Assert.Equal(id, child.ProfileId);
+                Assert.Equal(ManagedLaunchFixture.RuntimeId, child.RuntimeId);
+                Assert.Equal(pids[id + "rpc"], child.Pid);
+            }
+
             await rpcA.KillAsync("rpc-a", Token);
             using var sibling = Process.GetProcessById(pids["betarpc"]);
             Assert.False(sibling.HasExited);
             ptyA.Close("pty-a");
             using var ptySibling = Process.GetProcessById(pids["betapty"]);
             Assert.False(ptySibling.HasExited);
+
+            await rpcB.KillAsync("rpc-b", Token);
+            await Task.WhenAll(exitA.Exited, exitB.Exited).WaitAsync(TimeSpan.FromSeconds(10), Token);
+            foreach (var id in new[] { "alpha", "beta" })
+                Assert.Equal("[]", File.ReadAllText(RpcChildRegistry.ManagedPath(fixture.Profile(id))));
         }
         finally
         {

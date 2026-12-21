@@ -346,3 +346,26 @@ text) — not a reuse of the repo-dash panel.
 - [psmfd/pi_config#1018](https://github.com/psmfd/pi_config/issues/1018) —
   repo-dash panels crash under RPC mode (informational here; FT-2 goes
   native).
+
+### Sidecar RPC pane recovery
+
+A pane session ID must contain non-whitespace text, fit in 256 UTF-16 code
+units and contain no control characters. The sidecar checks this before
+starting Pi. Use a fresh valid ID if validation fails.
+
+RPC pane startup requires a writable recovery registry. Retry once after
+lock contention clears. If failures persist, check directory permissions,
+free space and the registry file. An older registry may exceed 1 MiB or
+4,096 records. Restarting cannot repair an oversized or corrupt file.
+
+Stop new launches, close panes and shut down all sidecars sharing the file.
+Preserve a private backup. Verify the original owners, child identities and
+descendants independently before repairing or moving the file. A PID alone
+cannot identify a process. If any ownership is uncertain, leave the file
+intact and obtain operator assistance. Once all children are confirmed gone,
+archive the unusable registry and restart to allow fresh registration.
+Never remove a live lock or import records from another profile or runtime.
+
+Use a fresh pane ID for each launch. Exit notifications identify the pane
+by ID alone. A caller that needs to reuse an ID must first receive the old
+pane's exit notification, even if the shutdown request has returned.

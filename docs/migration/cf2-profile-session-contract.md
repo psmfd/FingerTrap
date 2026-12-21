@@ -198,3 +198,58 @@ each selected path occurs once. Duplicate selection fails before dispatch.
 Separate copies of equivalent code are still separate files. Proving that
 the selected runtime suppresses global, package and project discovery during
 startup and reload requires runtime qualification. Keep activation gated.
+
+## CF-3g RPC child recovery
+
+[Pi #84](https://github.com/psmfd/pi/pull/84) merged with the
+[qualified tree](evidence/cf3f-pi84/README.md). The updated sidecar also
+passed the [same-profile restart check](evidence/cf3g-recovery.json)
+using that candidate on Apple Silicon. Run the [host qualifier](../../scripts/qualify-managed-sidecar.py)
+with the existing test host build procedure, a fresh host digest and
+`--shared-registry`. The report here omits the unchanged runtime inventory
+and refers to the [original inventory](evidence/cf3f-pi84/host.json).
+
+The supervisor owns `rpc-children_<profile>_<runtime>.json` under the
+application root. Both IDs are validated and cannot contain underscores.
+Entries carry both IDs. A copied foreign registry is rejected before PID
+inspection. Managed settings without a matching host selection cannot
+reap from the operator registry. User-managed sessions retain the original
+path and JSON fields. All cooperating sidecars lock a stable sibling
+`.lock` file during updates. Keep it in place when cleaning stale data.
+
+Recovery remains best effort. After one second of lock contention or on
+unreadable data a sidecar can skip an update. It preserves an entry if
+it cannot establish that the owner is gone. Orphan cleanup requires an
+exact child start time and checks again before terminating the process
+tree. Old sidecars do not participate in this lock. This assumes private
+stable host storage and cannot make OS PID checks and termination atomic.
+The live test covers clean exit and restart while another sidecar is
+active. Dead owners, inaccessible processes and PID reuse use injected
+probes. A forced crash during a billed operation has not been exercised.
+
+## Issue 201 acceptance checkpoint
+
+| Requirement | Evidence and remaining work |
+| --- | --- |
+| Common profile | Profile v1 and its shared C# and TypeScript fixtures cover storage and references. Credential resolution belongs to CF-4. |
+| Consumer migration | Session listing, worktree discovery, meters and RPC child ownership have scoped contracts. Worktree execution and subagent dispatch remain gated. |
+| Explicit launch | The candidate passed PTY and RPC checks. Managed history resume still requires a verified handoff, and real auxiliary children need qualification. |
+| Concurrent and failed sessions | Independent profiles, restart, failed child handoff, corrupt records and live sibling survival have coverage. End-to-end crash and resume proof remains open. |
+| Extension discovery | The corrected candidate passed all 18 direct cases and both hosted profiles. The production pin is unchanged. Next load both migrated meters in a controlled Pi fixture. |
+| Repository identity | Opt-in import and profile storage are covered. The trusted host must maintain Git index stability and provide confirmation UI before enabling import. |
+
+Keep [#201](https://github.com/psmfd/FingerTrap/issues/201) open through the
+remaining integration work. No production selection or SDK adoption follows
+from this checkpoint.
+
+### Recovery before replacing a managed host
+
+Qualification uses fresh storage. Before reusing an application root across
+a runtime change, upgrade or rollback, stop new launches and drain every
+pane under the original host. Verify the original registry is empty and no
+child or descendant remains. After an interruption, retain the original
+host and profile/runtime selection for recovery. If cleanup cannot be
+verified, require operator reconciliation before reuse. A replacement
+cannot recover records from another scope or an older registry layout.
+Never copy or retag records to authorize termination. Persistent managed
+activation requires a tested drain or handoff across these transitions.

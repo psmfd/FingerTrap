@@ -1,8 +1,23 @@
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
+cover #269. Follow-up to the one-time review of 0f804b2 closes admission
+atomically with shutdown. Late launches dispose their own child, retaining
+the record if exit is unconfirmed. Local .NET 10 Release passed 456 with
+12 skips. Both profiles, all six shared checks and repository checks passed.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap. Automatic review is
+paused. No production activation or pin change.
+
 ## CF-3f · 2026-12-21 · #201 runtime discovery qualification
 
-Draft #268 at 4e04e08 passed 22 checks. Pi main 5f1f1df still has
-both rebind calls. GitHub line anchors differ from the archived copy.
-Correct links against 28741c97 and rerun hosted checks. No fork changes.
+[Pi #84](https://github.com/psmfd/pi/pull/84) merged into main as
+b84374a4824916f86135a00074938081518d2d4e. All six post-merge checks passed.
+The merged tree matches e1ce50293, which passed 50 focused tests, 18
+direct cases and both hosted profiles. Local [evidence](evidence/cf3f-pi84/README.md)
+is in 919226d. No production release, pin or activation change.
+Next reconcile remaining #201 acceptance criteria against this evidence
+with gh issue view 201 --repo psmfd/FingerTrap before selecting the next slice.
 
 ## CF-3e · 2026-12-21 · #201 managed resource selection
 

@@ -73,8 +73,12 @@ internal sealed class RpcPaneService : IAsyncDisposable
     private readonly ConcurrentDictionary<string, PaneEntry> _sessions = new(StringComparer.Ordinal);
     private readonly PiSettings? _piSettings;
     private readonly PiLaunchContextResolver _launchResolver;
-    private readonly RpcChildRegistry _childRegistry;
+    private readonly RpcChildRegistry? _childRegistry;
     private volatile IRpcPaneSink? _sink;
+    private readonly Lock _lifecycle = new();
+    private readonly TaskCompletionSource _spawnsDrained = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly HashSet<string> _spawning = new(StringComparer.Ordinal);
+    internal Func<string, Task>? BeforeRegistrationAsync { get; init; }
     private bool _disposed;
 
     /// <param name="piSettings">Same injected-settings pattern as
@@ -89,7 +93,7 @@ internal sealed class RpcPaneService : IAsyncDisposable
     {
         _piSettings = piSettings;
         _launchResolver = launchResolver ?? new PiLaunchContextResolver();
-        _childRegistry = childRegistry ?? new RpcChildRegistry();
+        _childRegistry = childRegistry ?? RpcChildRegistry.ForLaunch(piSettings, _launchResolver);
     }
 
     /// <summary>
@@ -120,8 +124,33 @@ internal sealed class RpcPaneService : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(sessionId);
         ArgumentNullException.ThrowIfNull(options);
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        lock (_lifecycle)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_sessions.ContainsKey(sessionId) || !_spawning.Add(sessionId))
+                throw new InvalidOperationException($"rpc pane '{sessionId}' is already active");
+        }
+
+        try
+        {
+            return await SpawnCoreAsync(sessionId, options, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (_lifecycle)
+            {
+                _spawning.Remove(sessionId);
+                if (_spawning.Count == 0 && _disposed) _spawnsDrained.TrySetResult();
+            }
+        }
+    }
+
+    private async Task<PiHelloInfo?> SpawnCoreAsync(string sessionId, RpcPaneSpawnOptions options, CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
+
+        if (!RpcChildRegistry.IsValidSessionId(sessionId))
+            throw new ArgumentException("RPC session ID must be nonblank, at most 256 UTF-16 code units and free of control characters.", nameof(sessionId));
 
         var context = _launchResolver.Resolve(_piSettings, rpc: true, options.RequestedPath,
             options.Cwd, options.SessionPath, options.Env, cancellationToken);
@@ -143,6 +172,8 @@ internal sealed class RpcPaneService : IAsyncDisposable
             // leave a pane entry behind. The hello (null on a legacy pin) is
             // returned so the header can show which pi is running (#150).
             hello = await client.WaitForHelloAsync(cancellationToken).ConfigureAwait(false);
+            if (BeforeRegistrationAsync is not null)
+                await BeforeRegistrationAsync(sessionId).ConfigureAwait(false);
         }
         catch
         {
@@ -150,29 +181,34 @@ internal sealed class RpcPaneService : IAsyncDisposable
             throw;
         }
 
-        var entry = new PaneEntry(client);
-        if (!_sessions.TryAdd(sessionId, entry))
+        // Register before exposing the pane to commands or exit pumps.
+        // A failed write must leave no active, untracked session.
+        var entry = new PaneEntry(client) { ChildPid = client.ProcessId };
+        if (_childRegistry is null || client.ProcessStartTimeUtc is not DateTime childStart
+            || !_childRegistry.Register(entry.ChildPid, childStart, sessionId))
         {
             await client.DisposeAsync().ConfigureAwait(false);
-            throw new InvalidOperationException($"rpc pane '{sessionId}' is already active");
+            throw new InvalidOperationException("Could not register RPC child for crash recovery. Retry after contention clears. If this persists, verify registry access and reconcile live children before repair.");
         }
 
-        // Record before the pumps start (#124): if the child exits
-        // immediately, PumpExitAsync's Unregister must find the entry already
-        // present. Captured pid/start are read now, while the child is alive.
-        entry.ChildPid = client.ProcessId;
-        if (client.ProcessStartTimeUtc is DateTime childStart)
+        // Admission and closure are mutually exclusive. A late child
+        // shuts down independently, without waiting for unrelated spawns.
+        lock (_lifecycle)
         {
-            _childRegistry.Register(client.ProcessId, childStart, sessionId);
-        }
-        else
-        {
-            Console.Error.WriteLine("fingertrap-sidecar: rpc child identity unavailable; crash recovery registration skipped");
+            if (!_disposed)
+            {
+                // The ID is reserved by this spawn until its finally block.
+                _sessions[sessionId] = entry;
+                entry.PumpTask = Task.Run(() => PumpEventsAsync(sessionId, client), CancellationToken.None);
+                entry.ExitTask = Task.Run(() => PumpExitAsync(sessionId, client, entry.ChildPid), CancellationToken.None);
+                return hello;
+            }
         }
 
-        entry.PumpTask = Task.Run(() => PumpEventsAsync(sessionId, client), CancellationToken.None);
-        entry.ExitTask = Task.Run(() => PumpExitAsync(sessionId, client, entry.ChildPid), CancellationToken.None);
-        return hello;
+        await client.DisposeAsync().ConfigureAwait(false);
+        // Preserve recovery authority if bounded disposal could not confirm exit.
+        if (client.Exited.IsCompletedSuccessfully) _childRegistry.Unregister(entry.ChildPid, childStart);
+        throw new ObjectDisposedException(nameof(RpcPaneService));
     }
 
     /// <summary>
@@ -255,18 +291,19 @@ internal sealed class RpcPaneService : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_disposed)
+        // Stop admission first. Every started spawn must either dispose its
+        // child or publish it to the shutdown snapshot, even under contention.
+        lock (_lifecycle)
         {
-            return;
+            if (_disposed) return;
+            _disposed = true;
+            if (_spawning.Count == 0) _spawnsDrained.TrySetResult();
         }
-
-        _disposed = true;
+        // Start existing shutdown ladders immediately. A blocked registration
+        // must not consume the desktop shell's shutdown budget first.
         var clients = _sessions.Values.Select(e => e.Client).ToArray();
         _sessions.Clear();
-
-        // Parallel on purpose: each client's shutdown ladder self-bounds at
-        // ~10 s worst case, so a sequential loop would cost 10 s × N.
-        await Task.WhenAll(clients.Select(DisposeOneAsync)).ConfigureAwait(false);
+        await Task.WhenAll(_spawnsDrained.Task, Task.WhenAll(clients.Select(DisposeOneAsync))).ConfigureAwait(false);
     }
 
     private static async Task DisposeOneAsync(PiRpcClient client)
@@ -321,11 +358,12 @@ internal sealed class RpcPaneService : IAsyncDisposable
     private async Task PumpExitAsync(string sessionId, PiRpcClient client, int childPid)
     {
         var fault = await client.Exited.ConfigureAwait(false);
-        _sessions.TryRemove(sessionId, out _);
         // The child is gone (clean exit or killed): drop its reap entry so a
         // future launch does not chase a dead pid (#124).
-        _childRegistry.Unregister(childPid);
+        if (client.ProcessStartTimeUtc is DateTime started) _childRegistry?.Unregister(childPid, started);
 
+        // Keep the ID reserved through any wait for the registry lock.
+        _sessions.TryRemove(sessionId, out _);
         var sink = _sink;
         if (sink is not null)
         {

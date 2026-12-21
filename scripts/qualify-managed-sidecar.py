@@ -196,6 +196,59 @@ def run_profile(executable, root, app, artifact, descriptor, descriptor_sha, rev
     return {"profile": profile, "lifecycles": lifecycles, "checks": checks, "passed": all(checks.values()), "diagnostics": errors+host.errors}
 
 
+def shared_registry(executable, root, artifact, descriptor, descriptor_sha, revision):
+    """Two independent hosts use the same profile and pane ID."""
+    app, project, tools = (root / name for name in ("app", "project", "tools"))
+    for path in (app, project, tools):
+        path.mkdir(parents=True)
+    registry = app / "rpc-children_shared_pi-managed-candidate.json"
+    hosts = []
+
+    def start(name):
+        home = root / name
+        path = settings(home, "shared")
+        host = Host(executable, [str(app), str(artifact), str(descriptor), descriptor_sha,
+            revision, str(tools), str(path)], home)
+        hosts.append(host)
+        return host
+
+    def owners():
+        rows = json.loads(registry.read_text()) if registry.exists() else []
+        if not all(row["ProfileId"] == "shared" and row["RuntimeId"] == "pi-managed-candidate"
+                   and row["SessionId"] == "rpc" for row in rows):
+            raise RuntimeError("incorrect registry scope")
+        return sorted(row["OwnerPid"] for row in rows)
+
+    checks = {}
+    try:
+        first, second = start("one"), start("two")
+        pane = {"sessionId": "rpc", "cwd": str(project)}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            launches = [pool.submit(host.require, "rpc/spawn", pane) for host in hosts]
+            for launch in launches:
+                launch.result()
+        checks["bothRegistered"] = owners() == sorted([first.child.pid, second.child.pid])
+        first.require("rpc/kill", {"sessionId": "rpc"})
+        wait_until(lambda: owners() == [second.child.pid], second.child)
+        first.close()
+        hosts.remove(first)
+        checks["firstExitedCleanly"] = first.child.returncode == 0
+        # A fresh host reaps at startup. Its first successful call is a barrier.
+        restarted = start("restart")
+        restarted.require("rpc/spawn", pane)
+        checks["liveSiblingRetained"] = owners() == sorted([second.child.pid, restarted.child.pid])
+        checks["liveSiblingResponsive"] = second.require("rpc/getState", {"sessionId": "rpc"})["success"] is True
+        for host in hosts:
+            host.require("rpc/kill", {"sessionId": "rpc"})
+        wait_until(lambda: not owners())
+        checks["emptyAfterExit"] = registry.exists() and not owners()
+    finally:
+        for host in hosts:
+            host.close()
+    checks["hostsExitedCleanly"] = all(host.child.returncode == 0 for host in hosts)
+    return {"checks": checks, "passed": all(checks.values())}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", type=Path, required=True)
@@ -204,6 +257,8 @@ def main():
     parser.add_argument("--binary-sha256", required=True)
     parser.add_argument("--source-revision", required=True)
     parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--shared-registry", action="store_true",
+        help="also check simultaneous sidecars and restart in the same profile")
     args = parser.parse_args()
     if digest(args.host) != args.host_sha256 or digest(args.runtime / "pi") != args.binary_sha256:
         parser.error("independently selected executable digest mismatch")
@@ -233,6 +288,10 @@ def main():
             "qualificationHostSha256":args.host_sha256, "nativeCompanionSha256":digest(companion),
             "descriptorSha256":selected_digest, "inventory":inventory, "profiles":profiles,
             "passed":all(profile["passed"] for profile in profiles)}
+        if args.shared_registry:
+            result = shared_registry(args.host, root / "shared", artifact, descriptor, selected_digest, args.source_revision)
+            report["sharedRegistry"] = result
+            report["passed"] = report["passed"] and result["passed"]
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report,indent=2)+"\n")
         print(json.dumps({key:value for key,value in report.items() if key != "inventory"},indent=2))

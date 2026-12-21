@@ -4007,3 +4007,321 @@ and track single rebind ownership in the next Pi candidate. No pin change.
 Draft #268 at 4e04e08 passed 22 checks. Pi main 5f1f1df still has
 both rebind calls. GitHub line anchors differ from the archived copy.
 Correct links against 28741c97 and rerun hosted checks. No fork changes.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[#267](https://github.com/psmfd/FingerTrap/pull/267) merged at 9e56f1f.
+[Draft #268](https://github.com/psmfd/FingerTrap/pull/268) at a5b81eb
+passed all 22 CI checks and 83 local Python tests. CodeRabbit skipped
+the draft. [Evidence and reproduction](evidence/cf3f-discovery/README.md)
+show both hosted profiles passed but 4/18 direct candidate cases failed.
+Pi main 5f1f1df retains the double rebind. No fork or production changes.
+Next review #268 after publication with gh pr view 268 --repo
+psmfd/FingerTrap --comments. Require a corrected Pi candidate and rerun
+both matrices before managed activation.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[#268](https://github.com/psmfd/FingerTrap/pull/268) published at a5b81eb.
+23 distinct checks passed including CodeRabbit. No actionable findings or
+review threads. Security neutral with partial coverage. [Evidence](evidence/cf3f-discovery/README.md)
+retains four direct RPC failures on the Pi 1.3.0 candidate. Both host
+profiles passed. Keep managed activation blocked until the fork corrects
+the duplicate callback and both matrices pass. No merge or fork changes.
+Next verify the merge decision with gh pr view 268 --repo psmfd/FingerTrap.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[#268](https://github.com/psmfd/FingerTrap/pull/268) merged as d5917bf.
+CF-3f follow-up in isolated Pi worktree /private/tmp/ft-pi-201-rebind
+on main 5f1f1df. Test one callback per successful RPC replacement and
+none on cancellation. Verify the targeted tests and both candidate
+matrices. Do not change the production pin, release or managed gate.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Red test reproduced duplicate start:new for direct RPC after a cancelled
+new_session. Verify all four replacement handlers with a synthetic saved
+session. Leave the runtime callback as the sole rebind owner.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Pi main 5f1f1df duplicated all four replacement events. With the
+redundant RPC binds removed the source CLI regression passed, including
+cancellation. 49 tests passed and one built-CLI test skipped. npm run
+check passed after two formatting corrections. Next verify patch counts
+and publish the authorized draft Pi PR. Activation remains gated.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[#268](https://github.com/psmfd/FingerTrap/pull/268) merged as d5917bf.
+[Pi draft #84](https://github.com/psmfd/pi/pull/84) at e1ce50293 fixes
+the duplicate callback for new_session, switch_session, clone and fork.
+The source regression failed before and passed after the fix. npm run
+check and 49 tests passed, one built-CLI test skipped. All 18 direct
+cases passed through the Node 24 source resolver only. Seven hosted checks
+passed. Sync-only offline build and draft review skipped. No binary proof
+or activation. Next build the approved candidate and repeat both
+[qualification runs](evidence/cf3f-discovery/README.md) with the new
+digest and revision. Keep the production pin unchanged.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Approved binary qualification of Pi #84 e1ce50293. Use verified Bun
+1.3.14 and pinned offline model data. Build darwin-arm64, test the built
+CLI and repeat both matrices with the same FingerTrap host and fixtures.
+Record digests and keep the production pin and activation unchanged.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Pi #84 e1ce50293 built offline with Bun 1.3.14 for darwin-arm64.
+Executable SHA-256 5c1390da04472de693b8291c6c7569d64dc429d671f2b8c123017bc414139171.
+All 208 supporting files match the previous artifact. All 50 focused
+tests passed with the built CLI. Next run the direct and sidecar matrices
+using the unchanged test host and merged #268 qualification scripts.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[#268](https://github.com/psmfd/FingerTrap/pull/268) merged as d5917bf.
+[Pi #84](https://github.com/psmfd/pi/pull/84) e1ce50293 passed all 50
+focused tests, all 18 direct binary cases and both concurrent PTY/RPC
+profiles on Apple Silicon. Only the four failing lifecycle checks changed.
+Retain the original failed run alongside the corrected results. Next
+review Pi #84 before merge. No release, production pin or activation change.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Local [binary evidence](evidence/cf3f-pi84/README.md) committed as
+919226d. [Pi #84](https://github.com/psmfd/pi/pull/84) published for
+review at e1ce50293. CodeRabbit completed with no actionable comments
+or threads. Eight checks passed. The sync-only build skipped. All 50
+local tests, 18 direct cases and both hosted profiles passed. Keep
+servicing dialogs during replacement and avoid overlapping requests.
+Next verify the merge decision with gh pr view 84 --repo psmfd/pi.
+No merge, release or activation.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[Pi #84](https://github.com/psmfd/pi/pull/84) merged into main as
+b84374a4824916f86135a00074938081518d2d4e. Verified the qualified parent
+e1ce50293 and identical tree f6dc12600260d552229a09d6638d40a91da5cbcb.
+Post-merge divergence and secret checks passed. Verify remaining analyses,
+then checkpoint the result alongside the local evidence at 919226d.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[Pi #84](https://github.com/psmfd/pi/pull/84) merged into main as
+b84374a4824916f86135a00074938081518d2d4e. All six post-merge checks passed.
+The merged tree matches e1ce50293, which passed 50 focused tests, 18
+direct cases and both hosted profiles. Local [evidence](evidence/cf3f-pi84/README.md)
+is in 919226d. No production release, pin or activation change.
+Next reconcile remaining #201 acceptance criteria against this evidence
+with gh issue view 201 --repo psmfd/FingerTrap before selecting the next slice.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+Pi #84 merge verification recorded in 50a664f. Implement scoped
+managed crash recovery, concurrent registry updates and conservative
+owner probes. Validate with injected processes, parallel writers, corrupt
+records and full .NET 10 Release tests. No managed activation or pin change.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+All three new regression tests failed on dev. Serialize registry
+transactions across sidecars, scope managed records to the trusted
+profile and runtime, and retain records on inconclusive process probes.
+Recheck focused, full and qualification-host tests.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+First 17 registry tests passed. Add wrong-scope, sibling, near PID
+reuse and managed fallback checks. Verify bounded writes and run
+the full suite and rebuilt test host.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+448 .NET tests passed with 12 skips. Tighten unregister to match
+the child start time as well as both owner fields. Verify a delayed
+unregister cannot remove a newer child. Rebuild the qualification host
+from an isolated export so runtime-specific lock files stay outside Git.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+448 tests and two hosted profiles passed after the stale exit guard.
+Add an opt-in same-profile qualification case. Start two separate hosts
+concurrently, then verify clean shutdown and restart preserve the live
+sibling record and RPC responsiveness.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g evidence and #201 checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+cover scoped recovery, serialized updates, owner validation and stale exits.
+Local .NET 10 Release passed 448 with 12 skips. The 83 Python checks
+passed outside the sandbox after one installer mode failure inside.
+The rebuilt host passed the Pi #84 matrices for independent profiles
+and the same-profile restart check. Repository and diff checks passed.
+Next verify draft CI. No production activation or pin change.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[Draft #269](https://github.com/psmfd/FingerTrap/pull/269) at 3cc5419
+passed all 23 CI checks including CodeQL and Apple Silicon packaging.
+CodeRabbit skipped the draft. Local checks passed 448 .NET tests with
+12 skips, 83 Python tests and the shared-registry host check. See the
+[acceptance checkpoint](cf2-profile-session-contract.md#issue-201-acceptance-checkpoint).
+Next mark #269 ready after approval, then check gh pr checks 269
+--repo psmfd/FingerTrap. Managed activation and live resume remain gated.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g review · Published #269 at 3cc5419. CodeRabbit identified two valid
+failure paths. Test partial tree termination and lock contention, preserve failed
+records and stop unregistered children before publishing panes. Document the
+old-scope drain required for root reuse. Run sidecar tests and repeat the
+isolated shared-registry qualification before pushing. Activation remains off.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · First regression build stopped at CA1861 in the retry assertion.
+Use collection expressions and rerun before correcting the two recovery paths.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · Regression run at 3cc5419 reproduced three failures with 448
+passing and 12 skipped. Apply the registration and per-entry fixes, then
+rerun the suite and shared qualification. Root reuse requires verified drain.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · .NET 10 Release passed 451 tests with 12 skips after the fixes.
+Repository checks passed. Next run the rebuilt host with both profiles and
+--shared-registry, then verify the evidence and push for fresh review.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g evidence and #201 checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+cover scoped recovery, serialized updates, owner validation and stale exits.
+Review of [#269](https://github.com/psmfd/FingerTrap/pull/269) at 3cc5419
+led to per-entry handling of partial tree failures and refusal to expose
+an unregistered pane. Local .NET 10 Release passed 451 with 12 skips.
+Both Pi #84 profiles and all six shared-registry checks passed on the
+rebuilt Apple Silicon host. Root reuse across upgrades requires verified
+drain before managed activation. No production pin or activation change.
+Next check the pushed revision with gh pr checks 269 --repo psmfd/FingerTrap
+and verify CodeRabbit threads before merge.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g · #269 fixes committed and pushed as 50528c8 after the secret scan
+passed. Local suite passed 451 with 12 skips, both hosted profiles and all
+six shared checks passed. CI and review pending. Run gh pr checks 269
+--repo psmfd/FingerTrap and inspect outstanding threads. No activation.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · Windows job 156983981360 at 50528c8 failed in temporary
+directory deletion while the exit pump held registry.json.lock. Await the
+post-unregister exit notification and assert an empty registry before
+teardown. Rerun the suite and verify Windows on the updated PR.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · Synchronized exit test passed locally (451 passed, 12 skipped).
+Review at 50528c8 confirmed the cleanup race and highlighted persistent
+registry failures and invalid session IDs. Validate IDs before spawn,
+document operator recovery and improve the error. Retest suite, host and CI.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
+cover PR #269. Follow-up to 50528c8 validates IDs before launch, documents
+persistent recovery failures and synchronizes Windows test cleanup.
+Local .NET 10 Release passed 454 with 12 skipped. Rebuilt Apple Silicon
+host passed both profiles and six shared checks. Repository checks passed.
+Next run gh pr checks 269 --repo psmfd/FingerTrap and verify the Windows
+job and CodeRabbit review. No production activation or pin change.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · dfc754c committed and pushed. Windows sidecar CI now passes,
+including cleanup after lock contention. Remaining checks and review pending.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap and review threads.
+No production pin or activation change.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · At dfc754c 24 checks passed and CodeRabbit Security was
+neutral. No new inline findings. Architecture review identified missed
+unregister on timeout. Retain exact local exit identities and retry on
+the next registry update without probing or killing siblings. Test a held
+lock, next registration and PID reuse. Repeat full suite, host and CI.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
+cover PR #269. All three inline threads resolved. Follow-up to dfc754c
+retries missed exit cleanup on the same registry instance's next update,
+matching owner and child identities. Local Release passed 455 with 12
+skips. Rebuilt host passed both profiles and six shared-registry checks.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap and CodeRabbit review.
+Production activation and pin remain unchanged.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · Ubuntu job 156998365927 on 0680574 failed deleting the
+two-profile fixture while RPC exit cleanup was pending. Review highlighted
+shutdown racing registration and reuse of a session ID before exit delivery.
+Synchronize admission with disposal, retire the key after unregister, require
+fresh IDs until exit and verify both test registries drain. Repeat local
+suite, live host and CI.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
+cover PR #269. Follow-up to 0680574 drains in-flight launches on disposal
+and waits for both registry updates before deleting test storage. Callers
+must wait for exit delivery before ID reuse. .NET 10 Release passed 456
+with 12 skipped. Both profiles, six shared checks and repo checks passed.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap and CodeRabbit review.
+Production activation and pin remain unchanged.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · All 24 checks passed at 1fbba42, security neutral, automatic
+reviews paused after that head. Reserve IDs before starting Pi and shut down
+active clients concurrently with pending spawns. Use an explicit test barrier
+after hello to verify overlap and duplicate rejection without a timing guess.
+Repeat full suite, live qualification and CI.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
+cover #269. Follow-up to 1fbba42 reserves pending IDs and starts shutdown
+of active panes without waiting for other launches. A barrier after hello
+verifies both paths. Local .NET 10 Release passed 456 with 12 skips, both
+hosted profiles and six shared checks passed, and repo checks passed.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap. CodeRabbit paused
+after reviewing 1fbba42. No production activation or pin change.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · 0f804b2 passed 24 checks, security neutral. Authorized
+one-time review on that commit found late admission waiting for unrelated
+spawns. Serialize publication with closure and dispose late children within
+their own spawn. Assert rejection after the barrier. Repeat full suite,
+host qualification and CI. Automatic reviews remain paused.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
+cover #269. Follow-up to the one-time review of 0f804b2 closes admission
+atomically with shutdown. Late launches dispose their own child, retaining
+the record if exit is unconfirmed. Local .NET 10 Release passed 456 with
+12 skips. Both profiles, all six shared checks and repository checks passed.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap. Automatic review is
+paused. No production activation or pin change.
