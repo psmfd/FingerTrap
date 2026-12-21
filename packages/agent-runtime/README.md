@@ -58,8 +58,19 @@ variables and never export them. At each child launch the host calls
 `childBinding()` on the token registration to snapshot the current switch
 and policy tag for that session. An explicit child `--token-meter` flag
 can enable recording even if its parent is off. The explicit flag takes
-precedence over settings, and unreadable defaults leave metering off. Tests exercise registrations in one
-process. Production child transport and activation remain separate gates.
+precedence over settings, and unreadable defaults leave metering off.
+For a process boundary, [encodeChildMeters](runtime/child-meters.ts) takes
+that fresh binding. Its v1 JSON contains only profile, runtime and root
+session IDs, the token switch, policy tag and optional cache label. Labels
+must be non-secret. The receiving host must cap input at 16 KiB and supply
+its own trusted profile and root session to restoreChildMeters. Matching IDs
+catch routing mistakes. They cannot authenticate a sender or distinguish
+two application roots with the same IDs.
+
+The [worker fixture](runtime/test/meter-worker.ts) uses a dedicated stdin
+pipe, a fixed Node module and a replacement environment. It exercises
+both registrations with synthetic events. No Pi child launch, runtime
+artifact verification, provider access or production transport is implied.
 
 Profile settings reads have a 1 MiB limit
 and token summaries scan the initial log extent in 64 KiB chunks. The

@@ -124,6 +124,7 @@
     "runtime/test/profile.test.ts",
     "runtime/test/session-isolation.test.ts",
     "runtime/test/profile-storage.test.ts",
+    "runtime/test/child-meters.test.ts",
     "scripts/test/import-manifest.test.mjs"
   ]
 }

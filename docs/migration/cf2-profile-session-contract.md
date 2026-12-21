@@ -164,3 +164,21 @@ supplies the repository root and confirms index status twice. Tests use
 synthetic logins and a simulated index. The production host must verify
 index status and present the selected profile, source and candidates to
 the user before confirmation. No automatic migration or credential lookup.
+
+## CF-3d child meter handoff
+
+The [child snapshot](../../packages/agent-runtime/runtime/child-meters.ts)
+transfers the effective token switch, policy and cache label for one root
+session. The host must select the profile, runtime and session independently
+and use a fresh, private channel per launch. Paths and credentials stay out
+of the snapshot. The receiver rejects a different scope before registration.
+
+The [process tests](../../packages/agent-runtime/runtime/test/child-meters.test.ts)
+launch Node fixtures concurrently with the same root session ID and different
+profiles. A misrouted child fails before writing while its sibling records
+a turn. Fresh processes then append under the selected profiles. These tests
+use synthetic events and controlled module imports. Next qualify resource
+selection and duplicate discovery under the verified launch contract.
+Production subagent dispatch, cancellation, crash recovery and live resume
+still require separate proof. The identity host must also keep the index
+stable throughout each preview and confirmation, including publication.

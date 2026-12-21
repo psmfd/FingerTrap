@@ -309,10 +309,13 @@
     "runtime/profile.ts",
     "runtime/profile-files.ts",
     "runtime/profile-meters.ts",
+    "runtime/child-meters.ts",
+    "runtime/test/meter-worker.ts",
     "runtime/repository-identity.ts",
     "runtime/test/profile.test.ts",
     "runtime/test/session-isolation.test.ts",
     "runtime/test/profile-storage.test.ts",
+    "runtime/test/child-meters.test.ts",
     "import-slices.json",
     "scripts/lib/import-manifest.mjs",
     "scripts/test/import-manifest.test.mjs"
