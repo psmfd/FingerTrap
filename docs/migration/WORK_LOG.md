@@ -3829,3 +3829,19 @@ CF-3c review · Fixed failed pin creation, checked the destination against the
 selected repository and switched managed summaries to incremental reads.
 Verified 91 runtime tests, lint, typecheck, provenance and scripts/check.sh.
 Next verify new CI and CodeRabbit on #265 and close the original thread.
+
+CF-3c review · 2026-12-21 · 612c9c7 passed CI. CodeRabbit resolved
+4995097583 and flagged interrupted post-publication cleanup, damaged
+meter tails and child policy inheritance. Reproduce all three with local
+fixtures, then verify retry, bounded recovery, and per-child snapshots.
+
+CF-3c review · All three new cases failed as reported. A second staging
+link blocked current(), the oversized joined line invalidated totals,
+and the effective tag was lost. Next recover only verified staging links,
+frame interrupted JSONL appends and pass explicit child snapshots.
+
+CF-3c review · 2026-12-21 · Verified recovery of an interrupted pin
+publication, delimiter repair and oversized-line skipping, and effective
+child switch/tag snapshots in synthetic registrations. All 94 runtime
+tests, provenance, lint, typecheck and scripts/check.sh passed. Next
+verify follow-up CI and review on #265. Live child transport is gated.

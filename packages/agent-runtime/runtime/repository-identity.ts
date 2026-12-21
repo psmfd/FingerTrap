@@ -42,7 +42,7 @@ export async function repositoryIdentity(profile: RuntimeProfile, root: string) 
   async function current(): Promise<string | undefined> {
     await verifyRepository();
     await requireProfile(profile);
-    const raw = await readLocal(profile.root, file, 4096);
+    const raw = await readLocal(profile.root, file, 4096, true);
     if (raw === undefined) return undefined;
     const pin = JSON.parse(raw) as Record<string, unknown>;
     if (pin?.version !== 1 || pin.profile !== profile.id || pin.repository !== key) {

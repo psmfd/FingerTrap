@@ -234,3 +234,77 @@ test("managed summaries include turns on both sides of 16 MiB after restart", as
   assert.match(notification, /4,104 total/u);
   assert.match((await tool("fixture", { verbose: true })).content[0].text, /2049 turns, 4,104 tokens/u);
 });
+
+test("an interrupted pin cleanup recovers only the matching staging link", async t => {
+  const app = mkdtempSync(join(tmpdir(), "ft-recover-"));
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  const owner = profile(app, "alpha");
+  mkdirSync(owner.root, { recursive: true });
+  const repo = join(app, "repo");
+  mkdirSync(repo);
+  writeFileSync(join(repo, ".gh-expected-identity"), "fixture-one");
+  const identity = await repositoryIdentity(owner, repo);
+  const preview = await identity.preview(".gh-expected-identity", () => Promise.resolve(true));
+  await preview.confirm("fixture-one");
+  const pin = join(owner.identityDir, readdirSync(owner.identityDir)[0]);
+  const staged = join(owner.identityDir, ".pin-00000000-0000-4000-8000-000000000001.tmp");
+  linkSync(pin, staged);
+  const reopened = await repositoryIdentity(owner, repo);
+  assert.equal(await reopened.current(), "fixture-one");
+  assert(!existsSync(staged));
+  linkSync(pin, join(owner.identityDir, "unexpected"));
+  await assert.rejects(reopened.current(), /invalid managed file/u);
+});
+
+test("an interrupted oversized token line cannot swallow subsequent turns", async t => {
+  const app = mkdtempSync(join(tmpdir(), "ft-tail-"));
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  const owner = profile(app, "alpha");
+  mkdirSync(owner.tokenSessionsDir, { recursive: true });
+  writeFileSync(owner.settingsFile, '{"extensionSettings":{"tokenMeter":{"enabled":true}}}');
+  const first = '{"model":"test","totalTokens":5}\n';
+  const log = join(owner.tokenSessionsDir, "s-42.jsonl");
+  writeFileSync(log, first + "x".repeat(16 * 1024 * 1024 - 1));
+  await turn(owner, 7);
+  const summary = await profileMeters(owner, "s-42").readTokens();
+  assert.equal(summary.models[0].totalTokens, 13);
+  assert.equal(summary.models[0].turns, 2);
+  // An already damaged complete line must not suppress the next intact one.
+  writeFileSync(log, first + "x".repeat(16 * 1024 * 1024 + 1) + "\n" + first);
+  assert.equal((await profileMeters(owner, "s-42").readTokens()).models[0].totalTokens, 10);
+});
+
+test("managed child registrations snapshot the parent's effective switch and tag", async t => {
+  const app = mkdtempSync(join(tmpdir(), "ft-child-"));
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  const owner = profile(app, "alpha");
+  mkdirSync(owner.agentDir, { recursive: true });
+  const binding = profileMeters(owner, "s-42");
+  const ctx = { hasUI: false, ui: { notify() {} } };
+  async function register(selected = binding) {
+    let command!: Handler;
+    const handlers = new Map<string, Handler>();
+    const controller = registerTokenMeter({
+      registerFlag() {}, registerTool() {}, getFlag: () => false,
+      registerCommand(_name: string, spec: { handler: Handler }) { command = spec.handler; },
+      on(name: string, handler: Handler) { handlers.set(name, handler); },
+    } as never, selected);
+    await handlers.get("session_start")!({}, ctx);
+    return {
+      childBinding: controller.childBinding,
+      command: (value: string) => command(value, ctx),
+      turn: () => handlers.get("message_end")!({ message: { role: "assistant", model: "test" } }, ctx),
+    };
+  }
+  const parent = await register();
+  await parent.command("on");
+  await parent.command("policy root-tag");
+  const child = await register(parent.childBinding());
+  await parent.command("off");
+  writeFileSync(owner.settingsFile, '{"extensionSettings":{"tokenMeter":{"enabled":true}}}');
+  const disabled = await register(parent.childBinding());
+  await disabled.turn();
+  await child.turn();
+  const raw = readFileSync(join(owner.tokenSessionsDir, "s-42.jsonl"), "utf8");
+  assert.equal((JSON.parse(raw) as { policy: string }).policy, "root-tag");
+});

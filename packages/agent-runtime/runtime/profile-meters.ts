@@ -21,7 +21,14 @@ async function summarize(root: string, file: string, tiers?: TierMap) {
       const newline = chunk.indexOf(10, start);
       const end = newline < 0 ? chunk.length : newline + 1;
       length += end - start;
-      if (length > maxRecordBytes) throw new Error("meter record too large");
+      if (length > maxRecordBytes) {
+        // Discard through LF without retaining an unbounded corrupt tail.
+        pending.length = 0;
+        if (newline < 0) break;
+        length = 0;
+        start = end;
+        continue;
+      }
       const part = chunk.subarray(start, end);
       if (newline < 0) {
         pending.push(part);
@@ -59,10 +66,12 @@ export function profileMeters(profile: RuntimeProfile, sessionId: string, cacheC
     async appendToken(record: TokenTurn) {
       const line = tokenLine(record);
       if (Buffer.byteLength(line) > maxRecordBytes) throw new Error("meter record too large");
-      await writeProfile(profile, file, line, "append");
+      await writeProfile(profile, file, line, "jsonl");
     },
     appendCache: (record: CacheTurn) => writeProfile(profile, profile.cacheMeterFile, cacheLine(record), "append"),
   });
 }
 
-export type ProfileMeters = ReturnType<typeof profileMeters>;
+export type ProfileMeters = ReturnType<typeof profileMeters> & {
+  readonly inherited?: Readonly<{ enabled: boolean; policyTag: string }>;
+};

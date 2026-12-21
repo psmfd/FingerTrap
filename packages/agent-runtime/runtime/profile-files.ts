@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { link, lstat, mkdir, open, unlink } from "node:fs/promises";
+import { link, lstat, mkdir, open, readdir, unlink } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import type { RuntimeProfile } from "./profile.ts";
 
@@ -20,7 +20,31 @@ async function directory(path: string, create: boolean): Promise<void> {
   if (!(await lstat(path)).isDirectory()) throw new Error("invalid managed directory");
 }
 
-async function checkPath(root: string, file: string, create: boolean): Promise<void> {
+async function removeStage(path: string) {
+  try { await unlink(path); }
+  catch (error) { if (!missing(error)) throw error; }
+}
+
+// A process can stop after link() but before removing its staging name.
+// Only remove a private staging name for the very same regular file.
+// Never accept a double-linked file for reading or writing.
+async function recoverPin(file: string) {
+  const pin = await lstat(file, { bigint: true });
+  if (!pin.isFile() || pin.nlink !== 2n || pin.ino === 0n) return;
+  for (const name of await readdir(dirname(file))) {
+    if (!/^\.pin-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.tmp$/u.test(name)) continue;
+    const staged = join(dirname(file), name);
+    const info = await lstat(staged, { bigint: true }).catch((error: unknown) => {
+      if (!missing(error)) throw error;
+    });
+    if (info?.isFile() && info.nlink === 2n && info.dev === pin.dev && info.ino === pin.ino) {
+      await removeStage(staged);
+      return;
+    }
+  }
+}
+
+async function checkPath(root: string, file: string, create: boolean, pin = false): Promise<void> {
   const local = relative(root, file);
   const parts = local.split(sep);
   if (!isAbsolute(root) || parts.includes("..") || isAbsolute(local) || !parts.at(-1)) {
@@ -31,9 +55,13 @@ async function checkPath(root: string, file: string, create: boolean): Promise<v
     current = join(current, part);
     await directory(current, create);
   }
-  const info = await lstat(file).catch((error: unknown) => {
+  let info = await lstat(file).catch((error: unknown) => {
     if (!missing(error)) throw error;
   });
+  if (pin && info?.isFile() && info.nlink === 2) {
+    await recoverPin(file);
+    info = await lstat(file);
+  }
   if (info && (!info.isFile() || info.nlink !== 1)) throw new Error("invalid managed file");
 }
 
@@ -45,10 +73,10 @@ export async function requireProfile(profile: RuntimeProfile): Promise<void> {
 }
 
 // Read only the initial file extent so an active writer cannot extend a scan.
-export async function* localChunks(root: string, file: string, limit?: number): AsyncGenerator<Buffer> {
+export async function* localChunks(root: string, file: string, limit?: number, pin = false): AsyncGenerator<Buffer> {
   let handle;
   try {
-    await checkPath(root, file, false);
+    await checkPath(root, file, false, pin);
     handle = await open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   } catch (error) {
     if (missing(error)) return;
@@ -71,15 +99,15 @@ export async function* localChunks(root: string, file: string, limit?: number): 
   } finally { await handle.close(); }
 }
 
-export async function readLocal(root: string, file: string, limit: number): Promise<string | undefined> {
+export async function readLocal(root: string, file: string, limit: number, pin = false): Promise<string | undefined> {
   const chunks = [];
-  for await (const chunk of localChunks(root, file, limit)) chunks.push(chunk);
+  for await (const chunk of localChunks(root, file, limit, pin)) chunks.push(chunk);
   return chunks.length ? Buffer.concat(chunks).toString("utf8") : undefined;
 }
 
-export async function writeProfile(profile: RuntimeProfile, file: string, data: string, mode: "append" | "create") {
+export async function writeProfile(profile: RuntimeProfile, file: string, data: string, mode: "append" | "create" | "jsonl") {
   await requireProfile(profile);
-  await checkPath(profile.root, file, true);
+  await checkPath(profile.root, file, true, mode === "create");
   if (mode === "create") {
     // Publish only completed pins. link fails on collision, unlike rename.
     const staged = join(dirname(file), `.pin-${randomUUID()}.tmp`);
@@ -90,15 +118,21 @@ export async function writeProfile(profile: RuntimeProfile, file: string, data: 
         await handle.sync();
       } finally { await handle.close(); }
       await link(staged, file);
-    } finally { await unlink(staged); }
+    } finally { await removeStage(staged); }
     return;
   }
 
-  const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | (constants.O_NOFOLLOW ?? 0);
+  const flags = (mode === "jsonl" ? constants.O_RDWR : constants.O_WRONLY) | constants.O_CREAT | constants.O_APPEND | (constants.O_NOFOLLOW ?? 0);
   const handle = await open(file, flags, 0o600);
   try {
     const stat = await handle.stat();
     if (!stat.isFile() || stat.nlink !== 1) throw new Error("invalid managed file");
+    if (mode === "jsonl" && stat.size > 0) {
+      // Do not concatenate a complete record onto a prior torn append.
+      const last = Buffer.alloc(1);
+      await handle.read(last, 0, 1, stat.size - 1);
+      if (last[0] !== 10) data = "\n" + data;
+    }
     await handle.writeFile(data, "utf8");
   } finally { await handle.close(); }
 }

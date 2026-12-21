@@ -83,14 +83,17 @@ export default function tokenMeter(pi: ExtensionAPI): void {
   register(pi);
 }
 
-export function registerTokenMeter(pi: ExtensionAPI, managed: ProfileMeters): void {
+export function registerTokenMeter(pi: ExtensionAPI, managed: ProfileMeters) {
   if (!managed) throw new Error("managed meter binding required");
-  register(pi, managed);
+  const snapshot = register(pi, managed);
+  return {
+    childBinding: (): ProfileMeters => Object.freeze({ ...managed, inherited: snapshot() }),
+  };
 }
 
-function register(pi: ExtensionAPI, managed?: ProfileMeters): void {
+function register(pi: ExtensionAPI, managed?: ProfileMeters) {
   // A child (subagent) process inherits enablement + the root session key.
-  let enabled = !managed && process.env[ENV_ENABLED] === "1";
+  let enabled = managed ? managed.inherited?.enabled ?? false : process.env[ENV_ENABLED] === "1";
   let sessionKey = "unknown-session";
   const sessionTotals = async (verbose = false) => {
     const tiers = verbose ? await loadTierMap() : undefined;
@@ -105,7 +108,7 @@ function register(pi: ExtensionAPI, managed?: ProfileMeters): void {
   // sees "untagged", not "") happens in propagate(), i.e. the enabled path only
   // — writing it unconditionally at load broke the "inert when disabled"
   // invariant (#807).
-  let policyTag = managed ? UNTAGGED : process.env[ENV_POLICY_TAG]?.trim() || UNTAGGED;
+  let policyTag = managed ? managed.inherited?.policyTag ?? UNTAGGED : process.env[ENV_POLICY_TAG]?.trim() || UNTAGGED;
 
   // Export env so subagent child processes inherit enablement + the root key.
   // Only the ROOT stamps the session id (guarded) — descendants keep the root's.
@@ -148,7 +151,7 @@ function register(pi: ExtensionAPI, managed?: ProfileMeters): void {
   pi.on("session_start", async (_event, ctx) => {
     turn = 0;
     sessionKey = managed ? managed.sessionId : resolveSessionKey(ctx);
-    if (!enabled) {
+    if (!enabled && !managed?.inherited) {
       enabled = (await (managed ? managed.enabled() : readSettingsEnabled())) || pi.getFlag("token-meter") === true;
     }
     if (enabled) {
@@ -269,4 +272,8 @@ function register(pi: ExtensionAPI, managed?: ProfileMeters): void {
       };
     },
   });
+
+  // The host snapshots once at each child launch. Later changes must not
+  // retag a running child or leak through the process environment.
+  return () => Object.freeze({ enabled, policyTag });
 }

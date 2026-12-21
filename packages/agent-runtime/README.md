@@ -54,9 +54,16 @@ This is test isolation, not a security sandbox for arbitrary extensions.
 Managed tests bind both meters to a host-selected profile and root session.
 The named registration functions require an explicit binding. They reuse
 the original record builders and JSONL schemas, ignore ambient meter
-variables and never export them. Profile settings reads have a 1 MiB limit
+variables and never export them. At each child launch the host calls
+`childBinding()` on the token registration to snapshot the current switch
+and policy tag for that session. Tests exercise registrations in one
+process. Production child transport and activation remain separate gates.
+
+Profile settings reads have a 1 MiB limit
 and token summaries scan the initial log extent in 64 KiB chunks. The
-16 MiB limit applies to each JSONL record on both append and read. Reports
+16 MiB limit applies to each token JSONL record on both append and read.
+New appends delimit a torn final line. Reports skip malformed or oversized
+lines and continue from the next record. Reports
 retain the current record and totals per distinct group. Profile roots
 must already exist.
 The host must supply stable, private directories. Link and file-type checks
@@ -70,6 +77,9 @@ per line and ignores blank lines and whole-line comments. Confirmation
 selects one previewed login and checks the destination against the repository.
 A private temporary file is written and synced before exclusive publication
 via a same-directory hard link. Filesystems without hard links fail closed.
+After interruption, pin access removes a remaining staging link only when
+its private name, device and inode match the two-link pin. Other linked
+files are rejected.
 It never overwrites existing pins or modifies project files. Production
 Git index verification, operator confirmation UI and guard integration
 remain unwired.
