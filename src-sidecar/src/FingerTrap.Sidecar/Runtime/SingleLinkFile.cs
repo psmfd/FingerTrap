@@ -1,17 +1,17 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace FingerTrap.Sidecar.Sessions;
+namespace FingerTrap.Sidecar.Runtime;
 
 /// <summary>Check for hard links on the opened file before reading any bytes.</summary>
-internal static partial class ProfileFileHandle
+internal static partial class SingleLinkFile
 {
     internal readonly record struct Identity(ulong Volume, ulong Low, ulong High = 0);
 
-    public static SafeFileHandle Open(string path, out Identity identity)
+    public static SafeFileHandle Open(string path, FileShare share, out Identity identity)
     {
         var handle = OperatingSystem.IsWindows()
-            ? File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)
+            ? File.OpenHandle(path, FileMode.Open, FileAccess.Read, share)
             : OpenUnix(path);
         try
         {
@@ -20,7 +20,7 @@ internal static partial class ProfileFileHandle
                 identity = file;
                 return handle;
             }
-            throw new IOException("Expected a regular profile file with one link.");
+            throw new IOException("Expected a regular file with one link.");
         }
         catch
         {
@@ -37,7 +37,7 @@ internal static partial class ProfileFileHandle
             : OperatingSystem.IsLinux() ? 0xA0800
             : throw new PlatformNotSupportedException();
         var fd = NativeOpen(path, flags);
-        if (fd < 0) throw new IOException("Could not open profile file.");
+        if (fd < 0) throw new IOException("Could not open file.");
         return new SafeFileHandle(fd, ownsHandle: true);
     }
 

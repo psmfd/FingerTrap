@@ -68,7 +68,10 @@ internal sealed record RuntimeArtifact(string Executable, IReadOnlyList<string> 
             }
 
             var path = LaunchPaths.RelativeFile(root, relative);
-            using var file = File.OpenRead(path);
+            // Verify and hash the same handle. Different inventory names must
+            // not alias one physical file through hard links.
+            using var handle = SingleLinkFile.Open(path, FileShare.Read, out _);
+            using var file = new FileStream(handle, FileAccess.Read);
             totalBytes += file.Length;
             if (file.Length > MaxFileBytes || totalBytes > MaxTotalBytes)
             {
@@ -132,7 +135,8 @@ internal sealed record RuntimeArtifact(string Executable, IReadOnlyList<string> 
         foreach (var resource in resources.EnumerateArray())
         {
             var name = resource.GetString();
-            if (name is null || !files.TryGetValue(name, out var path) || extensions.Contains(path, StringComparer.Ordinal))
+            if (name is null || name == executable || !files.TryGetValue(name, out var path)
+                || extensions.Contains(path, StringComparer.Ordinal))
             {
                 throw new InvalidDataException("invalid explicit extension selection");
             }

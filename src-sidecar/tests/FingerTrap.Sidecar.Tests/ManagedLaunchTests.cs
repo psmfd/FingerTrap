@@ -10,6 +10,67 @@ namespace FingerTrap.Sidecar.Tests;
 public sealed class ManagedLaunchTests
 {
     private static readonly string[] PolicyArguments = ["--startup-policy", "managed-v1"];
+    private static void SelectExtension(ManagedLaunchFixture fixture, string name)
+    {
+        var path = Path.Combine(fixture.ArtifactRoot, name);
+        fixture.Descriptor["files"]!.AsArray().Add(new JsonObject
+        {
+            ["path"] = name,
+            ["sha256"] = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))),
+        });
+        fixture.Descriptor["extensions"]!.AsArray().Add(name);
+        fixture.SaveDescriptor();
+    }
+
+    [Fact]
+    public void Resolve_ExecutableAsExtension_RejectsBeforeCreatingProfile()
+    {
+        using var fixture = new ManagedLaunchFixture();
+        fixture.Descriptor["extensions"]!.AsArray().Add(Path.GetFileName(fixture.Executable));
+        fixture.SaveDescriptor();
+        Assert.Throws<InvalidDataException>(() => fixture.Resolve());
+        Assert.Empty(Directory.EnumerateFileSystemEntries(fixture.AppRoot));
+    }
+
+    [Fact]
+    public async Task Resolve_HardLinkedExtensions_RejectsBeforeCreatingProfile()
+    {
+        using var fixture = new ManagedLaunchFixture();
+        var source = Path.Combine(fixture.ArtifactRoot, "one.mjs");
+        File.WriteAllText(source, "export default function register() {}");
+        await TestHardLink.CreateAsync(source, Path.Combine(fixture.ArtifactRoot, "two.mjs"),
+            TestContext.Current.CancellationToken);
+        SelectExtension(fixture, "one.mjs");
+        SelectExtension(fixture, "two.mjs");
+        Assert.ThrowsAny<IOException>(() => fixture.Resolve());
+        Assert.Empty(Directory.EnumerateFileSystemEntries(fixture.AppRoot));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Resolve_SelectsOnlyOrderedManifestExtensionsOnce(bool rpc)
+    {
+        using var fixture = new ManagedLaunchFixture();
+        var project = Directory.CreateDirectory(Path.Combine(fixture.Cwd, ".pi", "extensions"));
+        File.WriteAllText(Path.Combine(project.FullName, "meter.mjs"), "throw Error()");
+        var names = new[] { "meter.mjs", "cache meter.mjs" };
+        foreach (var name in names)
+        {
+            File.WriteAllText(Path.Combine(fixture.ArtifactRoot, name), "// " + name);
+            SelectExtension(fixture, name);
+        }
+
+        var args = fixture.Resolve(rpc: rpc).Arguments;
+        Assert.Single(args, arg => arg == "--no-extensions");
+        Assert.Equal(2, args.Count(arg => arg == "--extension"));
+        Assert.Equal(names.SelectMany(name => new[] { "--extension", Path.Combine(fixture.ArtifactRoot, name) }),
+            args.SkipWhile(arg => arg != "--extension"));
+        fixture.Descriptor["extensions"]!.AsArray().Add(names[0]);
+        fixture.SaveDescriptor();
+        Assert.Throws<InvalidDataException>(() => fixture.Resolve(rpc: rpc));
+    }
+
     [Fact]
     public void Resolve_IndependentProfiles_SnapshotsStateAndKeepsParentUnchanged()
     {

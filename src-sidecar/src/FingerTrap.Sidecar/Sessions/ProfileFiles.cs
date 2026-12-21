@@ -8,7 +8,7 @@ internal sealed class ProfileFiles(RuntimeProfile profile, Action<string>? openi
 {
     private readonly string _application = Path.GetDirectoryName(Path.GetDirectoryName(profile.Root)!)!;
 
-    internal sealed record Snapshot(string Path, DateTime ModifiedUtc, ProfileFileHandle.Identity Identity, byte[] Bytes);
+    internal sealed record Snapshot(string Path, DateTime ModifiedUtc, SingleLinkFile.Identity Identity, byte[] Bytes);
 
     public IAsyncEnumerable<Snapshot> Sessions(CancellationToken token) =>
         ReadAsync(SessionPaths(token), 8 * 1024 * 1024, token);
@@ -76,7 +76,7 @@ internal sealed class ProfileFiles(RuntimeProfile profile, Action<string>? openi
         token.ThrowIfCancellationRequested();
         opening?.Invoke(path);
         CheckPath(path);
-        using var handle = ProfileFileHandle.Open(path, out var identity);
+        using var handle = SingleLinkFile.Open(path, FileShare.ReadWrite | FileShare.Delete, out var identity);
         CheckPath(path);
         var length = RandomAccess.GetLength(handle);
         if (length > limit) throw new InvalidDataException("Profile file exceeds the discovery limit.");
