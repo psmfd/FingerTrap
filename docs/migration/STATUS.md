@@ -2,12 +2,12 @@
 
 [CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
 and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
-cover #269. Follow-up to 1fbba42 reserves pending IDs and starts shutdown
-of active panes without waiting for other launches. A barrier after hello
-verifies both paths. Local .NET 10 Release passed 456 with 12 skips, both
-hosted profiles and six shared checks passed, and repo checks passed.
-Next verify gh pr checks 269 --repo psmfd/FingerTrap. CodeRabbit paused
-after reviewing 1fbba42. No production activation or pin change.
+cover #269. Follow-up to the one-time review of 0f804b2 closes admission
+atomically with shutdown. Late launches dispose their own child, retaining
+the record if exit is unconfirmed. Local .NET 10 Release passed 456 with
+12 skips. Both profiles, all six shared checks and repository checks passed.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap. Automatic review is
+paused. No production activation or pin change.
 
 ## CF-3f · 2026-12-21 · #201 runtime discovery qualification
 

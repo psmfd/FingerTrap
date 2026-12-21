@@ -4306,3 +4306,22 @@ verifies both paths. Local .NET 10 Release passed 456 with 12 skips, both
 hosted profiles and six shared checks passed, and repo checks passed.
 Next verify gh pr checks 269 --repo psmfd/FingerTrap. CodeRabbit paused
 after reviewing 1fbba42. No production activation or pin change.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · 0f804b2 passed 24 checks, security neutral. Authorized
+one-time review on that commit found late admission waiting for unrelated
+spawns. Serialize publication with closure and dispose late children within
+their own spawn. Assert rejection after the barrier. Repeat full suite,
+host qualification and CI. Automatic reviews remain paused.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
+cover #269. Follow-up to the one-time review of 0f804b2 closes admission
+atomically with shutdown. Late launches dispose their own child, retaining
+the record if exit is unconfirmed. Local .NET 10 Release passed 456 with
+12 skips. Both profiles, all six shared checks and repository checks passed.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap. Automatic review is
+paused. No production activation or pin change.

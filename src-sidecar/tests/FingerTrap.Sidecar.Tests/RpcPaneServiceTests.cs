@@ -114,7 +114,6 @@ public sealed class RpcPaneServiceTests
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var active = new CollectingSink();
-        using var late = new CollectingSink();
         await using var service = new RpcPaneService
         {
             BeforeRegistrationAsync = id =>
@@ -136,15 +135,13 @@ public sealed class RpcPaneServiceTests
             shutdown = service.DisposeAsync().AsTask();
             Assert.Equal("active", (await active.WaitForExitAsync()).SessionId);
             Assert.False(shutdown.IsCompleted);
-            service.AttachSink(late);
         }
         finally
         {
             release.TrySetResult();
         }
-        await spawn;
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => spawn);
         await shutdown;
-        Assert.Equal("drain", (await late.WaitForExitAsync()).SessionId);
         await Assert.ThrowsAsync<ObjectDisposedException>(() => Spawn("late"));
     }
 

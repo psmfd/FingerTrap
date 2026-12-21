@@ -191,16 +191,24 @@ internal sealed class RpcPaneService : IAsyncDisposable
             throw new InvalidOperationException("Could not register RPC child for crash recovery. Retry after contention clears. If this persists, verify registry access and reconcile live children before repair.");
         }
 
-        if (!_sessions.TryAdd(sessionId, entry))
+        // Admission and closure are mutually exclusive. A late child
+        // shuts down independently, without waiting for unrelated spawns.
+        lock (_lifecycle)
         {
-            await client.DisposeAsync().ConfigureAwait(false);
-            _childRegistry.Unregister(entry.ChildPid, childStart);
-            throw new InvalidOperationException($"rpc pane '{sessionId}' is already active");
+            if (!_disposed)
+            {
+                // The ID is reserved by this spawn until its finally block.
+                _sessions[sessionId] = entry;
+                entry.PumpTask = Task.Run(() => PumpEventsAsync(sessionId, client), CancellationToken.None);
+                entry.ExitTask = Task.Run(() => PumpExitAsync(sessionId, client, entry.ChildPid), CancellationToken.None);
+                return hello;
+            }
         }
 
-        entry.PumpTask = Task.Run(() => PumpEventsAsync(sessionId, client), CancellationToken.None);
-        entry.ExitTask = Task.Run(() => PumpExitAsync(sessionId, client, entry.ChildPid), CancellationToken.None);
-        return hello;
+        await client.DisposeAsync().ConfigureAwait(false);
+        // Preserve recovery authority if bounded disposal could not confirm exit.
+        if (client.Exited.IsCompletedSuccessfully) _childRegistry.Unregister(entry.ChildPid, childStart);
+        throw new ObjectDisposedException(nameof(RpcPaneService));
     }
 
     /// <summary>
@@ -293,12 +301,9 @@ internal sealed class RpcPaneService : IAsyncDisposable
         }
         // Start existing shutdown ladders immediately. A blocked registration
         // must not consume the desktop shell's shutdown budget first.
-        var active = _sessions.Values.Select(e => e.Client).ToHashSet();
-        var stopping = Task.WhenAll(active.Select(DisposeOneAsync));
-        await _spawnsDrained.Task.ConfigureAwait(false);
-        var late = _sessions.Values.Select(e => e.Client).Except(active).ToArray();
+        var clients = _sessions.Values.Select(e => e.Client).ToArray();
         _sessions.Clear();
-        await Task.WhenAll(stopping, Task.WhenAll(late.Select(DisposeOneAsync))).ConfigureAwait(false);
+        await Task.WhenAll(_spawnsDrained.Task, Task.WhenAll(clients.Select(DisposeOneAsync))).ConfigureAwait(false);
     }
 
     private static async Task DisposeOneAsync(PiRpcClient client)
