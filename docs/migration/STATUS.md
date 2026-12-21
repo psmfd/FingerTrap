@@ -17,9 +17,10 @@ from root with `dotnet test src-sidecar -c Release` and `scripts/check.sh`.
 No live identity import, child binding, managed activation or resume.
 A trusted Git index check and confirmation UI remain unwired.
 
-CF-3c review · 2026-12-21 · Corrected the unset-flag fixture and its lint error.
-Provenance, lint, typecheck, 96 runtime tests, scripts/check.sh and diff checks
-passed locally. Push the flag and publication fixes and verify #265 again.
+CF-3c review · After 27dddf3 on #265, added post-read index checks. Preview and
+confirmation reject transitions to tracked with no pin saved. All 96 tests,
+lint, typecheck, provenance, repository and diff checks passed locally.
+Push and verify CI. Host index serialization remains an activation prerequisite.
 
 ## CF-3b · 2026-12-20 · #201 managed browser references
 

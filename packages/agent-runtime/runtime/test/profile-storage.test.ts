@@ -124,6 +124,12 @@ test("explicit import pins one login per canonical repository and profile withou
   writeFileSync(source, raw);
   const untracked = () => Promise.resolve(true);
   await assert.rejects(a.preview(file, () => Promise.resolve(false)), /untracked/u);
+  let checks = 0;
+  await assert.rejects(a.preview(file, () => Promise.resolve(++checks === 1)), /untracked/u);
+  checks = 0;
+  const duringConfirm = await a.preview(file, () => Promise.resolve(++checks < 4));
+  await assert.rejects(duringConfirm.confirm("fixture-one"), /untracked/u);
+  assert.equal(await a.current(), undefined);
   let tracked = false;
   const changedIndex = await a.preview(file, () => Promise.resolve(!tracked));
   tracked = true;

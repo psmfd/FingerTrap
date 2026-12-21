@@ -74,7 +74,11 @@ do not guarantee containment against concurrent directory replacement.
 [Repository identity](runtime/repository-identity.ts) keys each pin by
 profile and canonical repository root. No pin means no identity. Only a
 host-requested preview reads a legacy file. The host must confirm the file
-is untracked at preview and confirmation. The helper accepts one login
+is untracked before and after each read at preview and confirmation.
+These checks detect a file that becomes tracked and stays tracked. The
+host must keep the Git index stable during each operation to exclude
+transient changes and changes between verification and publication.
+The helper accepts one login
 per line and ignores blank lines and whole-line comments. Confirmation
 selects one previewed login and checks the destination against the repository.
 A private temporary file is written and synced before exclusive publication

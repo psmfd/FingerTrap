@@ -3880,3 +3880,16 @@ getFlag (95/96 passed). Model an unset flag there and rerun.
 CF-3c review · 2026-12-21 · Corrected the unset-flag fixture and its lint error.
 Provenance, lint, typecheck, 96 runtime tests, scripts/check.sh and diff checks
 passed locally. Push the flag and publication fixes and verify #265 again.
+
+CF-3c review · 27dddf3 pushed to #265 and passed 24 checks (Security neutral).
+CodeRabbit reviewed it and paused automatic reviews. Address the index race
+by checking untracked status on both sides of each read and documenting
+host serialization. Simulate transitions during preview and confirmation.
+
+CF-3c review · The new preview test failed with a missing rejection. Add a post-read
+index check shared by preview and confirmation, then rerun all runtime tests.
+
+CF-3c review · After 27dddf3 on #265, added post-read index checks. Preview and
+confirmation reject transitions to tracked with no pin saved. All 96 tests,
+lint, typecheck, provenance, repository and diff checks passed locally.
+Push and verify CI. Host index serialization remains an activation prerequisite.

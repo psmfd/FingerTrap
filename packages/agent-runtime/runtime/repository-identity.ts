@@ -55,12 +55,16 @@ export async function repositoryIdentity(profile: RuntimeProfile, root: string) 
     if (source !== ".gh-expected-identity" && source !== ".pi/expected-identity") {
       throw new Error("unsupported legacy identity file");
     }
-    async function readPin() {
-      await verifyRepository();
+    async function requireUntracked() {
       if (await isUntracked(repository, source) !== true) {
         throw new Error("expected an untracked identity file in the selected repository");
       }
+    }
+    async function readPin() {
+      await verifyRepository();
+      await requireUntracked();
       const raw = await readLocal(repository, join(repository, source), 4096);
+      await requireUntracked();
       if (!raw) throw new Error("legacy identity file is missing or empty");
       return raw;
     }
