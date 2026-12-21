@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { promises as fs, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -135,7 +135,8 @@ test("explicit import pins one login per canonical repository and profile withou
   writeFileSync(source, "changed");
   await assert.rejects(preview.confirm("fixture-one"), /preview/u);
   writeFileSync(source, raw);
-  await (await a.preview(file, untracked)).confirm("fixture-one");
+  assert.deepEqual(await (await a.preview(file, untracked)).confirm("fixture-one"),
+    { published: true, cleanupPending: false });
   assert.equal(await b.current(), undefined);
   await (await b.preview(file, untracked)).confirm("fixture-two");
   await assert.rejects(preview.confirm("fixture-two"), /EEXIST/u);
@@ -222,6 +223,7 @@ test("managed summaries include turns on both sides of 16 MiB after restart", as
   };
   registerTokenMeter({
     registerFlag() {},
+    getFlag() { return undefined; },
     registerCommand(_name: string, spec: { handler: Handler }) { command = spec.handler; },
     registerTool(spec: { execute: typeof tool }) { tool = spec.execute; },
     on(name: string, handler: Handler) {
@@ -312,4 +314,42 @@ test("managed child registrations snapshot the parent's effective switch and tag
   const updated = readFileSync(join(owner.tokenSessionsDir, "s-42.jsonl"), "utf8");
   assert.equal(updated.trim().split("\n").length, 2);
   assert.equal(parent.childBinding().inherited?.enabled, false);
+});
+
+test("a root flag bypasses malformed settings and the disabled default stays inert", async t => {
+  const app = mkdtempSync(join(tmpdir(), "ft-flag-"));
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  const owner = profile(app, "alpha");
+  mkdirSync(owner.agentDir, { recursive: true });
+  writeFileSync(owner.settingsFile, "{");
+  const binding = profileMeters(owner, "s-42");
+  for (const flag of [true, false]) {
+    let start!: Handler;
+    const controller = registerTokenMeter({
+      registerFlag() {}, registerTool() {}, registerCommand() {}, getFlag: () => flag,
+      on(name: string, handler: Handler) { if (name === "session_start") start = handler; },
+    } as never, binding);
+    await start({}, { hasUI: false });
+    assert.equal(controller.childBinding().inherited?.enabled, flag);
+  }
+});
+
+test("failed staging cleanup reports a published pin and allows recovery", async t => {
+  const app = mkdtempSync(join(tmpdir(), "ft-published-"));
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  const owner = profile(app, "alpha");
+  mkdirSync(owner.root, { recursive: true });
+  const repo = join(app, "repo");
+  mkdirSync(repo);
+  writeFileSync(join(repo, ".gh-expected-identity"), "fixture-one");
+  const identity = await repositoryIdentity(owner, repo);
+  const preview = await identity.preview(".gh-expected-identity", () => Promise.resolve(true));
+  const cleanup = t.mock.method(fs, "unlink", () => Promise.reject(new Error("simulated EACCES")));
+  try {
+    assert.deepEqual(await preview.confirm("fixture-one"), { published: true, cleanupPending: true });
+  } finally {
+    cleanup.mock.restore();
+  }
+  assert.equal(await identity.current(), "fixture-one");
+  assert.equal(readdirSync(owner.identityDir).length, 1);
 });

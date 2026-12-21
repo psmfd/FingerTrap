@@ -17,11 +17,9 @@ from root with `dotnet test src-sidecar -c Release` and `scripts/check.sh`.
 No live identity import, child binding, managed activation or resume.
 A trusted Git index check and confirmation UI remain unwired.
 
-CF-3c review · 2026-12-21 · Child flag opt-in and mixed-manifest tests pass.
-Bare legacy records are ignored without touching them. Foreign paths and
-duplicate qualified IDs still fail closed. Verified 438 sidecar passes
-(12 skipped), 94 runtime tests, provenance, lint, typecheck and repository
-checks. Next verify the new head with CI and CodeRabbit.
+CF-3c review · 2026-12-21 · Corrected the unset-flag fixture and its lint error.
+Provenance, lint, typecheck, 96 runtime tests, scripts/check.sh and diff checks
+passed locally. Push the flag and publication fixes and verify #265 again.
 
 ## CF-3b · 2026-12-20 · #201 managed browser references
 

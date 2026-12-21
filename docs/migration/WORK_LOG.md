@@ -3861,3 +3861,22 @@ Bare legacy records are ignored without touching them. Foreign paths and
 duplicate qualified IDs still fail closed. Verified 438 sidecar passes
 (12 skipped), 94 runtime tests, provenance, lint, typecheck and repository
 checks. Next verify the new head with CI and CodeRabbit.
+
+CF-3c review · 2026-12-21 · CI passed on d6ad151. Review found root
+flag precedence on settings errors and cleanup errors after successful
+pin publication. Test malformed settings with and without the flag, and
+simulate denied cleanup after publication. Verify the actual result.
+
+CF-3c review · Confirmed both failures. Invalid JSON blocked the launch
+flag and simulated EACCES rejected confirmation after publication.
+Next check the explicit flag first and return cleanup status separately.
+
+CF-3c review · The first typecheck found TS2394 and TS7030 on the new publication result.
+Clarify the implementation return type and rerun runtime checks.
+
+CF-3c review · Typecheck passed and both regressions passed. The large-log test lacked
+getFlag (95/96 passed). Model an unset flag there and rerun.
+
+CF-3c review · 2026-12-21 · Corrected the unset-flag fixture and its lint error.
+Provenance, lint, typecheck, 96 runtime tests, scripts/check.sh and diff checks
+passed locally. Push the flag and publication fixes and verify #265 again.

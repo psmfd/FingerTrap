@@ -57,7 +57,8 @@ the original record builders and JSONL schemas, ignore ambient meter
 variables and never export them. At each child launch the host calls
 `childBinding()` on the token registration to snapshot the current switch
 and policy tag for that session. An explicit child `--token-meter` flag
-can enable recording even if its parent is off. Tests exercise registrations in one
+can enable recording even if its parent is off. The explicit flag takes
+precedence over settings, and unreadable defaults leave metering off. Tests exercise registrations in one
 process. Production child transport and activation remain separate gates.
 
 Profile settings reads have a 1 MiB limit
@@ -80,7 +81,9 @@ A private temporary file is written and synced before exclusive publication
 via a same-directory hard link. Filesystems without hard links fail closed.
 After interruption, pin access removes a remaining staging link only when
 its private name, device and inode match the two-link pin. Other linked
-files are rejected.
+files are rejected. Successful confirmation returns `published: true`.
+If `cleanupPending` is true, the pin was saved. The host should report
+pending cleanup and recheck with `current()` instead of retrying creation.
 It never overwrites existing pins or modifies project files. Production
 Git index verification, operator confirmation UI and guard integration
 remain unwired.

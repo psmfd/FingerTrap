@@ -77,7 +77,7 @@ export async function repositoryIdentity(profile: RuntimeProfile, root: string) 
         }
         await verifyRepository();
         const pin = { version: 1, profile: profile.id, repository: key, login: selected };
-        await writeProfile(profile, file, JSON.stringify(pin) + "\n", "create");
+        return writeProfile(profile, file, JSON.stringify(pin) + "\n", "create");
       },
     });
   }

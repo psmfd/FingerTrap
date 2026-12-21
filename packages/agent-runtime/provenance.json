@@ -153,9 +153,9 @@
       "path": "extensions/token-meter/index.ts",
       "source_path": "agent/extensions/token-meter/index.ts",
       "source_blob": "438f2f225a9fea246862688e8b643918ed34dbb8",
-      "sha256": "e6eb2fddafac047e69ccb0f09eefbbf490eebae6be3a84d2b70526ba897a52d2",
+      "sha256": "b987442806f7a7361b9f34580d0c16837ac3688342d0e8ed995f2595666c38cc",
       "transformations": [
-        "CF-3c review snapshots effective token enablement and policy for explicit child bindings while preserving child flag opt-in.",
+        "CF-3c review snapshots effective token enablement and policy for explicit child bindings and prioritizes explicit flags over disabled or unreadable defaults.",
         "CF-3c review uses incremental summaries for footer, status and tool output and reports unavailable managed usage.",
         "CF-3c adds explicit managed settings, session and log binding without ambient meter variables. Preserve legacy default registration.",
         "Comments only: identify source ADRs and omitted shell helper; correct the blanket secret-free-log claim because labels are recorded verbatim."

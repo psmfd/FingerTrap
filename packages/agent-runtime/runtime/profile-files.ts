@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { constants } from "node:fs";
-import { link, lstat, mkdir, open, readdir, unlink } from "node:fs/promises";
+import { constants, promises as fs } from "node:fs";
+import { link, lstat, mkdir, open, readdir } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import type { RuntimeProfile } from "./profile.ts";
 
@@ -21,7 +21,7 @@ async function directory(path: string, create: boolean): Promise<void> {
 }
 
 async function removeStage(path: string) {
-  try { await unlink(path); }
+  try { await fs.unlink(path); }
   catch (error) { if (!missing(error)) throw error; }
 }
 
@@ -105,7 +105,10 @@ export async function readLocal(root: string, file: string, limit: number, pin =
   return chunks.length ? Buffer.concat(chunks).toString("utf8") : undefined;
 }
 
-export async function writeProfile(profile: RuntimeProfile, file: string, data: string, mode: "append" | "create" | "jsonl") {
+export function writeProfile(profile: RuntimeProfile, file: string, data: string, mode: "create"):
+  Promise<{ published: true; cleanupPending: boolean }>;
+export function writeProfile(profile: RuntimeProfile, file: string, data: string, mode: "append" | "jsonl"): Promise<void>;
+export async function writeProfile(profile: RuntimeProfile, file: string, data: string, mode: "append" | "create" | "jsonl"): Promise<{ published: true; cleanupPending: boolean } | void> {
   await requireProfile(profile);
   await checkPath(profile.root, file, true, mode === "create");
   if (mode === "create") {
@@ -118,8 +121,19 @@ export async function writeProfile(profile: RuntimeProfile, file: string, data: 
         await handle.sync();
       } finally { await handle.close(); }
       await link(staged, file);
-    } finally { await removeStage(staged); }
-    return;
+    } catch (error) {
+      // Preserve the original publication failure, including EEXIST.
+      await removeStage(staged).catch(() => undefined);
+      throw error;
+    }
+    // link() committed the pin. Never tell the caller to retry because of
+    // housekeeping. Subsequent pin access can recover this exact link.
+    try {
+      await removeStage(staged);
+      return { published: true, cleanupPending: false } as const;
+    } catch {
+      return { published: true, cleanupPending: true } as const;
+    }
   }
 
   const flags = (mode === "jsonl" ? constants.O_RDWR : constants.O_WRONLY) | constants.O_CREAT | constants.O_APPEND | (constants.O_NOFOLLOW ?? 0);
