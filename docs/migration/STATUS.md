@@ -1,3 +1,13 @@
+## CF-3d · 2026-12-21 · #201 child meter handoff
+
+[#265](https://github.com/psmfd/FingerTrap/pull/265) merged as 992b06d.
+The [child meter handoff](cf2-profile-session-contract.md#cf-3d-child-meter-handoff)
+passed all 98 runtime tests on Node 24 and 26. Provenance, lint, typecheck,
+scripts/check.sh and diff checks passed. Reproduce with pnpm check:provenance,
+pnpm lint, pnpm typecheck and pnpm test in packages/agent-runtime after
+a frozen install. Next verify draft CI against dev. No activation, real
+Pi dispatch, resource qualification or credential integration.
+
 ## CF-3c · 2026-12-20 · #201 profile storage and identity
 
 [#264](https://github.com/psmfd/FingerTrap/pull/264) merged as 3d9495e

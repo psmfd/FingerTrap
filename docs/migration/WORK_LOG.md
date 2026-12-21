@@ -3893,3 +3893,34 @@ CF-3c review · After 27dddf3 on #265, added post-read index checks. Preview and
 confirmation reject transitions to tracked with no pin saved. All 96 tests,
 lint, typecheck, provenance, repository and diff checks passed locally.
 Push and verify CI. Host index serialization remains an activation prerequisite.
+
+## CF-3d · 2026-12-21 · #201 child meter handoff
+
+[#265](https://github.com/psmfd/FingerTrap/pull/265) merged at 992b06d.
+Final review on c044607 passed. Host index stability remains a prerequisite.
+Add a bounded meter snapshot for an independently selected child profile.
+Test real Node fixtures with replacement environments, concurrent profiles,
+wrong scope, failure and restart. Run provenance, lint, typecheck, tests
+and repository checks. No production launch, backend or activation changes.
+
+## CF-3d · 2026-12-21 · #201 child meter handoff
+
+Added concurrent child and scope tests. Package verification correctly
+rejected the missing child-meters.ts file. Implement the bounded snapshot
+and verify the test-only worker, including rejection before any writes.
+
+## CF-3d · 2026-12-21 · #201 child meter handoff
+
+Local Node 26 passed 98 tests, provenance, lint, typecheck and
+scripts/check.sh. Add disabled/oversize controls and synthetic ambient
+credentials, then verify on Node 24 too. No Pi or SDK activation.
+
+## CF-3d · 2026-12-21 · #201 child meter handoff
+
+[#265](https://github.com/psmfd/FingerTrap/pull/265) merged as 992b06d.
+The [child meter handoff](cf2-profile-session-contract.md#cf-3d-child-meter-handoff)
+passed all 98 runtime tests on Node 24 and 26. Provenance, lint, typecheck,
+scripts/check.sh and diff checks passed. Reproduce with pnpm check:provenance,
+pnpm lint, pnpm typecheck and pnpm test in packages/agent-runtime after
+a frozen install. Next verify draft CI against dev. No activation, real
+Pi dispatch, resource qualification or credential integration.

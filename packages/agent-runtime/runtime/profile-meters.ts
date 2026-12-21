@@ -50,6 +50,7 @@ export function profileMeters(profile: RuntimeProfile, sessionId: string, cacheC
   if (!isIdentifier(sessionId)) throw new Error("invalid meter session");
   const file = join(profile.tokenSessionsDir, `${sessionId}.jsonl`);
   return Object.freeze({
+    profileId: profile.id, runtimeId: profile.runtimeId,
     sessionId,
     cacheConfig: cacheConfig?.trim(),
     async enabled() {
