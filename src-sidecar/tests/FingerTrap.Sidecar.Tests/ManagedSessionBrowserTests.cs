@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
 using FingerTrap.Sidecar.Abstractions;
 using FingerTrap.Sidecar.Ipc;
 using FingerTrap.Sidecar.Runtime;
@@ -54,6 +56,7 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         Assert.Equal(reference, result.Sessions.Single(row => row.Id == "child").ParentSessionRef);
         Assert.DoesNotContain("history.jsonl", JsonConvert.SerializeObject(result), StringComparison.Ordinal);
         await alpha.ValidateAsync(reference, Token);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => beta.TakeHistoryAsync(reference, Token));
         var other = Assert.Single((await beta.ListAsync(Token)).Sessions).SessionRef!;
         await beta.ValidateAsync(other, Token);
         await Assert.ThrowsAsync<InvalidOperationException>(() => beta.ValidateAsync(reference, Token));
@@ -95,6 +98,7 @@ public sealed class ManagedSessionBrowserTests : IDisposable
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => browser.ValidateAsync(reference, Token));
         Assert.DoesNotContain(_app, error.Message, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.TakeHistoryAsync(reference, Token));
     }
 
     [Fact]
@@ -150,6 +154,113 @@ public sealed class ManagedSessionBrowserTests : IDisposable
             }
         }
         Assert.Empty(pty.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task HistoryTransfer_ChildReceivesVerifiedBytesAfterSourceReplacement()
+    {
+        var (browser, file) = Create("alpha");
+        File.AppendAllText(file, "\r\n{\"type\":\"session_info\",\"name\":\"café\"}\n");
+        var expected = File.ReadAllBytes(file);
+        var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
+        var history = await browser.TakeHistoryAsync(reference, Token);
+        Assert.Equal(("alpha", "pi-1", _app, "s-42"),
+            (history.ProfileId, history.RuntimeId, history.Workspace, history.SessionId));
+        Assert.Equal(expected.Length, history.Length);
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(expected)), history.Digest);
+
+        File.Move(file, file + ".old");
+        File.WriteAllText(file, "replacement");
+        var start = new ProcessStartInfo("dotnet")
+        {
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            ArgumentList = { FakePiShim.FakePiDllPath(), "--history-digest" },
+        };
+        using var child = Process.Start(start)!;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        budget.CancelAfter(TimeSpan.FromSeconds(15));
+        try
+        {
+            await history.CopyToAsync(child.StandardInput.BaseStream, budget.Token);
+            child.StandardInput.Close();
+            await child.WaitForExitAsync(budget.Token);
+            Assert.Equal(0, child.ExitCode);
+            Assert.Equal(history.Digest, await child.StandardOutput.ReadLineAsync(budget.Token));
+        }
+        finally
+        {
+            if (!child.HasExited) child.Kill();
+        }
+        Assert.Equal("replacement", File.ReadAllText(file));
+    }
+
+    [Fact]
+    public async Task HistoryTransfer_OnlyOneClaimAndNoRetryAfterPartialWrite()
+    {
+        var (browser, _) = Create("alpha");
+        var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
+        var claims = new[] { browser.TakeHistoryAsync(reference, Token), browser.TakeHistoryAsync(reference, Token) };
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Task.WhenAll(claims));
+        var history = await Assert.Single(claims, task => task.IsCompletedSuccessfully);
+        using var broken = new InterruptedStream();
+        await Assert.ThrowsAsync<IOException>(() => history.CopyToAsync(broken, Token).AsTask());
+        Assert.InRange(broken.Length, 1, history.Length - 1);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => history.CopyToAsync(Stream.Null, Token).AsTask());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.TakeHistoryAsync(reference, Token));
+        var fresh = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
+        await (await browser.TakeHistoryAsync(fresh, Token)).CopyToAsync(Stream.Null, Token);
+    }
+
+    [Fact]
+    public async Task HistoryTransfer_CancelBeforeClaimPreservesReferenceButCancelledWriteConsumesIt()
+    {
+        var (browser, _) = Create("alpha");
+        var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            browser.TakeHistoryAsync(reference, cancelled.Token));
+        var history = await browser.TakeHistoryAsync(reference, Token);
+        using var destination = new MemoryStream();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            history.CopyToAsync(destination, cancelled.Token).AsTask());
+        Assert.Equal(0, destination.Length);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => history.CopyToAsync(destination, Token).AsTask());
+    }
+
+    [Fact]
+    public async Task HistoryTransfer_DoesNotReplaceInvalidUtf8WithDisplayText()
+    {
+        var (browser, file) = Create("alpha");
+        File.AppendAllText(file, "\n{\"type\":\"message\",\"text\":\"");
+        using (var stream = File.Open(file, FileMode.Append)) stream.WriteByte(0xff);
+        File.AppendAllText(file, "\"}\n");
+        var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.TakeHistoryAsync(reference, Token));
+    }
+
+    private sealed class InterruptedStream : MemoryStream
+    {
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            WriteByte(buffer.Span[0]);
+            throw new IOException("Simulated interruption");
+        }
+    }
+
+    [Theory]
+    [InlineData("{")]
+    [InlineData("{\"type\":\"session\"}")]
+    [InlineData("{\"type\":\"session\",\"type\":\"message\"}")]
+    [InlineData("null")]
+    public async Task HistoryTransfer_RejectsCorruptRowsEvenWhenListed(string row)
+    {
+        var (browser, file) = Create("alpha");
+        File.AppendAllText(file, "\n" + row + "\n");
+        var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => browser.TakeHistoryAsync(reference, Token));
     }
 
     public void Dispose() => Directory.Delete(_app, recursive: true);

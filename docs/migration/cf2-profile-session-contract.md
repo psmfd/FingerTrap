@@ -305,6 +305,50 @@ Before enabling resume, define and test how the selected runtime consumes
 the verified session without reopening an untrusted path. Include a swap
 between validation and use, an interrupted launch and cross-profile refusal.
 
+## CF-3j verified history snapshot
+
+The [managed browser](../../src-sidecar/src/FingerTrap.Sidecar/Sessions/ManagedSessionBrowser.cs)
+can now claim a listed session for an internal transfer. A fresh bounded
+scan captures the selected file's bytes from the same read used to check
+the session header, workspace, file identity and digest. A listing refresh
+during that scan invalidates the claim. Only one claimant can consume the
+reference. Ordinary listing and validation do not retain history or consume
+references.
+
+The [snapshot](../../src-sidecar/src/FingerTrap.Sidecar/Sessions/ManagedSessionHistory.cs)
+carries the profile, runtime, workspace, session ID, byte count and SHA-256.
+It never reopens a file. The transfer requires UTF-8 JSONL objects with
+unique properties, a single leading v3 session header and a nonblank type
+on every record. These are framing checks. They do not validate the complete
+Pi entry graph or authorize following paths embedded in history.
+
+A cancelled scan leaves the reference available. After a claim, any write
+attempt consumes the snapshot, even if it fails after one byte. Discard
+partial output and relist before retrying. Snapshot identity applies at
+claim time. The snapshot supplies no authority to append to the original
+file after it changes.
+
+The [tests](../../src-sidecar/tests/FingerTrap.Sidecar.Tests/ManagedSessionBrowserTests.cs)
+replace a source after claiming it and compare a FakePi child's digest of
+stdin against the original bytes. The child receives no source filename.
+Additional controls cover malformed input, replay, cancellation, partial
+writes and claims from another profile. Removing reference consumption
+made the competing-claim test fail.
+
+Repeat with .NET 10 from the repository root.
+
+```sh
+dotnet test src-sidecar -c Release -- --filter-class '*ManagedSessionBrowserTests'
+```
+
+**Remaining gate.** No IPC operation exposes the snapshot. The CF-3i
+hosted check still expects PTY and RPC resume to fail. Before enabling
+resume, a trusted Pi receiver must verify the selected scope, complete
+length and digest before parsing, reject invalid history and acknowledge
+the expected session before prompts are admitted. A separate write policy
+must prevent lost updates when the original file has changed. The test
+child proves byte delivery only.
+
 ## Issue 201 acceptance checkpoint
 
 | Requirement | Evidence and remaining work |
