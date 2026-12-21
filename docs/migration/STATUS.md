@@ -1,11 +1,12 @@
 ## CF-3f · 2026-12-21 · #201 runtime discovery qualification
 
-[#268](https://github.com/psmfd/FingerTrap/pull/268) merged as d5917bf.
-[Pi #84](https://github.com/psmfd/pi/pull/84) e1ce50293 passed all 50
-focused tests, all 18 direct binary cases and both concurrent PTY/RPC
-profiles on Apple Silicon. Only the four failing lifecycle checks changed.
-See [binary evidence](evidence/cf3f-pi84/README.md) and the original failed run. Next
-review Pi #84 before merge. No release, production pin or activation change.
+[Pi #84](https://github.com/psmfd/pi/pull/84) merged into main as
+b84374a4824916f86135a00074938081518d2d4e. All six post-merge checks passed.
+The merged tree matches e1ce50293, which passed 50 focused tests, 18
+direct cases and both hosted profiles. Local [evidence](evidence/cf3f-pi84/README.md)
+is in 919226d. No production release, pin or activation change.
+Next reconcile remaining #201 acceptance criteria against this evidence
+with gh issue view 201 --repo psmfd/FingerTrap before selecting the next slice.
 
 ## CF-3e · 2026-12-21 · #201 managed resource selection
 

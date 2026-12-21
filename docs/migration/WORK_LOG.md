@@ -4088,3 +4088,32 @@ focused tests, all 18 direct binary cases and both concurrent PTY/RPC
 profiles on Apple Silicon. Only the four failing lifecycle checks changed.
 Retain the original failed run alongside the corrected results. Next
 review Pi #84 before merge. No release, production pin or activation change.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Local [binary evidence](evidence/cf3f-pi84/README.md) committed as
+919226d. [Pi #84](https://github.com/psmfd/pi/pull/84) published for
+review at e1ce50293. CodeRabbit completed with no actionable comments
+or threads. Eight checks passed. The sync-only build skipped. All 50
+local tests, 18 direct cases and both hosted profiles passed. Keep
+servicing dialogs during replacement and avoid overlapping requests.
+Next verify the merge decision with gh pr view 84 --repo psmfd/pi.
+No merge, release or activation.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[Pi #84](https://github.com/psmfd/pi/pull/84) merged into main as
+b84374a4824916f86135a00074938081518d2d4e. Verified the qualified parent
+e1ce50293 and identical tree f6dc12600260d552229a09d6638d40a91da5cbcb.
+Post-merge divergence and secret checks passed. Verify remaining analyses,
+then checkpoint the result alongside the local evidence at 919226d.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[Pi #84](https://github.com/psmfd/pi/pull/84) merged into main as
+b84374a4824916f86135a00074938081518d2d4e. All six post-merge checks passed.
+The merged tree matches e1ce50293, which passed 50 focused tests, 18
+direct cases and both hosted profiles. Local [evidence](evidence/cf3f-pi84/README.md)
+is in 919226d. No production release, pin or activation change.
+Next reconcile remaining #201 acceptance criteria against this evidence
+with gh issue view 201 --repo psmfd/FingerTrap before selecting the next slice.
