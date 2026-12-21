@@ -1,11 +1,19 @@
+## CF-3i · 2026-12-21 · #201 hosted meter sessions
+
+[#270](https://github.com/psmfd/FingerTrap/pull/270) merged at d9b8930.
+[CF-3i](cf2-profile-session-contract.md#cf-3i-hosted-meter-sessions)
+fixed discovery of Pi's flat files. Two hosted runs matched for alpha
+and beta. The pane-ID substitution failed as intended. Direct meters,
+shared registry and PTY/RPC checks passed. Local .NET 10 Release passed
+457 with 12 skipped, Python passed 87 and repository checks passed.
+Next verify draft CI against dev. Actual resume requires a verified
+handoff to Pi. No production activation or pin change.
+
 ## CF-3h · 2026-12-21 · #201 controlled Pi meters
 
-[#269](https://github.com/psmfd/FingerTrap/pull/269) merged into dev at
-8cf6a8d. [CF-3h](cf2-profile-session-contract.md#cf-3h-controlled-pi-meter-qualification)
-passed twice with identical evidence. All 86 Python tests and repository
-checks passed. Four live negative controls failed as intended. Next verify
-draft CI against dev. Hosted meter selection and history resume remain
-open. No production activation, provider access or pin change.
+[#270](https://github.com/psmfd/FingerTrap/pull/270) merged at d9b8930.
+Direct RPC meter qualification passed twice and all 22 CI checks passed.
+CodeRabbit reported no actionable comments.
 
 ## CF-3g · 2026-12-21 · #201 RPC child recovery
 

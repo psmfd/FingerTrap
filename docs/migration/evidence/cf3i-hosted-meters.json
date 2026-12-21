@@ -1,0 +1,31 @@
+{
+  "sourceRevision": "e1ce502930a5f59c7a4a60d19b27076da5a290ae",
+  "binarySha256": "5c1390da04472de693b8291c6c7569d64dc429d671f2b8c123017bc414139171",
+  "qualificationHostSha256": "4fa705a4d810ff8d4a492849f0f2d096ff8de276f63c313ae4ee8bc02ceacc5c",
+  "nativeCompanionSha256": "d51b78ee2a72cb1887375d82996cede436bbf66bdf5c30f621fe25b53ce48d7e",
+  "descriptorSha256": "a2d6e732d4fc9402a873e1aaf0a79f5077b137257184bde9cac5d1892d3bac3f",
+  "profiles": [
+    {
+      "profile": "alpha",
+      "sessions": 2,
+      "relisted": true,
+      "staleReferenceRejected": true,
+      "validatedResumeBlocked": true,
+      "passed": true
+    },
+    {
+      "profile": "beta",
+      "sessions": 2,
+      "relisted": true,
+      "staleReferenceRejected": true,
+      "validatedResumeBlocked": true,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "qualifierSha256": "00f24d47c714b90b1c0c60a5bd07a7ea9d0c09809c3ad427416f2f30f2c256aa",
+  "stagingSha256": "40f662104b67b038c901b91757401730e89bb97c837ab15230eaf93c7b291c4a",
+  "helperSha256": "18878dd77bd23d25861511d8694f276556a2620d1ae409a292bb5978a79c7ae8",
+  "runtimeInventory": "cf3f-pi84/host.json excluding qualification-probe.mjs",
+  "selectedInventory": "cf3h-meters.json sources under selected/"
+}

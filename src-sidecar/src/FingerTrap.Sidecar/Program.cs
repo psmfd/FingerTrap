@@ -35,7 +35,7 @@ FingerTrapSettings settings;
 try
 {
 #if FINGERTRAP_MANAGED_QUALIFICATION
-    settings = SettingsLoader.LoadFrom(args.Length == 7 ? args[6]
+    settings = SettingsLoader.LoadFrom(args.Length is 7 or 8 ? args[6]
         : throw new ArgumentException("qualification requires an explicit settings fixture"));
 #else
     settings = SettingsLoader.Load();
@@ -105,6 +105,12 @@ var shutdownRequested = new TaskCompletionSource(TaskCreationOptions.RunContinua
 using var surface = new RpcSurface(
     pty, settings.Pane, credentials, status, settings.Keybindings, rpcPanes,
     sessionStore, worktreeReconciler,
+#if FINGERTRAP_MANAGED_QUALIFICATION
+    managedBrowser: args.Length == 8
+        ? new ManagedSessionBrowser(new ProfileDiscovery(piLaunchResolver.ManagedProfile!,
+            FingerTrap.Sidecar.Runtime.LaunchPaths.ExistingDirectory(args[7])))
+        : null,
+#endif
     requestShutdown: () => shutdownRequested.TrySetResult());
 
 var rpc = new JsonRpc(handler);

@@ -256,9 +256,54 @@ python3 -B -m unittest discover -s scripts/tests -p 'test_pi_meters.py'
 ```
 
 This proves direct RPC recording across fresh Pi processes. The fixture
-supplies a fixed meter key. It does not resume Pi history. Next verify
-profile and root-session selection through the qualification sidecar.
+supplies a fixed meter key. It does not resume Pi history. CF-3i extends coverage to the qualification sidecar.
 Production loading, credential access and subagent dispatch remain gated.
+
+## CF-3i hosted meter sessions
+
+Pi writes files directly in the explicit `--session-dir`. The managed
+browser now reads that layout and the existing per-workspace directories
+with one shared session cap. Both paths use the same single-link checks,
+workspace filter, duplicate-ID rejection and bounded snapshot reader.
+
+The qualification executable accepts an optional eighth argument for a
+host-selected workspace. Only this test build connects the managed browser
+to the existing sessions/list method. The production host remains unchanged.
+
+The [hosted check](../../scripts/qualify-managed-sidecar.py) launches
+alpha and beta against the same project with the same pane ID. The
+selected fixture uses each profile's Pi session_start ID as the meter key.
+It enables synthetic recording in memory because the host still rejects
+startup settings. Each profile completes a turn, stops, restarts and
+creates a second session. The test compares IDs from rpc/getState with
+the token filenames and browser listing, checks cache attribution and
+verifies that earlier meter records survive. A temporary fixture substituting
+the pane ID for the session ID failed the log check.
+
+The [hosted report](evidence/cf3i-hosted-meters.json) references the
+unchanged Pi #84 files and the [direct fixture inventory](evidence/cf3h-meters.json).
+The two runs matched on Apple Silicon. To repeat with .NET 10 and the
+[verified candidate](evidence/cf3f-pi84/README.md#reproduction) in RUNTIME,
+publish in a scratch tree to keep RID-specific restores out of tracked locks.
+
+```sh
+work=$(mktemp -d)
+git archive HEAD src-sidecar | tar -x -C "$work"
+dotnet publish "$work/src-sidecar/tests/FingerTrap.Sidecar.Qualification" \
+  -c Release -r osx-arm64 --self-contained true -p:PublishSingleFile=true -o "$work/host"
+host="$work/host/FingerTrap.Sidecar.Qualification"
+python3 -B scripts/qualify-managed-sidecar.py --meters --host "$host" \
+  --host-sha256 "$(shasum -a 256 "$host" | awk '{print $1}')" --runtime "$RUNTIME" \
+  --binary-sha256 5c1390da04472de693b8291c6c7569d64dc429d671f2b8c123017bc414139171 \
+  --source-revision e1ce502930a5f59c7a4a60d19b27076da5a290ae --report "$work/meters.json"
+```
+
+**Resume remains blocked.** Both PTY and RPC reject the prior host's
+reference. A fresh reference passes validation and reaches the explicit
+resume refusal. The current managed-v1 policy has no history handoff.
+Before enabling resume, define and test how the selected runtime consumes
+the verified session without reopening an untrusted path. Include a swap
+between validation and use, an interrupted launch and cross-profile refusal.
 
 ## Issue 201 acceptance checkpoint
 
@@ -268,7 +313,7 @@ Production loading, credential access and subagent dispatch remain gated.
 | Consumer migration | Session listing, worktree discovery, meters and RPC child ownership have scoped contracts. Worktree execution and subagent dispatch remain gated. |
 | Explicit launch | The candidate passed PTY and RPC checks. Managed history resume still requires a verified handoff, and real auxiliary children need qualification. |
 | Concurrent and failed sessions | Independent profiles, restart, failed child handoff, corrupt records and live sibling survival have coverage. End-to-end crash and resume proof remains open. |
-| Extension discovery | The corrected candidate passed all 18 direct cases and both hosted profiles. The production pin is unchanged. Both migrated meters passed direct Pi RPC qualification. Hosted meter qualification remains open. |
+| Extension discovery | The corrected candidate passed all 18 direct cases and both hosted profiles. The production pin is unchanged. Both migrated meters passed direct Pi RPC qualification. CF-3i also covers hosted RPC recording and relisting. |
 | Repository identity | Opt-in import and profile storage are covered. The trusted host must maintain Git index stability and provide confirmation UI before enabling import. |
 
 Keep [#201](https://github.com/psmfd/FingerTrap/issues/201) open through the

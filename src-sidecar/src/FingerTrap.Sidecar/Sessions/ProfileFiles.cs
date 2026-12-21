@@ -20,10 +20,12 @@ internal sealed class ProfileFiles(RuntimeProfile profile, Action<string>? openi
     private IEnumerable<string> SessionPaths(CancellationToken token)
     {
         var count = 0;
-        foreach (var directory in Entries(profile.SessionsDir, token))
+        // Explicit --session-dir writes flat files. Also read the existing
+        // per-workspace layout, sharing one cap across both sources.
+        foreach (var entry in Entries(profile.SessionsDir, token))
         {
-            if (!Directory.Exists(directory)) continue;
-            foreach (var file in Entries(directory, token))
+            IEnumerable<string> candidates = Directory.Exists(entry) ? Entries(entry, token) : [entry];
+            foreach (var file in candidates)
             {
                 if (!file.EndsWith(".jsonl", StringComparison.Ordinal)) continue;
                 // A partial listing cannot establish unique session ownership.
