@@ -2,10 +2,10 @@
 
 [CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
 and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
-cover PR #269. All three inline threads resolved. Follow-up to dfc754c
-retries missed exit cleanup on the same registry instance's next update,
-matching owner and child identities. Local Release passed 455 with 12
-skips. Rebuilt host passed both profiles and six shared-registry checks.
+cover PR #269. Follow-up to 0680574 drains in-flight launches on disposal
+and waits for both registry updates before deleting test storage. Callers
+must wait for exit delivery before ID reuse. .NET 10 Release passed 456
+with 12 skipped. Both profiles, six shared checks and repo checks passed.
 Next verify gh pr checks 269 --repo psmfd/FingerTrap and CodeRabbit review.
 Production activation and pin remain unchanged.
 

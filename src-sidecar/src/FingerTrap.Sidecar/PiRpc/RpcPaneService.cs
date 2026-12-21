@@ -75,6 +75,9 @@ internal sealed class RpcPaneService : IAsyncDisposable
     private readonly PiLaunchContextResolver _launchResolver;
     private readonly RpcChildRegistry? _childRegistry;
     private volatile IRpcPaneSink? _sink;
+    private readonly Lock _lifecycle = new();
+    private readonly TaskCompletionSource _spawnsDrained = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int _spawning;
     private bool _disposed;
 
     /// <param name="piSettings">Same injected-settings pattern as
@@ -120,7 +123,27 @@ internal sealed class RpcPaneService : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(sessionId);
         ArgumentNullException.ThrowIfNull(options);
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        lock (_lifecycle)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            _spawning++;
+        }
+
+        try
+        {
+            return await SpawnCoreAsync(sessionId, options, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (_lifecycle)
+            {
+                if (--_spawning == 0 && _disposed) _spawnsDrained.TrySetResult();
+            }
+        }
+    }
+
+    private async Task<PiHelloInfo?> SpawnCoreAsync(string sessionId, RpcPaneSpawnOptions options, CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
 
         if (!RpcChildRegistry.IsValidSessionId(sessionId))
@@ -255,12 +278,15 @@ internal sealed class RpcPaneService : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_disposed)
+        // Stop admission first. Every started spawn must either dispose its
+        // child or publish it to the shutdown snapshot, even under contention.
+        lock (_lifecycle)
         {
-            return;
+            if (_disposed) return;
+            _disposed = true;
+            if (_spawning == 0) _spawnsDrained.TrySetResult();
         }
-
-        _disposed = true;
+        await _spawnsDrained.Task.ConfigureAwait(false);
         var clients = _sessions.Values.Select(e => e.Client).ToArray();
         _sessions.Clear();
 
@@ -321,11 +347,12 @@ internal sealed class RpcPaneService : IAsyncDisposable
     private async Task PumpExitAsync(string sessionId, PiRpcClient client, int childPid)
     {
         var fault = await client.Exited.ConfigureAwait(false);
-        _sessions.TryRemove(sessionId, out _);
         // The child is gone (clean exit or killed): drop its reap entry so a
         // future launch does not chase a dead pid (#124).
         if (client.ProcessStartTimeUtc is DateTime started) _childRegistry?.Unregister(childPid, started);
 
+        // Keep the ID reserved through any wait for the registry lock.
+        _sessions.TryRemove(sessionId, out _);
         var sink = _sink;
         if (sink is not null)
         {

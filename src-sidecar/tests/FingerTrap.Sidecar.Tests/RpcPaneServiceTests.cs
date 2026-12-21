@@ -109,6 +109,21 @@ public sealed class RpcPaneServiceTests
     }
 
     [Fact]
+    public async Task Dispose_WaitsForInFlightSpawnAndStopsItsChild()
+    {
+        using var sink = new CollectingSink();
+        await using var service = new RpcPaneService();
+        service.AttachSink(sink);
+        var spawn = SpawnFakePiAsync(service, "drain", Step("delayMs", 100),
+            Step("writeLine", HelloLine), Step("waitForEof", true));
+        await service.DisposeAsync();
+        await spawn;
+        Assert.Equal("drain", (await sink.WaitForExitAsync()).SessionId);
+        await Assert.ThrowsAsync<ObjectDisposedException>(() =>
+            SpawnFakePiAsync(service, "late", Step("writeLine", HelloLine)));
+    }
+
+    [Fact]
     public async Task Spawn_LockedRegistry_RejectsPaneAndAllowsRetry()
     {
         var root = Directory.CreateTempSubdirectory();

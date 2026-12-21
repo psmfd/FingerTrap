@@ -4267,3 +4267,23 @@ matching owner and child identities. Local Release passed 455 with 12
 skips. Rebuilt host passed both profiles and six shared-registry checks.
 Next verify gh pr checks 269 --repo psmfd/FingerTrap and CodeRabbit review.
 Production activation and pin remain unchanged.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · Ubuntu job 156998365927 on 0680574 failed deleting the
+two-profile fixture while RPC exit cleanup was pending. Review highlighted
+shutdown racing registration and reuse of a session ID before exit delivery.
+Synchronize admission with disposal, retire the key after unregister, require
+fresh IDs until exit and verify both test registries drain. Repeat local
+suite, live host and CI.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
+cover PR #269. Follow-up to 0680574 drains in-flight launches on disposal
+and waits for both registry updates before deleting test storage. Callers
+must wait for exit delivery before ID reuse. .NET 10 Release passed 456
+with 12 skipped. Both profiles, six shared checks and repo checks passed.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap and CodeRabbit review.
+Production activation and pin remain unchanged.

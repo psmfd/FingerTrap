@@ -365,3 +365,7 @@ cannot identify a process. If any ownership is uncertain, leave the file
 intact and obtain operator assistance. Once all children are confirmed gone,
 archive the unusable registry and restart to allow fresh registration.
 Never remove a live lock or import records from another profile or runtime.
+
+Use a fresh pane ID for each launch. Exit notifications identify the pane
+by ID alone. A caller that needs to reuse an ID must first receive the old
+pane's exit notification, even if the shutdown request has returned.
