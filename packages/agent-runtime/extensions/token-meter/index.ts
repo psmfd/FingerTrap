@@ -151,8 +151,10 @@ function register(pi: ExtensionAPI, managed?: ProfileMeters) {
   pi.on("session_start", async (_event, ctx) => {
     turn = 0;
     sessionKey = managed ? managed.sessionId : resolveSessionKey(ctx);
-    if (!enabled && !managed?.inherited) {
-      enabled = (await (managed ? managed.enabled() : readSettingsEnabled())) || pi.getFlag("token-meter") === true;
+    if (!enabled) {
+      // The parent snapshot replaces defaults, but a child may opt in.
+      const defaultOn = managed?.inherited?.enabled ?? await (managed ? managed.enabled() : readSettingsEnabled());
+      enabled = defaultOn || pi.getFlag("token-meter") === true;
     }
     if (enabled) {
       propagate();

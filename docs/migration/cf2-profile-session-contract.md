@@ -151,8 +151,8 @@ usage aggregation changed in the imported inventory.
 Managed worktree discovery requires an exact workspace match and a path
 under `.worktrees/ft-<profile length>-<profile>-<session>`. The length
 distinguishes hyphenated profile/session pairs. The manifest stays under
-the selected profile. Unqualified managed paths and copied sibling records
-fail closed. The legacy reconciler is unchanged. Discovery is read-only.
+the selected profile. Exact bare legacy paths are ignored without touching the old files.
+Copied sibling records, unsafe paths and duplicate qualified IDs fail closed. The legacy reconciler is unchanged. Discovery is read-only.
 Creation, recovery and reaping remain separate operations requiring proof
 of host and process ownership.
 

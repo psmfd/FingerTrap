@@ -56,7 +56,8 @@ The named registration functions require an explicit binding. They reuse
 the original record builders and JSONL schemas, ignore ambient meter
 variables and never export them. At each child launch the host calls
 `childBinding()` on the token registration to snapshot the current switch
-and policy tag for that session. Tests exercise registrations in one
+and policy tag for that session. An explicit child `--token-meter` flag
+can enable recording even if its parent is off. Tests exercise registrations in one
 process. Production child transport and activation remain separate gates.
 
 Profile settings reads have a 1 MiB limit

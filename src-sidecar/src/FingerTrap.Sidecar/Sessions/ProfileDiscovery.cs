@@ -71,8 +71,14 @@ internal sealed class ProfileDiscovery
             var manifest = WorktreeReconciler.ParseManifest(
                 await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false));
             if (manifest is null || manifest.Repo != _workspace) continue;
-            if (!RuntimeProfile.IsIdentifier(manifest.SessionId)
-                || manifest.WorktreePath != Path.Combine(_workspace, ".worktrees", Profile.WorktreeName(manifest.SessionId))
+            if (!RuntimeProfile.IsIdentifier(manifest.SessionId))
+                throw new InvalidDataException("Invalid worktree session ID.");
+
+            // A bare legacy path proves no profile ownership. Omit it before
+            // checking uniqueness so it cannot hide a qualified replacement.
+            var root = Path.Combine(_workspace, ".worktrees");
+            if (manifest.WorktreePath == Path.Combine(root, manifest.SessionId)) continue;
+            if (manifest.WorktreePath != Path.Combine(root, Profile.WorktreeName(manifest.SessionId))
                 || !ids.Add(manifest.SessionId))
             {
                 throw new InvalidDataException("Invalid or ambiguous profile worktree.");

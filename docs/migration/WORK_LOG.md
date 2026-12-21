@@ -3845,3 +3845,19 @@ publication, delimiter repair and oversized-line skipping, and effective
 child switch/tag snapshots in synthetic registrations. All 94 runtime
 tests, provenance, lint, typecheck and scripts/check.sh passed. Next
 verify follow-up CI and review on #265. Live child transport is gated.
+
+CF-3c review · 2026-12-21 · CI passed on 219dbac. Follow-up review
+identified explicit child flag precedence and mixed legacy worktree
+listings. Reproduce both, preserve rejection of wrong-profile claims
+and rerun the affected suites and CI.
+
+CF-3c review · Both compatibility regressions reproduced on 219dbac.
+An explicit child flag yielded one turn instead of two and the bare
+manifest caused InvalidDataException. Next honor the explicit flag and
+ignore only exact legacy paths before validating qualified records.
+
+CF-3c review · 2026-12-21 · Child flag opt-in and mixed-manifest tests pass.
+Bare legacy records are ignored without touching them. Foreign paths and
+duplicate qualified IDs still fail closed. Verified 438 sidecar passes
+(12 skipped), 94 runtime tests, provenance, lint, typecheck and repository
+checks. Next verify the new head with CI and CodeRabbit.

@@ -257,5 +257,20 @@ public sealed class ProfileDiscoveryTests : IDisposable
         Assert.Equal("alpha", Assert.Single(records).Branch);
     }
 
+    [Fact]
+    public async Task BareLegacyManifestDoesNotHideAQualifiedWorktree()
+    {
+        var profile = Profile("alpha");
+        var legacy = WriteManifest(profile, Workspace, "s-42", "old");
+        File.WriteAllText(legacy, File.ReadAllText(legacy).Replace(
+            profile.WorktreeName("s-42"), "s-42", StringComparison.Ordinal));
+        WriteManifest(profile, Workspace, "s-42", "current");
+
+        var records = await new ProfileDiscovery(profile, Workspace).ListWorktreesAsync(Token);
+
+        Assert.Equal("current", Assert.Single(records).Branch);
+        Assert.True(File.Exists(legacy));
+    }
+
     public void Dispose() => Directory.Delete(_app, recursive: true);
 }

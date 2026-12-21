@@ -281,11 +281,11 @@ test("managed child registrations snapshot the parent's effective switch and tag
   mkdirSync(owner.agentDir, { recursive: true });
   const binding = profileMeters(owner, "s-42");
   const ctx = { hasUI: false, ui: { notify() {} } };
-  async function register(selected = binding) {
+  async function register(selected = binding, flag = false) {
     let command!: Handler;
     const handlers = new Map<string, Handler>();
     const controller = registerTokenMeter({
-      registerFlag() {}, registerTool() {}, getFlag: () => false,
+      registerFlag() {}, registerTool() {}, getFlag: () => flag,
       registerCommand(_name: string, spec: { handler: Handler }) { command = spec.handler; },
       on(name: string, handler: Handler) { handlers.set(name, handler); },
     } as never, selected);
@@ -307,4 +307,9 @@ test("managed child registrations snapshot the parent's effective switch and tag
   await child.turn();
   const raw = readFileSync(join(owner.tokenSessionsDir, "s-42.jsonl"), "utf8");
   assert.equal((JSON.parse(raw) as { policy: string }).policy, "root-tag");
+  const flagged = await register(parent.childBinding(), true);
+  await flagged.turn();
+  const updated = readFileSync(join(owner.tokenSessionsDir, "s-42.jsonl"), "utf8");
+  assert.equal(updated.trim().split("\n").length, 2);
+  assert.equal(parent.childBinding().inherited?.enabled, false);
 });
