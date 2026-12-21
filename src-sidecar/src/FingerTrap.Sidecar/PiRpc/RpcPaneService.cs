@@ -77,7 +77,8 @@ internal sealed class RpcPaneService : IAsyncDisposable
     private volatile IRpcPaneSink? _sink;
     private readonly Lock _lifecycle = new();
     private readonly TaskCompletionSource _spawnsDrained = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private int _spawning;
+    private readonly HashSet<string> _spawning = new(StringComparer.Ordinal);
+    internal Func<string, Task>? BeforeRegistrationAsync { get; init; }
     private bool _disposed;
 
     /// <param name="piSettings">Same injected-settings pattern as
@@ -126,7 +127,8 @@ internal sealed class RpcPaneService : IAsyncDisposable
         lock (_lifecycle)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            _spawning++;
+            if (_sessions.ContainsKey(sessionId) || !_spawning.Add(sessionId))
+                throw new InvalidOperationException($"rpc pane '{sessionId}' is already active");
         }
 
         try
@@ -137,7 +139,8 @@ internal sealed class RpcPaneService : IAsyncDisposable
         {
             lock (_lifecycle)
             {
-                if (--_spawning == 0 && _disposed) _spawnsDrained.TrySetResult();
+                _spawning.Remove(sessionId);
+                if (_spawning.Count == 0 && _disposed) _spawnsDrained.TrySetResult();
             }
         }
     }
@@ -169,6 +172,8 @@ internal sealed class RpcPaneService : IAsyncDisposable
             // leave a pane entry behind. The hello (null on a legacy pin) is
             // returned so the header can show which pi is running (#150).
             hello = await client.WaitForHelloAsync(cancellationToken).ConfigureAwait(false);
+            if (BeforeRegistrationAsync is not null)
+                await BeforeRegistrationAsync(sessionId).ConfigureAwait(false);
         }
         catch
         {
@@ -284,15 +289,16 @@ internal sealed class RpcPaneService : IAsyncDisposable
         {
             if (_disposed) return;
             _disposed = true;
-            if (_spawning == 0) _spawnsDrained.TrySetResult();
+            if (_spawning.Count == 0) _spawnsDrained.TrySetResult();
         }
+        // Start existing shutdown ladders immediately. A blocked registration
+        // must not consume the desktop shell's shutdown budget first.
+        var active = _sessions.Values.Select(e => e.Client).ToHashSet();
+        var stopping = Task.WhenAll(active.Select(DisposeOneAsync));
         await _spawnsDrained.Task.ConfigureAwait(false);
-        var clients = _sessions.Values.Select(e => e.Client).ToArray();
+        var late = _sessions.Values.Select(e => e.Client).Except(active).ToArray();
         _sessions.Clear();
-
-        // Parallel on purpose: each client's shutdown ladder self-bounds at
-        // ~10 s worst case, so a sequential loop would cost 10 s × N.
-        await Task.WhenAll(clients.Select(DisposeOneAsync)).ConfigureAwait(false);
+        await Task.WhenAll(stopping, Task.WhenAll(late.Select(DisposeOneAsync))).ConfigureAwait(false);
     }
 
     private static async Task DisposeOneAsync(PiRpcClient client)

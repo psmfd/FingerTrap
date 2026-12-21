@@ -4287,3 +4287,22 @@ must wait for exit delivery before ID reuse. .NET 10 Release passed 456
 with 12 skipped. Both profiles, six shared checks and repo checks passed.
 Next verify gh pr checks 269 --repo psmfd/FingerTrap and CodeRabbit review.
 Production activation and pin remain unchanged.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · All 24 checks passed at 1fbba42, security neutral, automatic
+reviews paused after that head. Reserve IDs before starting Pi and shut down
+active clients concurrently with pending spawns. Use an explicit test barrier
+after hello to verify overlap and duplicate rejection without a timing guess.
+Repeat full suite, live qualification and CI.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
+cover #269. Follow-up to 1fbba42 reserves pending IDs and starts shutdown
+of active panes without waiting for other launches. A barrier after hello
+verifies both paths. Local .NET 10 Release passed 456 with 12 skips, both
+hosted profiles and six shared checks passed, and repo checks passed.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap. CodeRabbit paused
+after reviewing 1fbba42. No production activation or pin change.

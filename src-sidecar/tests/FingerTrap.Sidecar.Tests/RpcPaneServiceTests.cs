@@ -109,18 +109,43 @@ public sealed class RpcPaneServiceTests
     }
 
     [Fact]
-    public async Task Dispose_WaitsForInFlightSpawnAndStopsItsChild()
+    public async Task Dispose_StopsActivePaneWhileAnotherSpawnIsBlocked()
     {
-        using var sink = new CollectingSink();
-        await using var service = new RpcPaneService();
-        service.AttachSink(sink);
-        var spawn = SpawnFakePiAsync(service, "drain", Step("delayMs", 100),
-            Step("writeLine", HelloLine), Step("waitForEof", true));
-        await service.DisposeAsync();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var active = new CollectingSink();
+        using var late = new CollectingSink();
+        await using var service = new RpcPaneService
+        {
+            BeforeRegistrationAsync = id =>
+            {
+                if (id != "drain") return Task.CompletedTask;
+                entered.TrySetResult();
+                return release.Task.WaitAsync(TestBudget, TestContext.Current.CancellationToken);
+            },
+        };
+        service.AttachSink(active);
+        Task Spawn(string id) => SpawnFakePiAsync(service, id, Step("writeLine", HelloLine), Step("waitForEof", true));
+        await Spawn("active");
+        var spawn = Spawn("drain");
+        Task shutdown;
+        try
+        {
+            await entered.Task.WaitAsync(TestBudget, TestContext.Current.CancellationToken);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Spawn("drain"));
+            shutdown = service.DisposeAsync().AsTask();
+            Assert.Equal("active", (await active.WaitForExitAsync()).SessionId);
+            Assert.False(shutdown.IsCompleted);
+            service.AttachSink(late);
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
         await spawn;
-        Assert.Equal("drain", (await sink.WaitForExitAsync()).SessionId);
-        await Assert.ThrowsAsync<ObjectDisposedException>(() =>
-            SpawnFakePiAsync(service, "late", Step("writeLine", HelloLine)));
+        await shutdown;
+        Assert.Equal("drain", (await late.WaitForExitAsync()).SessionId);
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => Spawn("late"));
     }
 
     [Fact]
