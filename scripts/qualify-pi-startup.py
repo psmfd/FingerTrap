@@ -81,7 +81,7 @@ def rpc_case(binary, fixture, baseline):
         child.stdout.close()
         child.stderr.close()
     checks.update(fixture.checks(), cleanExit=child.returncode == 0)
-    return {"case": fixture.root.name, "transport": "direct-rpc", "checks": checks,
+    return {"case": fixture.root.name, "transport": "direct-rpc", "checks": checks, "lifecycle": fixture.lifecycle(),
         "passed": all(checks.values()), "exitCode": child.returncode, "diagnostics": errors}
 
 
@@ -138,7 +138,7 @@ def pty_case(binary, fixture):
     checks["noAmbientCrashNotice"] = SENTINEL.encode() not in output
     if not all(checks.values()):
         errors.append(output[-6000:].decode(errors="replace"))
-    return {"case": fixture.root.name, "transport": "direct-pty", "checks": checks,
+    return {"case": fixture.root.name, "transport": "direct-pty", "checks": checks, "lifecycle": fixture.lifecycle(),
         "passed": all(checks.values()), "exitCode": child.returncode, "diagnostics": errors}
 
 

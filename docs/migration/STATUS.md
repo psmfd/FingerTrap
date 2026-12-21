@@ -1,3 +1,9 @@
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Draft #268 at 4e04e08 passed 22 checks. Pi main 5f1f1df still has
+both rebind calls. GitHub line anchors differ from the archived copy.
+Correct links against 28741c97 and rerun hosted checks. No fork changes.
+
 ## CF-3e · 2026-12-21 · #201 managed resource selection
 
 [#266](https://github.com/psmfd/FingerTrap/pull/266) merged as 23b9e03.

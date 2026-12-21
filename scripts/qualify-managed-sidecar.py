@@ -150,7 +150,6 @@ def run_profile(executable, root, app, artifact, descriptor, descriptor_sha, rev
         checks["cancelAndState"] = host.require("rpc/getState", {"sessionId": "rpc"})["success"] is True
         for mode in ("rpc", "pty"):
             fixture.observed = observed(mode)
-            checks.update({mode+"-"+key: value for key,value in fixture.checks(prompt="You are a coding assistant.").items()})
             starts = [item for item in records(observed(mode)) if item["kind"] == "start"]
             checks[mode+"-profileRoots"] = all(item["home"] == str(fixture.home) and item["agent"] == str(fixture.agent)
                 and item["sessionDir"] == str(fixture.agent / "sessions") and item["profile"] == profile for item in starts)
@@ -186,8 +185,15 @@ def run_profile(executable, root, app, artifact, descriptor, descriptor_sha, rev
         for pid in pids:
             if not dead(pid):
                 os.kill(pid, signal.SIGKILL)
+    # Check final state after both processes have stopped, including late
+    # writes from shutdown hooks and the PTY readiness command.
+    lifecycles = {}
+    for mode in ("rpc", "pty"):
+        fixture.observed = observed(mode)
+        lifecycles[mode] = fixture.lifecycle()
+        checks.update({mode+"-"+key: value for key,value in fixture.checks(prompt="You are a coding assistant.").items()})
     checks["hostCleanExit"] = host.child.returncode == 0
-    return {"profile": profile, "checks": checks, "passed": all(checks.values()), "diagnostics": errors+host.errors}
+    return {"profile": profile, "lifecycles": lifecycles, "checks": checks, "passed": all(checks.values()), "diagnostics": errors+host.errors}
 
 
 def main():

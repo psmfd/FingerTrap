@@ -3949,3 +3949,61 @@ selection order and duplicate refusal. Full .NET 10 Release suite passed
 442 with 12 skips. Reproduce with dotnet test src-sidecar -c Release and
 scripts/check.sh. Next verify draft CI across all platforms.
 No production selection, Pi activation or backend change.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[#267](https://github.com/psmfd/FingerTrap/pull/267) merged as 9e56f1f
+with 24 passing checks and no actionable review comments. Rebuild the
+test-only host and verify the preserved Pi 1.3.0 candidate inventory.
+Check one explicit extension per generation, synthetic ambient sources
+and independent PTY/RPC launches in two profiles. Keep production pin,
+activation and backend gates unchanged. Use synthetic homes only.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+All 209 preserved runtime files match the recorded inventory.
+Built the .NET 10 test host from 9e56f1f outside the worktree. The old
+counter only checked total loads. First reproduce a false pass for
+unbalanced loads, then check ordered generations and local packages.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Regression reproduced. Two loads at startup and none at new session
+passed the old count. Require alternating load/start events for startup,
+new and reload. Add a local package canary and run both real matrices.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Both host profiles passed. Direct PTY and controls passed, but the
+new ordering check failed all four direct RPC cases. Inspect the observed
+load/start reasons before changing expectations.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Confirmed a single direct new_session request duplicates the new callback.
+The extension command control does not. The verified archived source calls
+rebind twice. Preserve sanitized traces and regression tests, rerun both
+matrices, document the candidate blocker. No Pi fork or activation changes.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Final candidate runs on Apple Silicon passed both profiles via the test
+host, all three unit regressions and 14/18 direct cases. Direct RPC had
+a duplicate new callback in each of four cases, with no ambient loads.
+Retain the failed report. Verify the Python suite and repository checks.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[#267](https://github.com/psmfd/FingerTrap/pull/267) merged as 9e56f1f.
+[CF-3f evidence and repro](evidence/cf3f-discovery/README.md) shows both
+host profiles passed and the preserved candidate failed 4/18 direct cases.
+Direct RPC duplicated the new callback. Keep managed activation gated.
+83 Python tests passed outside the sandbox after an inert installer mode
+failure inside it. Repository and diff checks passed. Next verify draft CI
+and track single rebind ownership in the next Pi candidate. No pin change.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Draft #268 at 4e04e08 passed 22 checks. Pi main 5f1f1df still has
+both rebind calls. GitHub line anchors differ from the archived copy.
+Correct links against 28741c97 and rerun hosted checks. No fork changes.
