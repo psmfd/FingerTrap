@@ -23,7 +23,7 @@ internal sealed class ProfileDiscovery
 
     public RuntimeProfile Profile { get; }
 
-    internal sealed record Version(ProfileFileHandle.Identity Identity, string Digest);
+    internal sealed record Version(SingleLinkFile.Identity Identity, string Digest);
 
     public async Task<IReadOnlyList<SessionSummary>> ListSessionsAsync(CancellationToken cancellationToken,
         Action<string, Version>? capture = null)

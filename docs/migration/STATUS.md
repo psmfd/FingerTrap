@@ -1,3 +1,13 @@
+## CF-3e · 2026-12-21 · #201 managed resource selection
+
+[#266](https://github.com/psmfd/FingerTrap/pull/266) merged as 23b9e03.
+Managed artifact verification now rejects hard-linked inventory files
+and executable reuse as an extension. PTY and RPC tests check explicit
+selection order and duplicate refusal. Full .NET 10 Release suite passed
+442 with 12 skips. Reproduce with dotnet test src-sidecar -c Release and
+scripts/check.sh. Next verify draft CI across all platforms.
+No production selection, Pi activation or backend change.
+
 ## CF-3d · 2026-12-21 · #201 child meter handoff
 
 [#265](https://github.com/psmfd/FingerTrap/pull/265) merged as 992b06d.

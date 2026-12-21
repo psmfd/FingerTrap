@@ -182,26 +182,7 @@ public sealed class ProfileDiscoveryTests : IDisposable
         var source = WriteSession(Profile("beta").SessionsDir, Workspace, "one", "foreign");
         var target = WriteSession(profile.SessionsDir, Workspace, "one", "alias");
         File.Delete(target);
-        var start = new System.Diagnostics.ProcessStartInfo(OperatingSystem.IsWindows() ? "fsutil.exe" : "/bin/ln")
-        {
-            UseShellExecute = false,
-        };
-        if (OperatingSystem.IsWindows())
-        {
-            start.ArgumentList.Add("hardlink");
-            start.ArgumentList.Add("create");
-            start.ArgumentList.Add(target);
-            start.ArgumentList.Add(source);
-        }
-        else
-        {
-            start.ArgumentList.Add(source);
-            start.ArgumentList.Add(target);
-        }
-
-        using var process = System.Diagnostics.Process.Start(start)!;
-        await process.WaitForExitAsync(Token);
-        Assert.Equal(0, process.ExitCode);
+        await TestHardLink.CreateAsync(source, target, Token);
         var discovery = new ProfileDiscovery(profile, Workspace);
         await Assert.ThrowsAnyAsync<IOException>(() => discovery.ListSessionsAsync(Token));
     }

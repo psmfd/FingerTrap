@@ -3924,3 +3924,28 @@ scripts/check.sh and diff checks passed. Reproduce with pnpm check:provenance,
 pnpm lint, pnpm typecheck and pnpm test in packages/agent-runtime after
 a frozen install. Next verify draft CI against dev. No activation, real
 Pi dispatch, resource qualification or credential integration.
+
+## CF-3e · 2026-12-21 · #201 managed resource selection
+
+[#266](https://github.com/psmfd/FingerTrap/pull/266) merged at 23b9e03
+after 23 distinct passing checks and no actionable CodeRabbit findings.
+Verify managed PTY and RPC select only descriptor extensions once, reject
+hard-linked aliases and executable reuse. Run focused and full .NET 10
+tests and scripts/check.sh. Keep production managed startup disabled.
+
+## CF-3e · 2026-12-21 · #201 managed resource selection
+
+Locked .NET 10 restore completed outside the stalled sandbox. Baseline
+focused suite failed 2/35 with executable and hard-link cases added.
+Share the existing single-link regular file check, preserve Windows
+sharing modes and verify the descriptor rejects executable selection.
+
+## CF-3e · 2026-12-21 · #201 managed resource selection
+
+[#266](https://github.com/psmfd/FingerTrap/pull/266) merged as 23b9e03.
+Managed artifact verification now rejects hard-linked inventory files
+and executable reuse as an extension. PTY and RPC tests check explicit
+selection order and duplicate refusal. Full .NET 10 Release suite passed
+442 with 12 skips. Reproduce with dotnet test src-sidecar -c Release and
+scripts/check.sh. Next verify draft CI across all platforms.
+No production selection, Pi activation or backend change.

@@ -182,3 +182,19 @@ selection and duplicate discovery under the verified launch contract.
 Production subagent dispatch, cancellation, crash recovery and live resume
 still require separate proof. The identity host must also keep the index
 stable throughout each preview and confirmation, including publication.
+
+## CF-3e managed resource selection
+
+[RuntimeArtifact](../../src-sidecar/src/FingerTrap.Sidecar/Runtime/RuntimeArtifact.cs)
+requires single-link regular files throughout the managed artifact inventory.
+Verify the link count and hash through the same open handle. A distributor
+must materialize private files, including dependencies, instead of hard-linking
+them from a package cache. The executable cannot double as an extension.
+
+[Managed launch tests](../../src-sidecar/tests/FingerTrap.Sidecar.Tests/ManagedLaunchTests.cs)
+check the PTY and RPC argument lists against an ordered descriptor with a
+same-named project extension. Automatic extension discovery is disabled and
+each selected path occurs once. Duplicate selection fails before dispatch.
+Separate copies of equivalent code are still separate files. Proving that
+the selected runtime suppresses global, package and project discovery during
+startup and reload requires runtime qualification. Keep activation gated.
