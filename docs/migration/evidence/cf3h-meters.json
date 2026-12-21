@@ -1,0 +1,37 @@
+{
+  "binarySha256": "5c1390da04472de693b8291c6c7569d64dc429d671f2b8c123017bc414139171",
+  "sources": {
+    "extensions": "directory",
+    "extensions/cache-meter": "directory",
+    "extensions/cache-meter/index.ts": "4fa303f4c51b8482129c0966d606ed880292ae42c29d4f034d14eb056900ea86",
+    "extensions/cache-meter/record.ts": "bf7b70534262f4ff8bec78e3f30595bedb5e1c3033a17d0fc2cb944817c1290a",
+    "extensions/cache-meter/state.ts": "0792946efed1df663ddb05061af24baa5f2e1ddaac430e0a25baa0838022cb15",
+    "extensions/cache-meter/types.ts": "de0be3f91f892c633da11b1353f064b64b4cb40fb0936448a757624553adb737",
+    "extensions/token-meter": "directory",
+    "extensions/token-meter/index.ts": "b987442806f7a7361b9f34580d0c16837ac3688342d0e8ed995f2595666c38cc",
+    "extensions/token-meter/record.ts": "ee2341cb14af0cd1fdf25bf0346b168273aa0d6bfd963370d8d7e15749c5ceeb",
+    "extensions/token-meter/state.ts": "d1fdf7103d5d55433d4d808958de50b6877517ae55b000ea7af59d596f2ad3e4",
+    "extensions/token-meter/tiers.json": "d72c4d1cff0207cc737b40d4e58205bb0d0a528849726fa79a2d70ead9e98ab7",
+    "extensions/token-meter/types.ts": "a737c9b3adfb88199a87ba800dbdbc3a5bae29950624cbc556b6fef8fd37dc4a",
+    "meters.ts": "845b91c04ed39ae16b049854070ca6637b97442aaa272e284e339102a22ce41c",
+    "runtime": "directory",
+    "runtime/child-meters.ts": "5f924438b439b4108dfea7813a47e190815872dee2a54807f305ff5c3bf0b12e",
+    "runtime/profile-files.ts": "96abcf3c7844c9a3945175a60b40bbf0dd20cfed02a008114add4132a1a4ed01",
+    "runtime/profile-meters.ts": "f1935cb40347edd9b71dd1bbed07642c25287948f88c6d5b80566ee057232e8a",
+    "runtime/profile.ts": "a633563428c0f1e1494829252f997801cf751e97b0d1339f4a74ff318b3e65ed",
+    "runtime/repository-identity.ts": "3285a4ac9c5cba2c117a8438b3b5481f03a8c4699aefea8b4026e6ee54f868a6"
+  },
+  "helperSha256": "18878dd77bd23d25861511d8694f276556a2620d1ae409a292bb5978a79c7ae8",
+  "qualifierSha256": "09c86ae0623b1803119adf43e437ade9a13c0fdfa4153c95f45beb780de0ed8e",
+  "launchesPerProfile": 2,
+  "verifiedRows": {
+    "app/profiles/alpha/agent/extensions/cache-meter/turns.jsonl": 2,
+    "app/profiles/alpha/agent/extensions/token-meter/sessions/root.jsonl": 2,
+    "app/profiles/beta/agent/extensions/cache-meter/turns.jsonl": 2,
+    "app/profiles/beta/agent/extensions/token-meter/sessions/root.jsonl": 2
+  },
+  "disabledProfileSilent": true,
+  "protectedTreesUnchanged": true,
+  "assistantTurns": 6,
+  "passed": true
+}
