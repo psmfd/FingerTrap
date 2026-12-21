@@ -153,8 +153,9 @@
       "path": "extensions/token-meter/index.ts",
       "source_path": "agent/extensions/token-meter/index.ts",
       "source_blob": "438f2f225a9fea246862688e8b643918ed34dbb8",
-      "sha256": "7363b498ff74c4f4f047771c4ffe738e3713ae3d9ba9b3c913353f73a52c881c",
+      "sha256": "e6080fd26d05ea44e50b0c6824706680e41235d59fdf893941e3fc3ff40c2495",
       "transformations": [
+        "CF-3c review uses incremental summaries for footer, status and tool output and reports unavailable managed usage.",
         "CF-3c adds explicit managed settings, session and log binding without ambient meter variables. Preserve legacy default registration.",
         "Comments only: identify source ADRs and omitted shell helper; correct the blanket secret-free-log claim because labels are recorded verbatim."
       ],
@@ -169,8 +170,10 @@
       "path": "extensions/token-meter/record.ts",
       "source_path": "agent/extensions/token-meter/record.ts",
       "source_blob": "da690dc7e29d01cf6a5baf6b983a4d9993f07bbd",
-      "sha256": "52c2675311973a761945471db8aeae90c4390e11835b2bacceec040f333b73c1",
-      "transformations": [],
+      "sha256": "ee2341cb14af0cd1fdf25bf0346b168273aa0d6bfd963370d8d7e15749c5ceeb",
+      "transformations": [
+        "CF-3c review shares incremental usage aggregation between managed and legacy reporting."
+      ],
       "slice": "M1a",
       "source": {
         "repo": "psmfd/pi_config",

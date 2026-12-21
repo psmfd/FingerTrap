@@ -145,8 +145,8 @@ The shared layout fixture now covers settings, shared extension state,
 meter logs and repository identity storage in addition to sessions,
 worktree manifests, caches and temporary files. The [runtime package](../../packages/agent-runtime/README.md)
 documents explicit meter bindings, limits and identity preview. Source
-imports remain inactive. Only the two existing meter entry points and
-the token log parser changed in the imported inventory.
+imports remain inactive. The two existing meter entry points, token log parser and incremental
+usage aggregation changed in the imported inventory.
 
 Managed worktree discovery requires an exact workspace match and a path
 under `.worktrees/ft-<profile length>-<profile>-<session>`. The length

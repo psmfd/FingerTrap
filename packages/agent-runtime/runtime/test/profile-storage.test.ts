@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { registerTokenMeter } from "../../extensions/token-meter/index.ts";
 import { registerCacheMeter } from "../../extensions/cache-meter/index.ts";
+import { writeProfile } from "../profile-files.ts";
 import { profileMeters } from "../profile-meters.ts";
 import { repositoryIdentity } from "../repository-identity.ts";
 import { resolveRuntimeProfile, worktreeName, type RuntimeProfile } from "../profile.ts";
@@ -58,9 +60,10 @@ test("two profiles meter the same session without touching operator storage", as
     }
     for (const [index, owner] of pair.entries()) {
       const fresh = profileMeters(profile(app, owner.id), "s-42");
-      const [row] = await fresh.readTokens();
+      const [row] = (await fresh.readTokens()).models;
       assert.equal(row.input, index + 1);
-      assert.equal(row.policy, "untagged");
+      const log = join(owner.tokenSessionsDir, "s-42.jsonl");
+      assert.equal((JSON.parse(readFileSync(log, "utf8")) as { policy: string }).policy, "untagged");
       assert.equal((JSON.parse(readFileSync(owner.cacheMeterFile, "utf8")) as {config: string}).config, owner.id);
     }
     const disabled = profile(app, "disabled");
@@ -149,4 +152,85 @@ test("explicit import pins one login per canonical repository and profile withou
     symlinkSync(other, alias);
     await assert.rejects(viaAlias.current(), /selection changed/u);
   }
+});
+
+test("failed exclusive writes leave a retryable pin without removing append targets", async t => {
+  const app = mkdtempSync(join(tmpdir(), "ft-retry-"));
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  const owner = profile(app, "alpha");
+  mkdirSync(owner.agentDir, { recursive: true });
+  const file = join(owner.identityDir, "pin.json");
+  const handle = await open(join(app, "probe"), "wx");
+  const prototype = Object.getPrototypeOf(handle) as typeof handle;
+  await handle.close();
+  const failure = t.mock.method(prototype, "writeFile", async function (this: typeof handle) {
+    await this.write("partial");
+    throw new Error("simulated ENOSPC");
+  });
+  await assert.rejects(writeProfile(owner, file, "pin", "create"), /ENOSPC/u);
+  assert.deepEqual(readdirSync(owner.identityDir), []);
+  writeFileSync(owner.settingsFile, "prior");
+  await assert.rejects(writeProfile(owner, owner.settingsFile, "new", "append"), /ENOSPC/u);
+  assert.equal(readFileSync(owner.settingsFile, "utf8"), "priorpartial");
+  failure.mock.restore();
+  await writeProfile(owner, file, "pin", "create");
+  await assert.rejects(writeProfile(owner, file, "other", "create"), /EEXIST/u);
+  assert.equal(readFileSync(file, "utf8"), "pin");
+});
+
+test("a repository rooted at the identity destination cannot receive pins", async t => {
+  const app = mkdtempSync(join(tmpdir(), "ft-overlap-"));
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  const owner = profile(app, "alpha");
+  mkdirSync(owner.identityDir, { recursive: true });
+  await assert.rejects(repositoryIdentity(owner, owner.identityDir), /repository/u);
+  await assert.rejects(repositoryIdentity(owner, app), /repository/u);
+  assert.deepEqual(readdirSync(owner.identityDir), []);
+});
+
+test("managed summaries include turns on both sides of 16 MiB after restart", async t => {
+  const app = mkdtempSync(join(tmpdir(), "ft-large-"));
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  const owner = profile(app, "alpha");
+  mkdirSync(owner.tokenSessionsDir, { recursive: true });
+  writeFileSync(owner.settingsFile, '{"extensionSettings":{"tokenMeter":{"enabled":true}}}');
+  const log = join(owner.tokenSessionsDir, "s-42.jsonl");
+  const line = JSON.stringify({ model: "test", provider: "fixture", input: 2, totalTokens: 2,
+    policy: "a".repeat(8192) }) + "\n";
+  writeFileSync(log, line.repeat(2048));
+  await turn(owner, 7);
+  const fresh = profileMeters(profile(app, "alpha"), "s-42");
+  const report = await fresh.readTokens({ fixture: "local" });
+  for (const totals of [report.models, report.providers, report.tiers]) {
+    assert.equal(totals.length, 1);
+    assert.equal(totals[0].turns, 2049);
+    assert.equal(totals[0].totalTokens, 4104);
+  }
+  assert.equal(report.tiers[0].tier, "local");
+
+  let start!: Handler;
+  let command!: Handler;
+  let tool!: (id: string, params: { verbose: boolean }) => Promise<{ content: { text: string }[] }>;
+  let footer = "";
+  let notification = "";
+  const ctx = {
+    hasUI: true,
+    ui: {
+      setStatus(_id: string, text: string) { footer = text; },
+      notify(text: string) { notification = text; },
+    },
+  };
+  registerTokenMeter({
+    registerFlag() {},
+    registerCommand(_name: string, spec: { handler: Handler }) { command = spec.handler; },
+    registerTool(spec: { execute: typeof tool }) { tool = spec.execute; },
+    on(name: string, handler: Handler) {
+      if (name === "session_start") start = handler;
+    },
+  } as never, fresh);
+  await start({}, ctx);
+  assert.match(footer, /4k tok/u);
+  await command("status", ctx);
+  assert.match(notification, /4,104 total/u);
+  assert.match((await tool("fixture", { verbose: true })).content[0].text, /2049 turns, 4,104 tokens/u);
 });

@@ -33,7 +33,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { Type } from "typebox";
 
 import {
-  aggregateByModel, aggregateByProvider, aggregateByTier, buildRecord,
+  usageSummary, buildRecord,
   formatProviderSection, formatStatus, formatTable, formatTerse, formatTierSection, UNTAGGED,
 } from "./record.ts";
 import { appendTurn, loadTierMap, readSession, safeSessionKey } from "./state.ts";
@@ -92,7 +92,13 @@ function register(pi: ExtensionAPI, managed?: ProfileMeters): void {
   // A child (subagent) process inherits enablement + the root session key.
   let enabled = !managed && process.env[ENV_ENABLED] === "1";
   let sessionKey = "unknown-session";
-  const recordsForSession = () => managed ? managed.readTokens() : readSession(sessionKey);
+  const sessionTotals = async (verbose = false) => {
+    const tiers = verbose ? await loadTierMap() : undefined;
+    if (managed) return managed.readTokens(tiers);
+    const summary = usageSummary(tiers);
+    summary.add(await readSession(sessionKey));
+    return summary.totals();
+  };
   let turn = 0;
   // #521: normalized once here (in-memory only). The env write-back that keeps
   // the whole descendant tree on the same literal (a child of an untagged root
@@ -124,13 +130,13 @@ function register(pi: ExtensionAPI, managed?: ProfileMeters): void {
     const now = Date.now();
     if (!force && now - lastStatusMs < STATUS_MIN_INTERVAL_MS) return;
     lastStatusMs = now;
-    let totals: ReturnType<typeof aggregateByModel> = [];
+    let status = formatStatus([]);
     try {
-      totals = aggregateByModel(await recordsForSession());
+      status = formatStatus((await sessionTotals()).models);
     } catch {
-      // Unreadable log → fall back to the plain "on" indicator.
+      if (managed) status = "token-meter: usage unavailable";
     }
-    ctx.ui.setStatus("token-meter", formatStatus(totals));
+    ctx.ui.setStatus("token-meter", status);
   };
 
   pi.registerFlag("token-meter", {
@@ -174,9 +180,9 @@ function register(pi: ExtensionAPI, managed?: ProfileMeters): void {
       }
       let summary = "no usage recorded yet";
       try {
-        summary = formatTerse(aggregateByModel(await recordsForSession()));
+        summary = formatTerse((await sessionTotals()).models);
       } catch {
-        /* status still reported below */
+        if (managed) summary = "usage unavailable";
       }
       ctx.ui.notify(
         `token-meter: ${enabled ? "ON" : "OFF"} (policy: ${policyTag}) — ${summary}`,
@@ -234,9 +240,9 @@ function register(pi: ExtensionAPI, managed?: ProfileMeters): void {
       ),
     }),
     async execute(_toolCallId, params) {
-      let records;
+      let report;
       try {
-        records = await recordsForSession();
+        report = await sessionTotals(params.verbose);
       } catch (err) {
         return {
           content: [{ type: "text" as const, text: managed
@@ -246,15 +252,13 @@ function register(pi: ExtensionAPI, managed?: ProfileMeters): void {
           isError: true,
         };
       }
-      const totals = aggregateByModel(records);
+      const totals = report.models;
       let text: string;
       if (params.verbose) {
-        // Tier map load is fail-quiet: missing/corrupt tiers.json → all "unmapped".
-        const tiers = aggregateByTier(records, await loadTierMap());
         text = [
           formatTable(totals),
-          formatProviderSection(aggregateByProvider(records)),
-          formatTierSection(tiers),
+          formatProviderSection(report.providers),
+          formatTierSection(report.tiers),
         ].join("\n\n");
       } else {
         text = formatTerse(totals);

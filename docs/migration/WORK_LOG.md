@@ -3794,3 +3794,38 @@ imported files and ten suites. All 88 runtime tests passed including
 changed index, changed source, alias retargeting and disabled settings.
 Lint and typecheck passed. Updated three imported hashes and transformation
 notes. No new source imports. Next verify draft CI using STATUS.md commands.
+
+CF-3c commit 8429118 pushed to [draft #265](https://github.com/psmfd/FingerTrap/pull/265).
+All 23 CI checks passed including CodeQL, Apple Silicon package and smoke,
+and runtime and sidecar jobs on all three platforms. Next review #265
+before CF-3d. No merge or production activation.
+
+CF-3c review · Address #265 review of 8429118. Reproduce interrupted
+pin writes, repository overlap and loss of summaries above 16 MiB.
+Verify exclusive creation, retry and existing append behavior, canonical
+paths and large-log totals. Rerun provenance, UI-independent runtime
+checks, CI and CodeRabbit. Keep production inactive.
+
+CF-3c review · All three focused regressions failed on 8429118. Simulated
+ENOSPC left pin.json, a repository at identityDir was accepted, and the
+old reader rejected an appended 16 MiB log. Next stage pins privately,
+reject overlapping roots, and summarize bounded batches across the log.
+
+CF-3c review · Destination overlap and failed-write retry now pass. The append
+control initially lacked its fixture directory (ENOENT). Fixed the setup and
+confirmed an existing append target survives a partial write. Next verify
+streamed summaries and all reporting paths.
+
+CF-3c review · All six focused tests now pass including 2,049 turns after
+restart and a retry following partial ENOSPC. Next check the footer,
+command and tool output, update imported-file provenance and run the
+full runtime suite.
+
+CF-3c review · 90 of 91 runtime tests passed. The verbose tool printed the
+correct totals but the new assertion expected a comma in the turn count.
+Preserve the existing output format, fix that expectation and rerun.
+
+CF-3c review · Fixed failed pin creation, checked the destination against the
+selected repository and switched managed summaries to incremental reads.
+Verified 91 runtime tests, lint, typecheck, provenance and scripts/check.sh.
+Next verify new CI and CodeRabbit on #265 and close the original thread.

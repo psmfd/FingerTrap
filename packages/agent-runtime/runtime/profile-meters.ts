@@ -1,11 +1,42 @@
 import { join } from "node:path";
 import { toJsonl as cacheLine } from "../extensions/cache-meter/record.ts";
 import type { TurnRecord as CacheTurn } from "../extensions/cache-meter/types.ts";
-import { toJsonl as tokenLine } from "../extensions/token-meter/record.ts";
+import { toJsonl as tokenLine, usageSummary } from "../extensions/token-meter/record.ts";
 import { parseSession } from "../extensions/token-meter/state.ts";
-import type { TurnRecord as TokenTurn } from "../extensions/token-meter/types.ts";
+import type { TierMap, TurnRecord as TokenTurn } from "../extensions/token-meter/types.ts";
 import { isIdentifier, type RuntimeProfile } from "./profile.ts";
-import { readLocal, requireProfile, writeProfile } from "./profile-files.ts";
+import { localChunks, readLocal, requireProfile, writeProfile } from "./profile-files.ts";
+
+// Bound individual records, not the whole session. Split on LF bytes so a
+// multibyte character spanning two reads is only decoded once complete.
+const maxRecordBytes = 16 * 1024 * 1024;
+
+async function summarize(root: string, file: string, tiers?: TierMap) {
+  const summary = usageSummary(tiers);
+  const pending: Buffer[] = [];
+  let length = 0;
+  for await (const chunk of localChunks(root, file)) {
+    let start = 0;
+    while (start < chunk.length) {
+      const newline = chunk.indexOf(10, start);
+      const end = newline < 0 ? chunk.length : newline + 1;
+      length += end - start;
+      if (length > maxRecordBytes) throw new Error("meter record too large");
+      const part = chunk.subarray(start, end);
+      if (newline < 0) {
+        pending.push(part);
+        break;
+      }
+      const line = pending.length ? Buffer.concat([...pending, part], length) : part;
+      summary.add(parseSession(line.toString("utf8")));
+      pending.length = 0;
+      length = 0;
+      start = end;
+    }
+  }
+  if (pending.length) summary.add(parseSession(Buffer.concat(pending).toString("utf8")));
+  return summary.totals();
+}
 
 /** One binding per host-selected root session, also passed explicitly to its children. */
 export function profileMeters(profile: RuntimeProfile, sessionId: string, cacheConfig?: string) {
@@ -21,11 +52,15 @@ export function profileMeters(profile: RuntimeProfile, sessionId: string, cacheC
       const settings = JSON.parse(raw) as { extensionSettings?: { tokenMeter?: { enabled?: unknown } } };
       return settings?.extensionSettings?.tokenMeter?.enabled === true;
     },
-    async readTokens() {
+    async readTokens(tiers?: TierMap) {
       await requireProfile(profile);
-      return parseSession(await readLocal(profile.root, file, 16 * 1024 * 1024) ?? "");
+      return summarize(profile.root, file, tiers);
     },
-    appendToken: (record: TokenTurn) => writeProfile(profile, file, tokenLine(record), "append"),
+    async appendToken(record: TokenTurn) {
+      const line = tokenLine(record);
+      if (Buffer.byteLength(line) > maxRecordBytes) throw new Error("meter record too large");
+      await writeProfile(profile, file, line, "append");
+    },
     appendCache: (record: CacheTurn) => writeProfile(profile, profile.cacheMeterFile, cacheLine(record), "append"),
   });
 }

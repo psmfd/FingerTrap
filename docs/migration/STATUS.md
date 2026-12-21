@@ -6,12 +6,21 @@ adds explicit managed meter bindings, profile-qualified worktree paths
 and host-driven identity preview. Local .NET 10 tests passed 437 with
 12 skips. Runtime lint, typecheck, provenance and all 88 tests passed.
 
-Next verify draft CI across the three platforms. Reproduce in
+CF-3c commit 8429118 pushed to [#265](https://github.com/psmfd/FingerTrap/pull/265).
+All 23 CI checks passed including CodeQL, Apple Silicon package and smoke,
+and runtime and sidecar jobs on all three platforms. No merge or production activation.
+
+Reproduce in
 packages/agent-runtime with `pnpm install --frozen-lockfile --ignore-scripts`,
 `pnpm check:provenance && pnpm lint && pnpm typecheck && pnpm test`, and
 from root with `dotnet test src-sidecar -c Release` and `scripts/check.sh`.
 No live identity import, child binding, managed activation or resume.
 A trusted Git index check and confirmation UI remain unwired.
+
+CF-3c review · Fixed failed pin creation, checked the destination against the
+selected repository and switched managed summaries to incremental reads.
+Verified 91 runtime tests, lint, typecheck, provenance and scripts/check.sh.
+Next verify new CI and CodeRabbit on #265 and close the original thread.
 
 ## CF-3b · 2026-12-20 · #201 managed browser references
 

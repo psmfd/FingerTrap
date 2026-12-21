@@ -22,16 +22,22 @@ export async function repositoryIdentity(profile: RuntimeProfile, root: string) 
   const repository = await realpath(root);
   if (!(await stat(repository)).isDirectory()) throw new Error("invalid repository root");
   await requireProfile(profile);
-  const location = relative(repository, await realpath(profile.root));
-  if (!isAbsolute(location) && location !== ".." && !location.startsWith(`..${sep}`)) {
-    throw new Error("profile cannot be inside the repository");
-  }
   const key = createHash("sha256").update(repository).digest("hex");
   const file = join(profile.identityDir, `${key}.json`);
 
   async function verifyRepository() {
+    // Project the destination even before identityDir exists. The file
+    // helper independently rejects links beneath the canonical profile.
+    const canonical = await realpath(profile.root);
+    const destination = join(canonical, relative(profile.root, file));
+    const location = relative(repository, destination);
+    if (!isAbsolute(location) && location !== ".." && !location.startsWith(`..${sep}`)) {
+      throw new Error("identity destination cannot be inside the repository");
+    }
     if (await realpath(root) !== repository) throw new Error("repository selection changed");
   }
+
+  await verifyRepository();
 
   async function current(): Promise<string | undefined> {
     await verifyRepository();
@@ -69,6 +75,7 @@ export async function repositoryIdentity(profile: RuntimeProfile, root: string) 
         if (!candidates.includes(selected) || await readPin() !== snapshot) {
           throw new Error("identity preview no longer matches");
         }
+        await verifyRepository();
         const pin = { version: 1, profile: profile.id, repository: key, login: selected };
         await writeProfile(profile, file, JSON.stringify(pin) + "\n", "create");
       },

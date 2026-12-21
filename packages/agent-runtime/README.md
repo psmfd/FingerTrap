@@ -55,7 +55,10 @@ Managed tests bind both meters to a host-selected profile and root session.
 The named registration functions require an explicit binding. They reuse
 the original record builders and JSONL schemas, ignore ambient meter
 variables and never export them. Profile settings reads have a 1 MiB limit
-and token summaries read up to 16 MiB. Profile roots must already exist.
+and token summaries scan the initial log extent in 64 KiB chunks. The
+16 MiB limit applies to each JSONL record on both append and read. Reports
+retain the current record and totals per distinct group. Profile roots
+must already exist.
 The host must supply stable, private directories. Link and file-type checks
 do not guarantee containment against concurrent directory replacement.
 
@@ -64,7 +67,9 @@ profile and canonical repository root. No pin means no identity. Only a
 host-requested preview reads a legacy file. The host must confirm the file
 is untracked at preview and confirmation. The helper accepts one login
 per line and ignores blank lines and whole-line comments. Confirmation
-selects one previewed login and creates a new profile file exclusively.
+selects one previewed login and checks the destination against the repository.
+A private temporary file is written and synced before exclusive publication
+via a same-directory hard link. Filesystems without hard links fail closed.
 It never overwrites existing pins or modifies project files. Production
 Git index verification, operator confirmation UI and guard integration
 remain unwired.

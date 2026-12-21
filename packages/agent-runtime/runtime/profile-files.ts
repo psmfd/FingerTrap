@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { lstat, mkdir, open } from "node:fs/promises";
+import { link, lstat, mkdir, open, unlink } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import type { RuntimeProfile } from "./profile.ts";
 
@@ -43,33 +44,57 @@ export async function requireProfile(profile: RuntimeProfile): Promise<void> {
   await directory(profile.root, false);
 }
 
-export async function readLocal(root: string, file: string, limit: number): Promise<string | undefined> {
+// Read only the initial file extent so an active writer cannot extend a scan.
+export async function* localChunks(root: string, file: string, limit?: number): AsyncGenerator<Buffer> {
+  let handle;
   try {
     await checkPath(root, file, false);
-    const handle = await open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
-    try {
-      const stat = await handle.stat();
-      if (!stat.isFile() || stat.nlink !== 1 || stat.size > limit) throw new Error("invalid local file");
-      const data = Buffer.alloc(stat.size);
-      let offset = 0;
-      while (offset < data.length) {
-        const { bytesRead } = await handle.read(data, offset, data.length - offset, offset);
-        if (!bytesRead) throw new Error("truncated local file");
-        offset += bytesRead;
-      }
-      return data.toString("utf8");
-    } finally { await handle.close(); }
+    handle = await open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   } catch (error) {
-    if (missing(error)) return undefined;
+    if (missing(error)) return;
     throw error;
   }
+  try {
+    const stat = await handle.stat();
+    if (!stat.isFile() || stat.nlink !== 1 || (limit !== undefined && stat.size > limit)) {
+      throw new Error("invalid local file");
+    }
+    if (stat.size === 0) yield Buffer.alloc(0);
+    let offset = 0;
+    while (offset < stat.size) {
+      const data = Buffer.alloc(Math.min(64 * 1024, stat.size - offset));
+      const { bytesRead } = await handle.read(data, 0, data.length, offset);
+      if (!bytesRead) throw new Error("truncated local file");
+      offset += bytesRead;
+      yield data.subarray(0, bytesRead);
+    }
+  } finally { await handle.close(); }
+}
+
+export async function readLocal(root: string, file: string, limit: number): Promise<string | undefined> {
+  const chunks = [];
+  for await (const chunk of localChunks(root, file, limit)) chunks.push(chunk);
+  return chunks.length ? Buffer.concat(chunks).toString("utf8") : undefined;
 }
 
 export async function writeProfile(profile: RuntimeProfile, file: string, data: string, mode: "append" | "create") {
   await requireProfile(profile);
   await checkPath(profile.root, file, true);
-  const flags = constants.O_WRONLY | constants.O_CREAT | (constants.O_NOFOLLOW ?? 0)
-    | (mode === "append" ? constants.O_APPEND : constants.O_EXCL);
+  if (mode === "create") {
+    // Publish only completed pins. link fails on collision, unlike rename.
+    const staged = join(dirname(file), `.pin-${randomUUID()}.tmp`);
+    const handle = await open(staged, "wx", 0o600);
+    try {
+      try {
+        await handle.writeFile(data, "utf8");
+        await handle.sync();
+      } finally { await handle.close(); }
+      await link(staged, file);
+    } finally { await unlink(staged); }
+    return;
+  }
+
+  const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | (constants.O_NOFOLLOW ?? 0);
   const handle = await open(file, flags, 0o600);
   try {
     const stat = await handle.stat();
