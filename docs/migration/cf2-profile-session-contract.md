@@ -138,3 +138,29 @@ Before enabling either managed action, qualify the exact runtime against
 the startup policy and provide a handoff that preserves file identity
 through use. The current checks cannot prevent changes after validation.
 A real managed history resume has not been demonstrated.
+
+## CF-3c profile storage
+
+The shared layout fixture now covers settings, shared extension state,
+meter logs and repository identity storage in addition to sessions,
+worktree manifests, caches and temporary files. The [runtime package](../../packages/agent-runtime/README.md)
+documents explicit meter bindings, limits and identity preview. Source
+imports remain inactive. The two existing meter entry points, token log parser and incremental
+usage aggregation changed in the imported inventory.
+
+Managed worktree discovery requires an exact workspace match and a path
+under `.worktrees/ft-<profile length>-<profile>-<session>`. The length
+distinguishes hyphenated profile/session pairs. The manifest stays under
+the selected profile. Exact bare legacy paths are ignored without touching the old files.
+Copied sibling records, unsafe paths and duplicate qualified IDs fail closed. The legacy reconciler is unchanged. Discovery is read-only.
+Creation, recovery and reaping remain separate operations requiring proof
+of host and process ownership.
+
+Identity preview implements the opt-in design from
+[pi-gh-identity-guard #10](https://github.com/psmfd/pi-gh-identity-guard/issues/10).
+The only supported legacy inputs are explicitly selected, untracked
+`.gh-expected-identity` and `.pi/expected-identity` files. A trusted host
+supplies the repository root and confirms index status twice. Tests use
+synthetic logins and a simulated index. The production host must verify
+index status and present the selected profile, source and candidates to
+the user before confirmation. No automatic migration or credential lookup.

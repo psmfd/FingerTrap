@@ -3765,3 +3765,131 @@ Verified all 33,614 five-row parent assignments across both modes with
 each row displayed once. UI tests (114), lint, typecheck, build and
 scripts/check.sh passed. Existing Vite chunk warning remains. Next verify
 CI on #264 and resolve CodeRabbit discussion 4994945710.
+
+CF-3c · Verified #264 merged into dev as 3d9495e after CI and the cycle fix.
+Bind the existing meters to explicit profile storage, isolate repository
+identity with preview and confirmation, and qualify worktree ownership.
+Test concurrent profiles over the same repository, malformed inputs,
+missing overrides, links and collisions. Verify imported provenance,
+both suites and CI. Keep activation, credentials and live resume gated.
+
+CF-3c · CF-3c red first. The existing meter hooks ignored the profile settings
+and produced no alpha token log (ENOENT). Next pass a bound storage
+adapter to both recorders and verify the same disk fixture.
+
+CF-3c · CF-3c red-to-green. Both imported hooks wrote the expected distinct
+JSONL values for s-42 under alpha and beta. Runtime typecheck passed.
+Next verify sidecar ownership and exercise explicit identity import.
+
+CF-3c · CF-3c .NET 10 Release suite passed 437 with 12 skips. A copied sibling
+manifest was rejected and the original remained readable. Next verify the
+runtime tests, imported hashes and identity preview guards.
+
+CF-3c · CF-3c three focused runtime tests passed. Lint flagged the nested
+identity login regex. Next use explicit hyphen checks and test disabled
+meter configuration and an index change after preview.
+
+CF-3c local checks passed after simplifying login validation. Verified 20
+imported files and ten suites. All 88 runtime tests passed including
+changed index, changed source, alias retargeting and disabled settings.
+Lint and typecheck passed. Updated three imported hashes and transformation
+notes. No new source imports. Next verify draft CI using STATUS.md commands.
+
+CF-3c commit 8429118 pushed to [draft #265](https://github.com/psmfd/FingerTrap/pull/265).
+All 23 CI checks passed including CodeQL, Apple Silicon package and smoke,
+and runtime and sidecar jobs on all three platforms. Next review #265
+before CF-3d. No merge or production activation.
+
+CF-3c review · Address #265 review of 8429118. Reproduce interrupted
+pin writes, repository overlap and loss of summaries above 16 MiB.
+Verify exclusive creation, retry and existing append behavior, canonical
+paths and large-log totals. Rerun provenance, UI-independent runtime
+checks, CI and CodeRabbit. Keep production inactive.
+
+CF-3c review · All three focused regressions failed on 8429118. Simulated
+ENOSPC left pin.json, a repository at identityDir was accepted, and the
+old reader rejected an appended 16 MiB log. Next stage pins privately,
+reject overlapping roots, and summarize bounded batches across the log.
+
+CF-3c review · Destination overlap and failed-write retry now pass. The append
+control initially lacked its fixture directory (ENOENT). Fixed the setup and
+confirmed an existing append target survives a partial write. Next verify
+streamed summaries and all reporting paths.
+
+CF-3c review · All six focused tests now pass including 2,049 turns after
+restart and a retry following partial ENOSPC. Next check the footer,
+command and tool output, update imported-file provenance and run the
+full runtime suite.
+
+CF-3c review · 90 of 91 runtime tests passed. The verbose tool printed the
+correct totals but the new assertion expected a comma in the turn count.
+Preserve the existing output format, fix that expectation and rerun.
+
+CF-3c review · Fixed failed pin creation, checked the destination against the
+selected repository and switched managed summaries to incremental reads.
+Verified 91 runtime tests, lint, typecheck, provenance and scripts/check.sh.
+Next verify new CI and CodeRabbit on #265 and close the original thread.
+
+CF-3c review · 2026-12-21 · 612c9c7 passed CI. CodeRabbit resolved
+4995097583 and flagged interrupted post-publication cleanup, damaged
+meter tails and child policy inheritance. Reproduce all three with local
+fixtures, then verify retry, bounded recovery, and per-child snapshots.
+
+CF-3c review · All three new cases failed as reported. A second staging
+link blocked current(), the oversized joined line invalidated totals,
+and the effective tag was lost. Next recover only verified staging links,
+frame interrupted JSONL appends and pass explicit child snapshots.
+
+CF-3c review · 2026-12-21 · Verified recovery of an interrupted pin
+publication, delimiter repair and oversized-line skipping, and effective
+child switch/tag snapshots in synthetic registrations. All 94 runtime
+tests, provenance, lint, typecheck and scripts/check.sh passed. Next
+verify follow-up CI and review on #265. Live child transport is gated.
+
+CF-3c review · 2026-12-21 · CI passed on 219dbac. Follow-up review
+identified explicit child flag precedence and mixed legacy worktree
+listings. Reproduce both, preserve rejection of wrong-profile claims
+and rerun the affected suites and CI.
+
+CF-3c review · Both compatibility regressions reproduced on 219dbac.
+An explicit child flag yielded one turn instead of two and the bare
+manifest caused InvalidDataException. Next honor the explicit flag and
+ignore only exact legacy paths before validating qualified records.
+
+CF-3c review · 2026-12-21 · Child flag opt-in and mixed-manifest tests pass.
+Bare legacy records are ignored without touching them. Foreign paths and
+duplicate qualified IDs still fail closed. Verified 438 sidecar passes
+(12 skipped), 94 runtime tests, provenance, lint, typecheck and repository
+checks. Next verify the new head with CI and CodeRabbit.
+
+CF-3c review · 2026-12-21 · CI passed on d6ad151. Review found root
+flag precedence on settings errors and cleanup errors after successful
+pin publication. Test malformed settings with and without the flag, and
+simulate denied cleanup after publication. Verify the actual result.
+
+CF-3c review · Confirmed both failures. Invalid JSON blocked the launch
+flag and simulated EACCES rejected confirmation after publication.
+Next check the explicit flag first and return cleanup status separately.
+
+CF-3c review · The first typecheck found TS2394 and TS7030 on the new publication result.
+Clarify the implementation return type and rerun runtime checks.
+
+CF-3c review · Typecheck passed and both regressions passed. The large-log test lacked
+getFlag (95/96 passed). Model an unset flag there and rerun.
+
+CF-3c review · 2026-12-21 · Corrected the unset-flag fixture and its lint error.
+Provenance, lint, typecheck, 96 runtime tests, scripts/check.sh and diff checks
+passed locally. Push the flag and publication fixes and verify #265 again.
+
+CF-3c review · 27dddf3 pushed to #265 and passed 24 checks (Security neutral).
+CodeRabbit reviewed it and paused automatic reviews. Address the index race
+by checking untracked status on both sides of each read and documenting
+host serialization. Simulate transitions during preview and confirmation.
+
+CF-3c review · The new preview test failed with a missing rejection. Add a post-read
+index check shared by preview and confirmation, then rerun all runtime tests.
+
+CF-3c review · After 27dddf3 on #265, added post-read index checks. Preview and
+confirmation reject transitions to tracked with no pin saved. All 96 tests,
+lint, typecheck, provenance, repository and diff checks passed locally.
+Push and verify CI. Host index serialization remains an activation prerequisite.

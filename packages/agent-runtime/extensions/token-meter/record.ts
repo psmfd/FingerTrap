@@ -69,20 +69,20 @@ interface GroupAcc {
 }
 
 /**
- * Fold turn records into per-key totals, sorted by descending totalTokens.
+ * Accumulate per-key totals and sort by descending totalTokens on demand.
  * `keyOf` returning null skips the record. Malformed entries are skipped, never
  * thrown on — a `message_end`-triggered append can be interrupted mid-line by a
  * process kill.
  */
-function foldBy(
-  records: ReadonlyArray<Partial<TurnRecord>>,
+function groups<T>(
   keyOf: (r: Partial<TurnRecord>) => string | null,
-): Array<{ key: string } & GroupAcc> {
+  project: (group: { key: string } & GroupAcc) => T,
+) {
   const acc = new Map<string, GroupAcc>();
-  for (const r of records) {
-    if (!r || typeof r !== "object") continue;
+  function add(r: Partial<TurnRecord>) {
+    if (!r || typeof r !== "object") return;
     const key = keyOf(r);
-    if (key === null) continue;
+    if (key === null) return;
     const m = acc.get(key) ?? {
       turns: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0, totalTokens: 0, cost: 0, costSeen: false,
     };
@@ -98,9 +98,18 @@ function foldBy(
     }
     acc.set(key, m);
   }
-  return [...acc.entries()]
-    .map(([key, m]) => ({ key, ...m }))
-    .sort((a, b) => b.totalTokens - a.totalTokens);
+  function totals() {
+    return [...acc.entries()]
+      .map(([key, m]) => ({ key, ...m }))
+      .sort((a, b) => b.totalTokens - a.totalTokens)
+      .map(project);
+  }
+  return { add, totals };
+}
+
+function fold<T>(records: ReadonlyArray<Partial<TurnRecord>>, group: ReturnType<typeof groups<T>>): T[] {
+  records.forEach(group.add);
+  return group.totals();
 }
 
 /**
@@ -134,45 +143,61 @@ function policyKey(r: Partial<TurnRecord>): string {
  * tier aggregators but not this one. Do not flag as unused (#806).
  */
 export function aggregateByPolicy(records: ReadonlyArray<Partial<TurnRecord>>): PolicyTotals[] {
-  return foldBy(records, policyKey)
-    .map(({ key, cost, costSeen, ...m }): PolicyTotals => ({
-      policy: key, ...m, costTotal: costSeen ? cost : null,
-    }));
+  return fold(records, groups(policyKey, ({ key, cost, costSeen, ...m }) => ({
+    policy: key, ...m, costTotal: costSeen ? cost : null,
+  })));
 }
 
-/** Fold turn records into per-model totals, sorted by descending totalTokens. */
-export function aggregateByModel(records: ReadonlyArray<Partial<TurnRecord>>): ModelTotals[] {
-  return foldBy(records, (r) => (typeof r.model === "string" && r.model !== "" ? r.model : null))
-    .map(({ key, cost, costSeen, ...m }): ModelTotals => ({
-      model: key, ...m, costTotal: costSeen ? cost : null,
-    }));
+function modelGroups() {
+  return groups<ModelTotals>(
+    r => typeof r.model === "string" && r.model !== "" ? r.model : null,
+    ({ key, cost, costSeen, ...m }) => ({ model: key, ...m, costTotal: costSeen ? cost : null }),
+  );
 }
 
-/** Fold turn records into per-provider totals, sorted by descending totalTokens. */
-export function aggregateByProvider(records: ReadonlyArray<Partial<TurnRecord>>): ProviderTotals[] {
-  return foldBy(records, providerKey)
-    .map(({ key, cost, costSeen, ...m }): ProviderTotals => ({
-      provider: key, ...m, costTotal: costSeen ? cost : null,
-    }));
+function providerGroups() {
+  return groups<ProviderTotals>(providerKey,
+    ({ key, cost, costSeen, ...m }) => ({ provider: key, ...m, costTotal: costSeen ? cost : null }));
 }
 
-/**
- * Fold turn records into per-tier totals using the provider → tier map from
- * tiers.json. A provider absent from the map lands in the reserved "unmapped"
- * tier so unclassified spend is always visible, never mislabeled.
- */
-export function aggregateByTier(
-  records: ReadonlyArray<Partial<TurnRecord>>,
-  tiers: TierMap,
-): TierTotals[] {
-  return foldBy(records, (r) => {
+function tierGroups(tiers: TierMap) {
+  return groups<TierTotals>(r => {
     const provider = providerKey(r);
     if (provider === null) return null;
     const tier = tiers[provider];
     return typeof tier === "string" && tier !== "" ? tier : "unmapped";
-  }).map(({ key, cost, costSeen, ...m }): TierTotals => ({
-    tier: key, ...m, costTotal: costSeen ? cost : null,
-  }));
+  }, ({ key, cost, costSeen, ...m }) => ({ tier: key, ...m, costTotal: costSeen ? cost : null }));
+}
+
+export function aggregateByModel(records: ReadonlyArray<Partial<TurnRecord>>): ModelTotals[] {
+  return fold(records, modelGroups());
+}
+
+export function aggregateByProvider(records: ReadonlyArray<Partial<TurnRecord>>): ProviderTotals[] {
+  return fold(records, providerGroups());
+}
+
+export function aggregateByTier(records: ReadonlyArray<Partial<TurnRecord>>, tiers: TierMap): TierTotals[] {
+  return fold(records, tierGroups(tiers));
+}
+
+/** Accumulate a session one batch at a time. Only verbose reports need breakdowns. */
+export function usageSummary(tiers?: TierMap) {
+  const models = modelGroups();
+  const providers = tiers && providerGroups();
+  const byTier = tiers && tierGroups(tiers);
+  return {
+    add(records: ReadonlyArray<Partial<TurnRecord>>) {
+      for (const record of records) {
+        models.add(record);
+        providers?.add(record);
+        byTier?.add(record);
+      }
+    },
+    totals() {
+      return { models: models.totals(), providers: providers?.totals() ?? [], tiers: byTier?.totals() ?? [] };
+    },
+  };
 }
 
 function numberOr(value: number | undefined, fallback: number): number {

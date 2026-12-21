@@ -36,8 +36,9 @@
       "path": "extensions/cache-meter/index.ts",
       "source_path": "agent/extensions/cache-meter/index.ts",
       "source_blob": "22230669faf9234af7c2cf69210bffb00677b64f",
-      "sha256": "4dcb8042f16f6017e8e2b76bd7aec45380b63edb85d59e62f96f88ea4dc47c4f",
+      "sha256": "4fa303f4c51b8482129c0966d606ed880292ae42c29d4f034d14eb056900ea86",
       "transformations": [
+        "CF-3c adds explicit managed configuration and profile log storage. Preserve legacy default registration.",
         "Comments only: identify the historical capability declaration and source ADR, and note that analysis helpers were not imported."
       ],
       "slice": "M1a",
@@ -152,8 +153,11 @@
       "path": "extensions/token-meter/index.ts",
       "source_path": "agent/extensions/token-meter/index.ts",
       "source_blob": "438f2f225a9fea246862688e8b643918ed34dbb8",
-      "sha256": "9ff0fee1e5bbad02e0d8f37a35476cccb507729f491190b471fd9aea17dee33c",
+      "sha256": "b987442806f7a7361b9f34580d0c16837ac3688342d0e8ed995f2595666c38cc",
       "transformations": [
+        "CF-3c review snapshots effective token enablement and policy for explicit child bindings and prioritizes explicit flags over disabled or unreadable defaults.",
+        "CF-3c review uses incremental summaries for footer, status and tool output and reports unavailable managed usage.",
+        "CF-3c adds explicit managed settings, session and log binding without ambient meter variables. Preserve legacy default registration.",
         "Comments only: identify source ADRs and omitted shell helper; correct the blanket secret-free-log claim because labels are recorded verbatim."
       ],
       "slice": "M1a",
@@ -167,8 +171,10 @@
       "path": "extensions/token-meter/record.ts",
       "source_path": "agent/extensions/token-meter/record.ts",
       "source_blob": "da690dc7e29d01cf6a5baf6b983a4d9993f07bbd",
-      "sha256": "52c2675311973a761945471db8aeae90c4390e11835b2bacceec040f333b73c1",
-      "transformations": [],
+      "sha256": "ee2341cb14af0cd1fdf25bf0346b168273aa0d6bfd963370d8d7e15749c5ceeb",
+      "transformations": [
+        "CF-3c review shares incremental usage aggregation between managed and legacy reporting."
+      ],
       "slice": "M1a",
       "source": {
         "repo": "psmfd/pi_config",
@@ -180,8 +186,9 @@
       "path": "extensions/token-meter/state.ts",
       "source_path": "agent/extensions/token-meter/state.ts",
       "source_blob": "8985c5d64ced0fd6a812070b25ee270e53835bcf",
-      "sha256": "42394933dbf644fe88fd81398e05cd3af272f8147d9185faa20fd92249167128",
+      "sha256": "d1fdf7103d5d55433d4d808958de50b6877517ae55b000ea7af59d596f2ad3e4",
       "transformations": [
+        "CF-3c shares the existing JSONL parser with bounded profile reads.",
         "Comments only: identify retained storage defaults and pending profile isolation; remove installer/symlink assumptions and unqualified cross-process atomicity claims."
       ],
       "slice": "M1a",
@@ -300,8 +307,12 @@
     "contracts/runtime-profile.v1.cases.json",
     "contracts/session-isolation.v1.cases.json",
     "runtime/profile.ts",
+    "runtime/profile-files.ts",
+    "runtime/profile-meters.ts",
+    "runtime/repository-identity.ts",
     "runtime/test/profile.test.ts",
     "runtime/test/session-isolation.test.ts",
+    "runtime/test/profile-storage.test.ts",
     "import-slices.json",
     "scripts/lib/import-manifest.mjs",
     "scripts/test/import-manifest.test.mjs"

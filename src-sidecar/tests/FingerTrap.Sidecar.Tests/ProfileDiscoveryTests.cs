@@ -44,7 +44,7 @@ public sealed class ProfileDiscoveryTests : IDisposable
         var path = Path.Combine(folder.FullName, marker + ".json");
         File.WriteAllText(path, JsonSerializer.Serialize(new
         {
-            v = 1, sessionId = id, repo, worktreePath = Path.Combine(repo, ".worktrees", id),
+            v = 1, sessionId = id, repo, worktreePath = Path.Combine(repo, ".worktrees", profile.WorktreeName(id)),
             branch = marker, pid = 1,
         }));
         return path;
@@ -150,7 +150,8 @@ public sealed class ProfileDiscoveryTests : IDisposable
     public async Task ManifestCannotRedirectWorktreeOutsideTheSelectedWorkspace()
     {
         var profile = Profile("alpha");
-        WriteManifest(profile, Workspace, "../outside", "redirect");
+        var path = WriteManifest(profile, Workspace, "s-42", "redirect");
+        File.WriteAllText(path, File.ReadAllText(path).Replace("ft-5-alpha-s-42", "../outside", StringComparison.Ordinal));
         var discovery = new ProfileDiscovery(profile, Workspace);
         await Assert.ThrowsAsync<InvalidDataException>(() => discovery.ListWorktreesAsync(Token));
     }
@@ -238,6 +239,37 @@ public sealed class ProfileDiscoveryTests : IDisposable
         });
 
         await Assert.ThrowsAnyAsync<IOException>(() => discovery.ListSessionsAsync(Token));
+    }
+
+    [Fact]
+    public async Task SiblingManifestCannotClaimAnotherProfilesWorktree()
+    {
+        var alpha = Profile("alpha");
+        var beta = Profile("beta");
+        var path = WriteManifest(alpha, Workspace, "s-42", "alpha");
+        var other = WriteManifest(beta, Workspace, "s-42", "beta");
+        Assert.Equal("ft-5-alpha-s-42", alpha.WorktreeName("s-42"));
+        Assert.NotEqual(Profile("a-b").WorktreeName("c"), Profile("a").WorktreeName("b-c"));
+        File.Copy(path, other, overwrite: true);
+        await Assert.ThrowsAsync<InvalidDataException>(
+            () => new ProfileDiscovery(beta, Workspace).ListWorktreesAsync(Token));
+        var records = await new ProfileDiscovery(alpha, Workspace).ListWorktreesAsync(Token);
+        Assert.Equal("alpha", Assert.Single(records).Branch);
+    }
+
+    [Fact]
+    public async Task BareLegacyManifestDoesNotHideAQualifiedWorktree()
+    {
+        var profile = Profile("alpha");
+        var legacy = WriteManifest(profile, Workspace, "s-42", "old");
+        File.WriteAllText(legacy, File.ReadAllText(legacy).Replace(
+            profile.WorktreeName("s-42"), "s-42", StringComparison.Ordinal));
+        WriteManifest(profile, Workspace, "s-42", "current");
+
+        var records = await new ProfileDiscovery(profile, Workspace).ListWorktreesAsync(Token);
+
+        Assert.Equal("current", Assert.Single(records).Branch);
+        Assert.True(File.Exists(legacy));
     }
 
     public void Dispose() => Directory.Delete(_app, recursive: true);
