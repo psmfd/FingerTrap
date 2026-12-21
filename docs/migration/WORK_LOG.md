@@ -4325,3 +4325,50 @@ the record if exit is unconfirmed. Local .NET 10 Release passed 456 with
 12 skips. Both profiles, all six shared checks and repository checks passed.
 Next verify gh pr checks 269 --repo psmfd/FingerTrap. Automatic review is
 paused. No production activation or pin change.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g · [PR #269](https://github.com/psmfd/FingerTrap/pull/269) pushed
+and CI-verified at 84e8862. All 23 CI checks passed, all three threads
+resolved, GitHub CLEAN and MERGEABLE. CodeRabbit reviewed 0f804b2 and
+skipped the resulting fix while automatic reviews were paused. Local
+Release passed 456 with 12 skips plus both profiles and six shared checks.
+No merge, activation or pin change. Next verify merge to dev with
+gh pr view 269 --repo psmfd/FingerTrap --json state,mergeCommit before
+controlled meter qualification. Retain the root-drain and operator gates
+in the [checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery).
+
+## CF-3h · 2026-12-21 · #201 controlled Pi meters
+
+[#269](https://github.com/psmfd/FingerTrap/pull/269) merged into dev at
+8cf6a8d. CF-3h will load the two migrated meter entry points in a controlled
+Pi fixture. Validate keyless recording, profile isolation and restart,
+negative controls and repository checks. No activation or pin change.
+
+## CF-3h · 2026-12-21 · #201 controlled Pi meters
+
+CF-3h · Initial print-mode probe failed as managed-v1 rejects --provider.
+Keep managed startup intact and exercise the selected in-memory provider
+through RPC set_model and prompt. Verify the recorded usage after shutdown.
+
+## CF-3h · 2026-12-21 · #201 controlled Pi meters
+
+CF-3h · Six direct managed Pi RPC launches passed with actual token
+and cache bindings. Next verify the synthetic assistant result even for
+disabled recording, preserve earlier rows and mutation-test the checker.
+
+## CF-3h · 2026-12-21 · #201 controlled Pi meters
+
+CF-3h · Six successful assistant turns, two records per enabled meter and
+no disabled output. Real Pi rejected staged controls for missing cache,
+wrong config, disabled writes and duplicate tokens. Three checker tests
+passed. Next synchronize profile readiness, rerun and publish evidence.
+
+## CF-3h · 2026-12-21 · #201 controlled Pi meters
+
+[#269](https://github.com/psmfd/FingerTrap/pull/269) merged into dev at
+8cf6a8d. [CF-3h](cf2-profile-session-contract.md#cf-3h-controlled-pi-meter-qualification)
+passed twice with identical evidence. All 86 Python tests and repository
+checks passed. Four live negative controls failed as intended. Next verify
+draft CI against dev. Hosted meter selection and history resume remain
+open. No production activation, provider access or pin change.

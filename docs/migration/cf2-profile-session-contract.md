@@ -227,6 +227,39 @@ The live test covers clean exit and restart while another sidecar is
 active. Dead owners, inaccessible processes and PID reuse use injected
 probes. A forced crash during a billed operation has not been exercised.
 
+## CF-3h controlled Pi meter qualification
+
+The [qualifier](../../scripts/qualify-pi-meters.py) stages the migrated
+TypeScript modules and tier map beside a single explicitly selected
+[fixture extension](../../scripts/fixtures/pi-meters.ts). It uses the
+[Pi #84 Apple Silicon candidate](evidence/cf3f-pi84/README.md#reproduction)
+with managed-v1, an isolated environment and an in-process synthetic
+provider. No package install or provider credentials are needed.
+
+Three Pi processes share a project. All three must report RPC readiness
+before model selection and a synthetic prompt. Alpha and beta use the same
+meter session key with different models, usage and cache tags. The third
+profile disables both meters. The qualifier repeats the launches on the
+same storage, checks the first rows remain byte-for-byte intact, and
+requires successful assistant responses even when recording is disabled.
+It compares the project, staged sources and synthetic operator .pi trees
+after each round.
+
+[Recorded evidence](evidence/cf3h-meters.json) shows six assistant turns,
+two rows per enabled log and no disabled log. Reproduce from the repository
+root with RUNTIME pointing to the verified candidate directory.
+
+```sh
+python3 -B scripts/qualify-pi-meters.py --binary "$RUNTIME/pi" \
+  --sha256 5c1390da04472de693b8291c6c7569d64dc429d671f2b8c123017bc414139171
+python3 -B -m unittest discover -s scripts/tests -p 'test_pi_meters.py'
+```
+
+This proves direct RPC recording across fresh Pi processes. The fixture
+supplies a fixed meter key. It does not resume Pi history. Next verify
+profile and root-session selection through the qualification sidecar.
+Production loading, credential access and subagent dispatch remain gated.
+
 ## Issue 201 acceptance checkpoint
 
 | Requirement | Evidence and remaining work |
@@ -235,7 +268,7 @@ probes. A forced crash during a billed operation has not been exercised.
 | Consumer migration | Session listing, worktree discovery, meters and RPC child ownership have scoped contracts. Worktree execution and subagent dispatch remain gated. |
 | Explicit launch | The candidate passed PTY and RPC checks. Managed history resume still requires a verified handoff, and real auxiliary children need qualification. |
 | Concurrent and failed sessions | Independent profiles, restart, failed child handoff, corrupt records and live sibling survival have coverage. End-to-end crash and resume proof remains open. |
-| Extension discovery | The corrected candidate passed all 18 direct cases and both hosted profiles. The production pin is unchanged. Next load both migrated meters in a controlled Pi fixture. |
+| Extension discovery | The corrected candidate passed all 18 direct cases and both hosted profiles. The production pin is unchanged. Both migrated meters passed direct Pi RPC qualification. Hosted meter qualification remains open. |
 | Repository identity | Opt-in import and profile storage are covered. The trusted host must maintain Git index stability and provide confirmation UI before enabling import. |
 
 Keep [#201](https://github.com/psmfd/FingerTrap/issues/201) open through the
