@@ -30,10 +30,14 @@ This can run extension initialization twice even without duplicate imports.
 
 The preserved source archive SHA-256 is
 `7761ae59cb6d84c1e162d3d638f81816c66d3f75862e941432ea2d7a8e3bf40f`.
-In [rpc-mode.ts](https://github.com/psmfd/pi/blob/28741c97f9baf5649e8ad3ba1c996d7bbcb5abd2/packages/coding-agent/src/modes/rpc/rpc-mode.ts#L313-L324)
+The archived and fork RPC files differ. The links below use the fork
+revision. Its default branch at [5f1f1df](https://github.com/psmfd/pi/blob/5f1f1dfbacb508086ed9b68563c78c3aa1456d7c/packages/coding-agent/src/modes/rpc/rpc-mode.ts#L554-L560)
+also retained both paths when checked on 2026-12-21.
+
+In [rpc-mode.ts](https://github.com/psmfd/pi/blob/28741c97f9baf5649e8ad3ba1c996d7bbcb5abd2/packages/coding-agent/src/modes/rpc/rpc-mode.ts#L401-L412)
 the RPC host registers a rebind callback. The runtime calls it during
 [session replacement](https://github.com/psmfd/pi/blob/28741c97f9baf5649e8ad3ba1c996d7bbcb5abd2/packages/coding-agent/src/core/agent-session-runtime.ts#L187-L194).
-The [new_session handler](https://github.com/psmfd/pi/blob/28741c97f9baf5649e8ad3ba1c996d7bbcb5abd2/packages/coding-agent/src/modes/rpc/rpc-mode.ts#L435-L441)
+The [new_session handler](https://github.com/psmfd/pi/blob/28741c97f9baf5649e8ad3ba1c996d7bbcb5abd2/packages/coding-agent/src/modes/rpc/rpc-mode.ts#L554-L560)
 then binds again. Each binding [emits the start event](https://github.com/psmfd/pi/blob/28741c97f9baf5649e8ad3ba1c996d7bbcb5abd2/packages/coding-agent/src/core/agent-session.ts#L3308-L3310).
 
 For the next fork candidate, verify a single owner for rebinding on

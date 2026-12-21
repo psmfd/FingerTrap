@@ -1,12 +1,8 @@
 ## CF-3f · 2026-12-21 · #201 runtime discovery qualification
 
-[#267](https://github.com/psmfd/FingerTrap/pull/267) merged as 9e56f1f.
-[CF-3f evidence and repro](evidence/cf3f-discovery/README.md) shows both
-host profiles passed and the preserved candidate failed 4/18 direct cases.
-Direct RPC duplicated the new callback. Keep managed activation gated.
-83 Python tests passed outside the sandbox after an inert installer mode
-failure inside it. Repository and diff checks passed. Next verify draft CI
-and track single rebind ownership in the next Pi candidate. No pin change.
+Draft #268 at 4e04e08 passed 22 checks. Pi main 5f1f1df still has
+both rebind calls. GitHub line anchors differ from the archived copy.
+Correct links against 28741c97 and rerun hosted checks. No fork changes.
 
 ## CF-3e · 2026-12-21 · #201 managed resource selection
 
