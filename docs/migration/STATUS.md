@@ -1,8 +1,11 @@
 ## CF-3f · 2026-12-21 · #201 runtime discovery qualification
 
-Draft #268 at 4e04e08 passed 22 checks. Pi main 5f1f1df still has
-both rebind calls. GitHub line anchors differ from the archived copy.
-Correct links against 28741c97 and rerun hosted checks. No fork changes.
+[#268](https://github.com/psmfd/FingerTrap/pull/268) merged as d5917bf.
+[Pi #84](https://github.com/psmfd/pi/pull/84) e1ce50293 passed all 50
+focused tests, all 18 direct binary cases and both concurrent PTY/RPC
+profiles on Apple Silicon. Only the four failing lifecycle checks changed.
+See [binary evidence](evidence/cf3f-pi84/README.md) and the original failed run. Next
+review Pi #84 before merge. No release, production pin or activation change.
 
 ## CF-3e · 2026-12-21 · #201 managed resource selection
 

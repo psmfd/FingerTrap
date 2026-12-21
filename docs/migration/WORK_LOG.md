@@ -4007,3 +4007,84 @@ and track single rebind ownership in the next Pi candidate. No pin change.
 Draft #268 at 4e04e08 passed 22 checks. Pi main 5f1f1df still has
 both rebind calls. GitHub line anchors differ from the archived copy.
 Correct links against 28741c97 and rerun hosted checks. No fork changes.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[#267](https://github.com/psmfd/FingerTrap/pull/267) merged at 9e56f1f.
+[Draft #268](https://github.com/psmfd/FingerTrap/pull/268) at a5b81eb
+passed all 22 CI checks and 83 local Python tests. CodeRabbit skipped
+the draft. [Evidence and reproduction](evidence/cf3f-discovery/README.md)
+show both hosted profiles passed but 4/18 direct candidate cases failed.
+Pi main 5f1f1df retains the double rebind. No fork or production changes.
+Next review #268 after publication with gh pr view 268 --repo
+psmfd/FingerTrap --comments. Require a corrected Pi candidate and rerun
+both matrices before managed activation.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[#268](https://github.com/psmfd/FingerTrap/pull/268) published at a5b81eb.
+23 distinct checks passed including CodeRabbit. No actionable findings or
+review threads. Security neutral with partial coverage. [Evidence](evidence/cf3f-discovery/README.md)
+retains four direct RPC failures on the Pi 1.3.0 candidate. Both host
+profiles passed. Keep managed activation blocked until the fork corrects
+the duplicate callback and both matrices pass. No merge or fork changes.
+Next verify the merge decision with gh pr view 268 --repo psmfd/FingerTrap.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[#268](https://github.com/psmfd/FingerTrap/pull/268) merged as d5917bf.
+CF-3f follow-up in isolated Pi worktree /private/tmp/ft-pi-201-rebind
+on main 5f1f1df. Test one callback per successful RPC replacement and
+none on cancellation. Verify the targeted tests and both candidate
+matrices. Do not change the production pin, release or managed gate.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Red test reproduced duplicate start:new for direct RPC after a cancelled
+new_session. Verify all four replacement handlers with a synthetic saved
+session. Leave the runtime callback as the sole rebind owner.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Pi main 5f1f1df duplicated all four replacement events. With the
+redundant RPC binds removed the source CLI regression passed, including
+cancellation. 49 tests passed and one built-CLI test skipped. npm run
+check passed after two formatting corrections. Next verify patch counts
+and publish the authorized draft Pi PR. Activation remains gated.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[#268](https://github.com/psmfd/FingerTrap/pull/268) merged as d5917bf.
+[Pi draft #84](https://github.com/psmfd/pi/pull/84) at e1ce50293 fixes
+the duplicate callback for new_session, switch_session, clone and fork.
+The source regression failed before and passed after the fix. npm run
+check and 49 tests passed, one built-CLI test skipped. All 18 direct
+cases passed through the Node 24 source resolver only. Seven hosted checks
+passed. Sync-only offline build and draft review skipped. No binary proof
+or activation. Next build the approved candidate and repeat both
+[qualification runs](evidence/cf3f-discovery/README.md) with the new
+digest and revision. Keep the production pin unchanged.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Approved binary qualification of Pi #84 e1ce50293. Use verified Bun
+1.3.14 and pinned offline model data. Build darwin-arm64, test the built
+CLI and repeat both matrices with the same FingerTrap host and fixtures.
+Record digests and keep the production pin and activation unchanged.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+Pi #84 e1ce50293 built offline with Bun 1.3.14 for darwin-arm64.
+Executable SHA-256 5c1390da04472de693b8291c6c7569d64dc429d671f2b8c123017bc414139171.
+All 208 supporting files match the previous artifact. All 50 focused
+tests passed with the built CLI. Next run the direct and sidecar matrices
+using the unchanged test host and merged #268 qualification scripts.
+
+## CF-3f · 2026-12-21 · #201 runtime discovery qualification
+
+[#268](https://github.com/psmfd/FingerTrap/pull/268) merged as d5917bf.
+[Pi #84](https://github.com/psmfd/pi/pull/84) e1ce50293 passed all 50
+focused tests, all 18 direct binary cases and both concurrent PTY/RPC
+profiles on Apple Silicon. Only the four failing lifecycle checks changed.
+Retain the original failed run alongside the corrected results. Next
+review Pi #84 before merge. No release, production pin or activation change.
