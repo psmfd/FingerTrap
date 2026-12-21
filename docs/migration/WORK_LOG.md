@@ -4241,3 +4241,29 @@ Local .NET 10 Release passed 454 with 12 skipped. Rebuilt Apple Silicon
 host passed both profiles and six shared checks. Repository checks passed.
 Next run gh pr checks 269 --repo psmfd/FingerTrap and verify the Windows
 job and CodeRabbit review. No production activation or pin change.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · dfc754c committed and pushed. Windows sidecar CI now passes,
+including cleanup after lock contention. Remaining checks and review pending.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap and review threads.
+No production pin or activation change.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · At dfc754c 24 checks passed and CodeRabbit Security was
+neutral. No new inline findings. Architecture review identified missed
+unregister on timeout. Retain exact local exit identities and retry on
+the next registry update without probing or killing siblings. Test a held
+lock, next registration and PID reuse. Repeat full suite, host and CI.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
+cover PR #269. All three inline threads resolved. Follow-up to dfc754c
+retries missed exit cleanup on the same registry instance's next update,
+matching owner and child identities. Local Release passed 455 with 12
+skips. Rebuilt host passed both profiles and six shared-registry checks.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap and CodeRabbit review.
+Production activation and pin remain unchanged.

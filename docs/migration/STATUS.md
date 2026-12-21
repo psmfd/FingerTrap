@@ -2,12 +2,12 @@
 
 [CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
 and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
-cover PR #269. Follow-up to 50528c8 validates IDs before launch, documents
-persistent recovery failures and synchronizes Windows test cleanup.
-Local .NET 10 Release passed 454 with 12 skipped. Rebuilt Apple Silicon
-host passed both profiles and six shared checks. Repository checks passed.
-Next run gh pr checks 269 --repo psmfd/FingerTrap and verify the Windows
-job and CodeRabbit review. No production activation or pin change.
+cover PR #269. All three inline threads resolved. Follow-up to dfc754c
+retries missed exit cleanup on the same registry instance's next update,
+matching owner and child identities. Local Release passed 455 with 12
+skips. Rebuilt host passed both profiles and six shared-registry checks.
+Next verify gh pr checks 269 --repo psmfd/FingerTrap and CodeRabbit review.
+Production activation and pin remain unchanged.
 
 ## CF-3f · 2026-12-21 · #201 runtime discovery qualification
 

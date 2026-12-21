@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -40,6 +41,9 @@ internal sealed class RpcChildRegistry
     private const int MaxBytes = 1024 * 1024;
     private const int MaxEntries = 4096;
 
+    // Only locally observed exits. A failed write leaves them queued for
+    // the next update by this owner, including the next pane admission.
+    private readonly ConcurrentDictionary<(int Pid, long Start), byte> _pendingExits = new();
     private readonly string _path;
     private readonly Func<int, DateTime?> _startTimeProbe;
     private readonly Action<int>? _kill;
@@ -104,9 +108,11 @@ internal sealed class RpcChildRegistry
         });
     }
 
-    public void Unregister(int childPid, DateTime childStartUtc) =>
-        Update(entries => entries.RemoveAll(e => e.Pid == childPid && e.StartTimeUtcTicks == childStartUtc.Ticks
-            && e.OwnerPid == _ownerPid && e.OwnerStartTimeUtcTicks == _ownerStartTicks) > 0);
+    public void Unregister(int childPid, DateTime childStartUtc)
+    {
+        _pendingExits.TryAdd((childPid, childStartUtc.Ticks), 0);
+        Update(static _ => false);
+    }
 
     public int ReapOrphans()
     {
@@ -153,7 +159,14 @@ internal sealed class RpcChildRegistry
                 throw new IOException("Invalid recovery path");
             using var lease = Acquire(lockPath);
             var entries = Read();
-            if (change(entries)) Write(entries);
+            // Snapshot under the lease. A concurrent exit outside this
+            // snapshot remains queued until its own update obtains the lock.
+            var exits = _pendingExits.Keys.ToHashSet();
+            var removed = entries.RemoveAll(e => e.OwnerPid == _ownerPid
+                && e.OwnerStartTimeUtcTicks == _ownerStartTicks
+                && exits.Contains((e.Pid, e.StartTimeUtcTicks)));
+            if (change(entries) || removed > 0) Write(entries);
+            foreach (var exit in exits) _pendingExits.TryRemove(exit, out _);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException

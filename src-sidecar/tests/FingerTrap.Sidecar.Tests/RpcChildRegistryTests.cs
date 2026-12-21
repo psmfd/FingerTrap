@@ -199,6 +199,23 @@ public sealed class RpcChildRegistryTests : IDisposable
     }
 
     [Fact]
+    public void Unregister_LockTimeout_NextAdmissionReclaimsOnlyExactExitedChild()
+    {
+        var owner = Make(Alive(), null, (100, OwnerAStart));
+        Assert.True(owner.Register(200, ChildStart, "exited"));
+        Assert.True(owner.Register(201, ChildStart.AddSeconds(1), "reused"));
+        using (File.Open(_path + ".lock", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            owner.Unregister(200, ChildStart);
+            owner.Unregister(201, ChildStart);
+        }
+        Assert.Contains("exited", File.ReadAllText(_path), StringComparison.Ordinal);
+        Assert.True(owner.Register(202, ChildStart, "new"));
+        var entries = JsonSerializer.Deserialize<List<RpcChildRegistry.Entry>>(File.ReadAllText(_path))!;
+        Assert.Equal(["reused", "new"], entries.Select(e => e.SessionId));
+    }
+
+    [Fact]
     public void Unregister_ReusedOwnerPid_CannotRemovePreviousOwnersChild()
     {
         Make(Alive(), null, (100, OwnerAStart)).Register(200, ChildStart, "old");
