@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FingerTrap.Sidecar.PiRpc;
+using FingerTrap.Sidecar.Runtime;
 using Xunit;
 
 namespace FingerTrap.Sidecar.Tests;
@@ -16,7 +17,7 @@ public sealed class RpcChildRegistryTests : IDisposable
 
     public void Dispose()
     {
-        try { File.Delete(_path); } catch (IOException) { }
+        try { File.Delete(_path); File.Delete(_path + ".lock"); } catch (IOException) { }
     }
 
     private RpcChildRegistry Make(
@@ -92,7 +93,7 @@ public sealed class RpcChildRegistryTests : IDisposable
     {
         var reg = Make(Alive((100, OwnerAStart), (200, ChildStart)), null, (100, OwnerAStart));
         reg.Register(200, ChildStart, "s1");
-        reg.Unregister(200);
+        reg.Unregister(200, ChildStart);
 
         // Nothing left to reap even with a dead owner.
         var killed = new List<int>();
@@ -108,6 +109,8 @@ public sealed class RpcChildRegistryTests : IDisposable
         var newStart = ChildStart.AddMinutes(30);
         reg.Register(200, newStart, "s2");
 
+        // A delayed exit from the original process must not remove its replacement.
+        reg.Unregister(200, ChildStart);
         // Only the latest start time reaps: probe with the NEW start matches.
         var killed = new List<int>();
         Assert.Equal(1, Make(Alive((200, newStart)), killed.Add, (300, OwnerBStart)).ReapOrphans());
@@ -169,6 +172,85 @@ public sealed class RpcChildRegistryTests : IDisposable
         {
             Directory.Delete(_path);
         }
+    }
+
+    [Fact]
+    public void Unregister_ReusedOwnerPid_CannotRemovePreviousOwnersChild()
+    {
+        Make(Alive(), null, (100, OwnerAStart)).Register(200, ChildStart, "old");
+        Make(Alive(), null, (100, OwnerBStart)).Unregister(200, ChildStart);
+        Assert.Equal(1, Make(Alive((200, ChildStart)), null, (300, OwnerBStart)).ReapOrphans());
+    }
+
+    [Fact]
+    public void ReapOrphans_InaccessibleOwner_PreservesEntryWithoutProbingChild()
+    {
+        Make(Alive(), null, (100, OwnerAStart)).Register(200, ChildStart, "old");
+        var registry = Make(pid =>
+        {
+            Assert.Equal(100, pid);
+            throw new UnauthorizedAccessException();
+        }, _ => Assert.Fail("must not kill"), (300, OwnerBStart));
+        Assert.Equal(0, registry.ReapOrphans());
+        Assert.Equal(1, Make(Alive((200, ChildStart)), null, (300, OwnerBStart)).ReapOrphans());
+    }
+
+    [Fact]
+    public async Task ConcurrentSidecars_PreserveIndependentRegistrations()
+    {
+        var owners = Enumerable.Range(1, 12).Select(i => Make(Alive(), null, (i, OwnerAStart))).ToArray();
+        await Task.WhenAll(owners.Select((registry, i) =>
+            Task.Run(() => registry.Register(200 + i, ChildStart, "same"), TestContext.Current.CancellationToken)));
+        var entries = JsonSerializer.Deserialize<List<RpcChildRegistry.Entry>>(File.ReadAllText(_path))!;
+        Assert.Equal(Enumerable.Range(200, owners.Length), entries.Select(e => e.Pid).Order());
+    }
+
+    [Fact]
+    public void ManagedProfiles_RejectCopiedRegistryAndRecoverIndependently()
+    {
+        using var fixture = new ManagedLaunchFixture();
+        var alpha = fixture.Profile("alpha");
+        var beta = fixture.Profile("beta");
+        var pathA = RpcChildRegistry.ManagedPath(alpha);
+        var pathB = RpcChildRegistry.ManagedPath(beta);
+        new RpcChildRegistry(owner: (100, OwnerAStart), profile: alpha).Register(200, ChildStart, "shared");
+        var original = File.ReadAllText(pathA);
+        File.Copy(pathA, pathB);
+        var foreign = new RpcChildRegistry(startTimeProbe: _ => throw new Xunit.Sdk.XunitException("foreign probe"),
+            kill: _ => Assert.Fail("foreign kill"), profile: beta);
+        Assert.Equal(0, foreign.ReapOrphans());
+        foreign.Register(201, ChildStart, "shared");
+        Assert.Equal(original, File.ReadAllText(pathB));
+
+        File.WriteAllText(pathB, original.Replace(ManagedLaunchFixture.RuntimeId, "other", StringComparison.Ordinal)
+            .Replace("alpha", "beta", StringComparison.Ordinal));
+        Assert.Equal(0, foreign.ReapOrphans());
+        File.Delete(pathB);
+        new RpcChildRegistry(owner: (101, OwnerBStart), profile: beta).Register(201, ChildStart, "shared");
+        var killed = new List<int>();
+        var probe = Alive((200, ChildStart), (201, ChildStart));
+        Assert.Equal(1, new RpcChildRegistry(startTimeProbe: probe, kill: killed.Add, profile: beta).ReapOrphans());
+        Assert.Equal(201, Assert.Single(killed));
+        Assert.Equal(original, File.ReadAllText(pathA));
+        Assert.Equal(1, new RpcChildRegistry(startTimeProbe: probe, kill: killed.Add, profile: alpha).ReapOrphans());
+        Assert.Equal(200, killed.Last());
+    }
+
+    [Fact]
+    public void ManagedLaunch_WithoutMatchingSelection_HasNoOperatorRegistry()
+    {
+        using var fixture = new ManagedLaunchFixture();
+        var settings = ManagedLaunchFixture.Settings("alpha");
+        Assert.Null(RpcChildRegistry.ForLaunch(settings, new PiLaunchContextResolver()));
+        Assert.Null(RpcChildRegistry.ForLaunch(settings, new PiLaunchContextResolver(fixture.Selection("beta"))));
+    }
+
+    [Fact]
+    public void ReapOrphans_NearbyChildStartTime_DoesNotAuthorizeKill()
+    {
+        Make(Alive(), null, (100, OwnerAStart)).Register(200, ChildStart, "session");
+        var registry = Make(Alive((200, ChildStart.AddSeconds(1))), _ => Assert.Fail("reused PID"), (101, OwnerBStart));
+        Assert.Equal(0, registry.ReapOrphans());
     }
 
     /// <summary>A start-time probe from a fixed alive-set; unknown pid → null.</summary>

@@ -73,13 +73,8 @@ await using var pty = new PtyService(settings.Pi, piLaunchResolver);
 // new panes (#124): an unclean sidecar death reparents its children, which
 // keep holding worktree locks and making billed LLM calls untracked. The same
 // registry then tracks this run's children.
-#if FINGERTRAP_MANAGED_QUALIFICATION
-var rpcChildRegistry = new FingerTrap.Sidecar.PiRpc.RpcChildRegistry(
-    Path.Combine(args[0], "qualification-" + settings.Pi!.ProfileId + "-children.json"));
-#else
-var rpcChildRegistry = new FingerTrap.Sidecar.PiRpc.RpcChildRegistry();
-#endif
-var reaped = rpcChildRegistry.ReapOrphans();
+var rpcChildRegistry = FingerTrap.Sidecar.PiRpc.RpcChildRegistry.ForLaunch(settings.Pi, piLaunchResolver);
+var reaped = rpcChildRegistry?.ReapOrphans() ?? 0;
 if (reaped > 0)
 {
     Console.Error.WriteLine($"fingertrap-sidecar: reaped {reaped} orphaned pi rpc child(ren) from a prior crash");

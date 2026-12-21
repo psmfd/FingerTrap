@@ -73,7 +73,7 @@ internal sealed class RpcPaneService : IAsyncDisposable
     private readonly ConcurrentDictionary<string, PaneEntry> _sessions = new(StringComparer.Ordinal);
     private readonly PiSettings? _piSettings;
     private readonly PiLaunchContextResolver _launchResolver;
-    private readonly RpcChildRegistry _childRegistry;
+    private readonly RpcChildRegistry? _childRegistry;
     private volatile IRpcPaneSink? _sink;
     private bool _disposed;
 
@@ -89,7 +89,7 @@ internal sealed class RpcPaneService : IAsyncDisposable
     {
         _piSettings = piSettings;
         _launchResolver = launchResolver ?? new PiLaunchContextResolver();
-        _childRegistry = childRegistry ?? new RpcChildRegistry();
+        _childRegistry = childRegistry ?? RpcChildRegistry.ForLaunch(piSettings, _launchResolver);
     }
 
     /// <summary>
@@ -163,7 +163,7 @@ internal sealed class RpcPaneService : IAsyncDisposable
         entry.ChildPid = client.ProcessId;
         if (client.ProcessStartTimeUtc is DateTime childStart)
         {
-            _childRegistry.Register(client.ProcessId, childStart, sessionId);
+            _childRegistry?.Register(client.ProcessId, childStart, sessionId);
         }
         else
         {
@@ -324,7 +324,7 @@ internal sealed class RpcPaneService : IAsyncDisposable
         _sessions.TryRemove(sessionId, out _);
         // The child is gone (clean exit or killed): drop its reap entry so a
         // future launch does not chase a dead pid (#124).
-        _childRegistry.Unregister(childPid);
+        if (client.ProcessStartTimeUtc is DateTime started) _childRegistry?.Unregister(childPid, started);
 
         var sink = _sink;
         if (sink is not null)

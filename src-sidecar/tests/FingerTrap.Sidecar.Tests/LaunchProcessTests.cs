@@ -186,11 +186,10 @@ public sealed class LaunchProcessTests
     public async Task SharedServices_ConcurrentProfilesAndGrandchildren_StayIndependent()
     {
         using var fixture = new ManagedLaunchFixture(includeRuntime: true);
-        var registry = new RpcChildRegistry(Path.Combine(fixture.Root, "children.json"));
         var a = new PiLaunchContextResolver(fixture.Selection("alpha"));
         var b = new PiLaunchContextResolver(fixture.Selection("beta"));
-        await using var rpcA = new RpcPaneService(ManagedLaunchFixture.Settings("alpha"), registry, a);
-        await using var rpcB = new RpcPaneService(ManagedLaunchFixture.Settings("beta"), registry, b);
+        await using var rpcA = new RpcPaneService(ManagedLaunchFixture.Settings("alpha"), launchResolver: a);
+        await using var rpcB = new RpcPaneService(ManagedLaunchFixture.Settings("beta"), launchResolver: b);
         await using var ptyA = new PtyService(ManagedLaunchFixture.Settings("alpha"), a);
         await using var ptyB = new PtyService(ManagedLaunchFixture.Settings("beta"), b);
         var previous = Environment.GetEnvironmentVariable("FT_ISOLATION_SENTINEL");
@@ -219,6 +218,16 @@ public sealed class LaunchProcessTests
                         if (suffix.Length == 0) pids[id + transport] = value.GetProperty("pid").GetInt32();
                     }
                 }
+            }
+
+            foreach (var id in new[] { "alpha", "beta" })
+            {
+                var registry = RpcChildRegistry.ManagedPath(fixture.Profile(id));
+                var entries = JsonSerializer.Deserialize<List<RpcChildRegistry.Entry>>(File.ReadAllText(registry))!;
+                var child = Assert.Single(entries);
+                Assert.Equal(id, child.ProfileId);
+                Assert.Equal(ManagedLaunchFixture.RuntimeId, child.RuntimeId);
+                Assert.Equal(pids[id + "rpc"], child.Pid);
             }
 
             await rpcA.KillAsync("rpc-a", Token);

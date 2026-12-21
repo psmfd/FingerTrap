@@ -4117,3 +4117,47 @@ direct cases and both hosted profiles. Local [evidence](evidence/cf3f-pi84/READM
 is in 919226d. No production release, pin or activation change.
 Next reconcile remaining #201 acceptance criteria against this evidence
 with gh issue view 201 --repo psmfd/FingerTrap before selecting the next slice.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+Pi #84 merge verification recorded in 50a664f. Implement scoped
+managed crash recovery, concurrent registry updates and conservative
+owner probes. Validate with injected processes, parallel writers, corrupt
+records and full .NET 10 Release tests. No managed activation or pin change.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+All three new regression tests failed on dev. Serialize registry
+transactions across sidecars, scope managed records to the trusted
+profile and runtime, and retain records on inconclusive process probes.
+Recheck focused, full and qualification-host tests.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+First 17 registry tests passed. Add wrong-scope, sibling, near PID
+reuse and managed fallback checks. Verify bounded writes and run
+the full suite and rebuilt test host.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+448 .NET tests passed with 12 skips. Tighten unregister to match
+the child start time as well as both owner fields. Verify a delayed
+unregister cannot remove a newer child. Rebuild the qualification host
+from an isolated export so runtime-specific lock files stay outside Git.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+448 tests and two hosted profiles passed after the stale exit guard.
+Add an opt-in same-profile qualification case. Start two separate hosts
+concurrently, then verify clean shutdown and restart preserve the live
+sibling record and RPC responsiveness.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g evidence and #201 checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+cover scoped recovery, serialized updates, owner validation and stale exits.
+Local .NET 10 Release passed 448 with 12 skips. The 83 Python checks
+passed outside the sandbox after one installer mode failure inside.
+The rebuilt host passed the Pi #84 matrices for independent profiles
+and the same-profile restart check. Repository and diff checks passed.
+Next verify draft CI. No production activation or pin change.

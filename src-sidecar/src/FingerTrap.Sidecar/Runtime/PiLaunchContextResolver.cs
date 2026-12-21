@@ -27,6 +27,8 @@ internal sealed class PiLaunchContextResolver
         };
     }
 
+    internal RuntimeProfile? ManagedProfile => _managed?.Profile;
+
     public PiLaunchContext Resolve(PiSettings? settings, bool rpc, string? requestedPath,
         string? cwd, string? sessionPath, IReadOnlyDictionary<string, string>? environment,
         CancellationToken cancellationToken)

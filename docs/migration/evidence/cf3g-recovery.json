@@ -1,0 +1,142 @@
+{
+  "sourceRevision": "e1ce502930a5f59c7a4a60d19b27076da5a290ae",
+  "binarySha256": "5c1390da04472de693b8291c6c7569d64dc429d671f2b8c123017bc414139171",
+  "qualificationHostSha256": "934251eae4d7ca9acd549783d5b87b5c82fde9a66e6631dfecf698244d64d4f7",
+  "nativeCompanionSha256": "d51b78ee2a72cb1887375d82996cede436bbf66bdf5c30f621fe25b53ce48d7e",
+  "descriptorSha256": "6891789ef63a17cc0b6f60ea4abe247b26cf45f14ce1638350cb5f9e22a17c59",
+  "profiles": [
+    {
+      "profile": "alpha",
+      "lifecycles": {
+        "rpc": [
+          "load",
+          "startup",
+          "load",
+          "new",
+          "load",
+          "reload"
+        ],
+        "pty": [
+          "load",
+          "startup",
+          "load",
+          "new",
+          "load",
+          "reload"
+        ]
+      },
+      "checks": {
+        "bothTransportsStarted": true,
+        "cancelAndState": true,
+        "rpc-profileRoots": true,
+        "rpc-noParentEnvironment": true,
+        "pty-profileRoots": true,
+        "pty-noParentEnvironment": true,
+        "reject-override": true,
+        "reject-resume": true,
+        "ptySurvivesRpcShutdown": true,
+        "allChildrenReaped": true,
+        "rpc-projectUnchanged": true,
+        "rpc-homeUnchanged": true,
+        "rpc-profileInputsUnchanged": true,
+        "rpc-noAmbientExtension": true,
+        "rpc-noLocalPackageImport": true,
+        "rpc-noPackageOrHelperCommand": true,
+        "rpc-noMcpProcess": true,
+        "rpc-oneExtensionPerGeneration": true,
+        "rpc-actualCwd": true,
+        "rpc-literalPrompt": true,
+        "pty-projectUnchanged": true,
+        "pty-homeUnchanged": true,
+        "pty-profileInputsUnchanged": true,
+        "pty-noAmbientExtension": true,
+        "pty-noLocalPackageImport": true,
+        "pty-noPackageOrHelperCommand": true,
+        "pty-noMcpProcess": true,
+        "pty-oneExtensionPerGeneration": true,
+        "pty-actualCwd": true,
+        "pty-literalPrompt": true,
+        "hostCleanExit": true
+      },
+      "passed": true,
+      "diagnostics": [
+        "fingertrap-sidecar: starting\n",
+        "fingertrap-sidecar: listening on stdio\n",
+        "fingertrap-sidecar: graceful shutdown requested\n"
+      ]
+    },
+    {
+      "profile": "beta",
+      "lifecycles": {
+        "rpc": [
+          "load",
+          "startup",
+          "load",
+          "new",
+          "load",
+          "reload"
+        ],
+        "pty": [
+          "load",
+          "startup",
+          "load",
+          "new",
+          "load",
+          "reload"
+        ]
+      },
+      "checks": {
+        "bothTransportsStarted": true,
+        "cancelAndState": true,
+        "rpc-profileRoots": true,
+        "rpc-noParentEnvironment": true,
+        "pty-profileRoots": true,
+        "pty-noParentEnvironment": true,
+        "reject-override": true,
+        "reject-resume": true,
+        "ptySurvivesRpcShutdown": true,
+        "allChildrenReaped": true,
+        "rpc-projectUnchanged": true,
+        "rpc-homeUnchanged": true,
+        "rpc-profileInputsUnchanged": true,
+        "rpc-noAmbientExtension": true,
+        "rpc-noLocalPackageImport": true,
+        "rpc-noPackageOrHelperCommand": true,
+        "rpc-noMcpProcess": true,
+        "rpc-oneExtensionPerGeneration": true,
+        "rpc-actualCwd": true,
+        "rpc-literalPrompt": true,
+        "pty-projectUnchanged": true,
+        "pty-homeUnchanged": true,
+        "pty-profileInputsUnchanged": true,
+        "pty-noAmbientExtension": true,
+        "pty-noLocalPackageImport": true,
+        "pty-noPackageOrHelperCommand": true,
+        "pty-noMcpProcess": true,
+        "pty-oneExtensionPerGeneration": true,
+        "pty-actualCwd": true,
+        "pty-literalPrompt": true,
+        "hostCleanExit": true
+      },
+      "passed": true,
+      "diagnostics": [
+        "fingertrap-sidecar: starting\n",
+        "fingertrap-sidecar: listening on stdio\n",
+        "fingertrap-sidecar: graceful shutdown requested\n"
+      ]
+    }
+  ],
+  "passed": true,
+  "sharedRegistry": {
+    "checks": {
+      "bothRegistered": true,
+      "firstExitedCleanly": true,
+      "liveSiblingRetained": true,
+      "liveSiblingResponsive": true,
+      "emptyAfterExit": true,
+      "hostsExitedCleanly": true
+    },
+    "passed": true
+  },
+  "inventoryReference": "cf3f-pi84/host.json"
+}

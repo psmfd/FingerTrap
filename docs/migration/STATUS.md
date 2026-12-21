@@ -1,3 +1,13 @@
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g evidence and #201 checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+cover scoped recovery, serialized updates, owner validation and stale exits.
+Local .NET 10 Release passed 448 with 12 skips. The 83 Python checks
+passed outside the sandbox after one installer mode failure inside.
+The rebuilt host passed the Pi #84 matrices for independent profiles
+and the same-profile restart check. Repository and diff checks passed.
+Next verify draft CI. No production activation or pin change.
+
 ## CF-3f · 2026-12-21 · #201 runtime discovery qualification
 
 [Pi #84](https://github.com/psmfd/pi/pull/84) merged into main as
