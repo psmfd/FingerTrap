@@ -91,12 +91,12 @@ internal sealed class RpcChildRegistry
         _ownerStartTicks = resolvedOwner.Item2.Ticks;
     }
 
-    public void Register(int childPid, DateTime childStartUtc, string sessionId)
+    public bool Register(int childPid, DateTime childStartUtc, string sessionId)
     {
         var entry = new Entry(childPid, childStartUtc.Ticks, sessionId, _ownerPid, _ownerStartTicks,
             _profile?.Id, _profile?.RuntimeId);
-        if (!IsValid(entry)) return;
-        Update(entries =>
+        if (!IsValid(entry)) return false;
+        return Update(entries =>
         {
             entries.RemoveAll(e => e.Pid == childPid);
             entries.Add(entry);
@@ -129,9 +129,10 @@ internal sealed class RpcChildRegistry
                 return true;
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or UnauthorizedAccessException
-                or InvalidOperationException or IOException or NotSupportedException or ArgumentException)
+                or InvalidOperationException or IOException or NotSupportedException or ArgumentException or AggregateException)
             {
-                // An inaccessible process is not proof of death. Retry later.
+                // Partial tree termination may have stopped the root.
+                // Preserve the entry and recheck identity on the next pass.
                 return false;
             }
         }) > 0);
@@ -141,7 +142,7 @@ internal sealed class RpcChildRegistry
     // The data file is atomically replaced. Lock a stable sibling for the
     // entire read/modify/write, including the orphan decision. Never unlink
     // the lock file while other processes may be waiting on its inode.
-    private void Update(Func<List<Entry>, bool> change)
+    private bool Update(Func<List<Entry>, bool> change)
     {
         try
         {
@@ -153,11 +154,13 @@ internal sealed class RpcChildRegistry
             using var lease = Acquire(lockPath);
             var entries = Read();
             if (change(entries)) Write(entries);
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
             or NotSupportedException or JsonException)
         {
             ReportInvalidState();
+            return false;
         }
     }
 

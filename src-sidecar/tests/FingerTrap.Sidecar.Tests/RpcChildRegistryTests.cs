@@ -24,6 +24,30 @@ public sealed class RpcChildRegistryTests : IDisposable
         Func<int, DateTime?> probe, Action<int>? kill, (int, DateTime) owner) =>
         new(_path, probe, kill ?? (_ => { }), owner);
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PartialTreeFailure_PreservesRecordAndContinues(bool stillAlive)
+    {
+        var owner = Make(Alive(), null, (100, OwnerAStart));
+        owner.Register(200, ChildStart, "partial");
+        owner.Register(201, ChildStart, "other");
+        var killed = new List<int>();
+        var registry = Make(Alive((200, ChildStart), (201, ChildStart)), pid =>
+        {
+            if (pid == 200) throw new AggregateException(new InvalidOperationException());
+            killed.Add(pid);
+        }, (300, OwnerBStart));
+
+        Assert.Equal(1, registry.ReapOrphans());
+        Assert.Equal([201], killed);
+        Assert.Contains("partial", File.ReadAllText(_path), StringComparison.Ordinal);
+        var retry = Make(stillAlive ? Alive((200, ChildStart)) : Alive(), killed.Add, (300, OwnerBStart));
+        Assert.Equal(stillAlive ? 1 : 0, retry.ReapOrphans());
+        if (stillAlive) Assert.Equal([201, 200], killed); else Assert.Equal([201], killed);
+        Assert.Equal("[]", File.ReadAllText(_path));
+    }
+
     [Fact]
     public void ReapOrphans_DeadOwner_LiveMatchingChild_KillsAndDrops()
     {

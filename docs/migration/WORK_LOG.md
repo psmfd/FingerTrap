@@ -4161,3 +4161,51 @@ passed outside the sandbox after one installer mode failure inside.
 The rebuilt host passed the Pi #84 matrices for independent profiles
 and the same-profile restart check. Repository and diff checks passed.
 Next verify draft CI. No production activation or pin change.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[Draft #269](https://github.com/psmfd/FingerTrap/pull/269) at 3cc5419
+passed all 23 CI checks including CodeQL and Apple Silicon packaging.
+CodeRabbit skipped the draft. Local checks passed 448 .NET tests with
+12 skips, 83 Python tests and the shared-registry host check. See the
+[acceptance checkpoint](cf2-profile-session-contract.md#issue-201-acceptance-checkpoint).
+Next mark #269 ready after approval, then check gh pr checks 269
+--repo psmfd/FingerTrap. Managed activation and live resume remain gated.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g review · Published #269 at 3cc5419. CodeRabbit identified two valid
+failure paths. Test partial tree termination and lock contention, preserve failed
+records and stop unregistered children before publishing panes. Document the
+old-scope drain required for root reuse. Run sidecar tests and repeat the
+isolated shared-registry qualification before pushing. Activation remains off.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · First regression build stopped at CA1861 in the retry assertion.
+Use collection expressions and rerun before correcting the two recovery paths.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · Regression run at 3cc5419 reproduced three failures with 448
+passing and 12 skipped. Apply the registration and per-entry fixes, then
+rerun the suite and shared qualification. Root reuse requires verified drain.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · .NET 10 Release passed 451 tests with 12 skips after the fixes.
+Repository checks passed. Next run the rebuilt host with both profiles and
+--shared-registry, then verify the evidence and push for fresh review.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g evidence and #201 checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+cover scoped recovery, serialized updates, owner validation and stale exits.
+Review of [#269](https://github.com/psmfd/FingerTrap/pull/269) at 3cc5419
+led to per-entry handling of partial tree failures and refusal to expose
+an unregistered pane. Local .NET 10 Release passed 451 with 12 skips.
+Both Pi #84 profiles and all six shared-registry checks passed on the
+rebuilt Apple Silicon host. Root reuse across upgrades requires verified
+drain before managed activation. No production pin or activation change.
+Next check the pushed revision with gh pr checks 269 --repo psmfd/FingerTrap
+and verify CodeRabbit threads before merge.

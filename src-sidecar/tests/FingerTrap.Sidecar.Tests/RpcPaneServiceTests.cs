@@ -96,6 +96,30 @@ public sealed class RpcPaneServiceTests
         """{"type":"hello","piVersion":"0.84.2","protocol":1,"capabilities":["extension_ui","queue_modes","fork","get_commands","list_sessions"]}""";
 
     [Fact]
+    public async Task Spawn_LockedRegistry_RejectsPaneAndAllowsRetry()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(root.FullName, "registry.json");
+            await using var service = new RpcPaneService(childRegistry: new RpcChildRegistry(path));
+            Task Spawn() => SpawnFakePiAsync(service, "retry", Step("writeLine", HelloLine), Step("waitForEof", true));
+            using (File.Open(path + ".lock", FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+            {
+                var error = await Assert.ThrowsAsync<InvalidOperationException>(Spawn);
+                Assert.Contains("recovery", error.Message, StringComparison.Ordinal);
+                Assert.False(File.Exists(path));
+            }
+            await Spawn();
+            Assert.Contains("retry", File.ReadAllText(path), StringComparison.Ordinal);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Pump_RelaysEventsInOrder_TaggedWithSession()
     {
         var sink = new CollectingSink();

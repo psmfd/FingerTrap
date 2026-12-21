@@ -2,11 +2,14 @@
 
 [CF-3g evidence and #201 checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
 cover scoped recovery, serialized updates, owner validation and stale exits.
-Local .NET 10 Release passed 448 with 12 skips. The 83 Python checks
-passed outside the sandbox after one installer mode failure inside.
-The rebuilt host passed the Pi #84 matrices for independent profiles
-and the same-profile restart check. Repository and diff checks passed.
-Next verify draft CI. No production activation or pin change.
+Review of [#269](https://github.com/psmfd/FingerTrap/pull/269) at 3cc5419
+led to per-entry handling of partial tree failures and refusal to expose
+an unregistered pane. Local .NET 10 Release passed 451 with 12 skips.
+Both Pi #84 profiles and all six shared-registry checks passed on the
+rebuilt Apple Silicon host. Root reuse across upgrades requires verified
+drain before managed activation. No production pin or activation change.
+Next check the pushed revision with gh pr checks 269 --repo psmfd/FingerTrap
+and verify CodeRabbit threads before merge.
 
 ## CF-3f · 2026-12-21 · #201 runtime discovery qualification
 

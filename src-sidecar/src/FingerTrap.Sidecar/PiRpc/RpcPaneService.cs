@@ -150,24 +150,21 @@ internal sealed class RpcPaneService : IAsyncDisposable
             throw;
         }
 
-        var entry = new PaneEntry(client);
+        // Register before exposing the pane to commands or exit pumps.
+        // A failed write must leave no active, untracked session.
+        var entry = new PaneEntry(client) { ChildPid = client.ProcessId };
+        if (_childRegistry is null || client.ProcessStartTimeUtc is not DateTime childStart
+            || !_childRegistry.Register(entry.ChildPid, childStart, sessionId))
+        {
+            await client.DisposeAsync().ConfigureAwait(false);
+            throw new InvalidOperationException("Could not register RPC child for crash recovery. Check registry access and retry.");
+        }
+
         if (!_sessions.TryAdd(sessionId, entry))
         {
             await client.DisposeAsync().ConfigureAwait(false);
+            _childRegistry.Unregister(entry.ChildPid, childStart);
             throw new InvalidOperationException($"rpc pane '{sessionId}' is already active");
-        }
-
-        // Record before the pumps start (#124): if the child exits
-        // immediately, PumpExitAsync's Unregister must find the entry already
-        // present. Captured pid/start are read now, while the child is alive.
-        entry.ChildPid = client.ProcessId;
-        if (client.ProcessStartTimeUtc is DateTime childStart)
-        {
-            _childRegistry?.Register(client.ProcessId, childStart, sessionId);
-        }
-        else
-        {
-            Console.Error.WriteLine("fingertrap-sidecar: rpc child identity unavailable; crash recovery registration skipped");
         }
 
         entry.PumpTask = Task.Run(() => PumpEventsAsync(sessionId, client), CancellationToken.None);

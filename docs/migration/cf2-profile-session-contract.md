@@ -241,3 +241,15 @@ probes. A forced crash during a billed operation has not been exercised.
 Keep [#201](https://github.com/psmfd/FingerTrap/issues/201) open through the
 remaining integration work. No production selection or SDK adoption follows
 from this checkpoint.
+
+### Recovery before replacing a managed host
+
+Qualification uses fresh storage. Before reusing an application root across
+a runtime change, upgrade or rollback, stop new launches and drain every
+pane under the original host. Verify the original registry is empty and no
+child or descendant remains. After an interruption, retain the original
+host and profile/runtime selection for recovery. If cleanup cannot be
+verified, require operator reconciliation before reuse. A replacement
+cannot recover records from another scope or an older registry layout.
+Never copy or retag records to authorize termination. Persistent managed
+activation requires a tested drain or handoff across these transitions.
