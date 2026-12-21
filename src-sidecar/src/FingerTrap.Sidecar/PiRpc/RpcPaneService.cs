@@ -123,6 +123,9 @@ internal sealed class RpcPaneService : IAsyncDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         cancellationToken.ThrowIfCancellationRequested();
 
+        if (!RpcChildRegistry.IsValidSessionId(sessionId))
+            throw new ArgumentException("RPC session ID must be nonblank, at most 256 UTF-16 code units and free of control characters.", nameof(sessionId));
+
         var context = _launchResolver.Resolve(_piSettings, rpc: true, options.RequestedPath,
             options.Cwd, options.SessionPath, options.Env, cancellationToken);
 
@@ -157,7 +160,7 @@ internal sealed class RpcPaneService : IAsyncDisposable
             || !_childRegistry.Register(entry.ChildPid, childStart, sessionId))
         {
             await client.DisposeAsync().ConfigureAwait(false);
-            throw new InvalidOperationException("Could not register RPC child for crash recovery. Check registry access and retry.");
+            throw new InvalidOperationException("Could not register RPC child for crash recovery. Retry after contention clears. If this persists, verify registry access and reconcile live children before repair.");
         }
 
         if (!_sessions.TryAdd(sessionId, entry))

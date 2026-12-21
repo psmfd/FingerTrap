@@ -95,6 +95,19 @@ public sealed class RpcPaneServiceTests
     private const string HelloLine =
         """{"type":"hello","piVersion":"0.84.2","protocol":1,"capabilities":["extension_ui","queue_modes","fork","get_commands","list_sessions"]}""";
 
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("bad\nkey")]
+    [InlineData(null)]
+    public async Task Spawn_InvalidSessionId_RejectsBeforeLaunch(string? id)
+    {
+        await using var service = new RpcPaneService();
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => service.SpawnAsync(
+            id ?? new string('x', 257), new(Cwd: null, SessionPath: null, Env: null, RequestedPath: "/missing/pi"),
+            TestContext.Current.CancellationToken));
+        Assert.Equal("sessionId", error.ParamName);
+    }
+
     [Fact]
     public async Task Spawn_LockedRegistry_RejectsPaneAndAllowsRetry()
     {
@@ -103,6 +116,8 @@ public sealed class RpcPaneServiceTests
         {
             var path = Path.Combine(root.FullName, "registry.json");
             await using var service = new RpcPaneService(childRegistry: new RpcChildRegistry(path));
+            var sink = new CollectingSink();
+            service.AttachSink(sink);
             Task Spawn() => SpawnFakePiAsync(service, "retry", Step("writeLine", HelloLine), Step("waitForEof", true));
             using (File.Open(path + ".lock", FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
             {
@@ -112,6 +127,11 @@ public sealed class RpcPaneServiceTests
             }
             await Spawn();
             Assert.Contains("retry", File.ReadAllText(path), StringComparison.Ordinal);
+
+            // The exit pump releases the registry lock before notifying the sink.
+            await service.KillAsync("retry", TestContext.Current.CancellationToken);
+            Assert.Equal("retry", (await sink.WaitForExitAsync()).SessionId);
+            Assert.Equal("[]", File.ReadAllText(path));
         }
         finally
         {

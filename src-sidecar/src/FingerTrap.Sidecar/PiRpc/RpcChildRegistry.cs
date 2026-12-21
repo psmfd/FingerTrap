@@ -240,8 +240,10 @@ internal sealed class RpcChildRegistry
         entry.Pid > 0 && entry.OwnerPid > 0 && entry.Pid != entry.OwnerPid
         && entry.StartTimeUtcTicks > 0 && entry.StartTimeUtcTicks <= DateTime.MaxValue.Ticks
         && entry.OwnerStartTimeUtcTicks > 0 && entry.OwnerStartTimeUtcTicks <= DateTime.MaxValue.Ticks
-        && !string.IsNullOrWhiteSpace(entry.SessionId) && entry.SessionId.Length <= 256
-        && !entry.SessionId.Any(char.IsControl);
+        && IsValidSessionId(entry.SessionId);
+
+    internal static bool IsValidSessionId(string? id) =>
+        !string.IsNullOrWhiteSpace(id) && id.Length <= 256 && !id.Any(char.IsControl);
 
     private static void ReportInvalidState() =>
         Console.Error.WriteLine("fingertrap-sidecar: orphan recovery skipped invalid or unreadable registry data");

@@ -4209,3 +4209,35 @@ rebuilt Apple Silicon host. Root reuse across upgrades requires verified
 drain before managed activation. No production pin or activation change.
 Next check the pushed revision with gh pr checks 269 --repo psmfd/FingerTrap
 and verify CodeRabbit threads before merge.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g · #269 fixes committed and pushed as 50528c8 after the secret scan
+passed. Local suite passed 451 with 12 skips, both hosted profiles and all
+six shared checks passed. CI and review pending. Run gh pr checks 269
+--repo psmfd/FingerTrap and inspect outstanding threads. No activation.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · Windows job 156983981360 at 50528c8 failed in temporary
+directory deletion while the exit pump held registry.json.lock. Await the
+post-unregister exit notification and assert an empty registry before
+teardown. Rerun the suite and verify Windows on the updated PR.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+CF-3g #269 · Synchronized exit test passed locally (451 passed, 12 skipped).
+Review at 50528c8 confirmed the cleanup race and highlighted persistent
+registry failures and invalid session IDs. Validate IDs before spawn,
+document operator recovery and improve the error. Retest suite, host and CI.
+
+## CF-3g · 2026-12-21 · #201 RPC child recovery
+
+[CF-3g checkpoint](cf2-profile-session-contract.md#cf-3g-rpc-child-recovery)
+and [operator guidance](../rpc-contract.md#sidecar-rpc-pane-recovery)
+cover PR #269. Follow-up to 50528c8 validates IDs before launch, documents
+persistent recovery failures and synchronizes Windows test cleanup.
+Local .NET 10 Release passed 454 with 12 skipped. Rebuilt Apple Silicon
+host passed both profiles and six shared checks. Repository checks passed.
+Next run gh pr checks 269 --repo psmfd/FingerTrap and verify the Windows
+job and CodeRabbit review. No production activation or pin change.
