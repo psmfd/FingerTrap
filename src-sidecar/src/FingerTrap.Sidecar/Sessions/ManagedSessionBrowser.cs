@@ -16,7 +16,7 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
         var next = new Dictionary<string, Binding>(StringComparer.Ordinal);
         lock (_gate) _current = next;
 
-        var (rows, versions) = await ScanAsync(token).ConfigureAwait(false);
+        var (rows, versions, _) = await ScanAsync(token).ConfigureAwait(false);
         var refs = rows.ToDictionary(r => r.SessionPath!,
             _ => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), StringComparer.Ordinal);
         var projected = new List<SessionSummary>();
@@ -41,7 +41,14 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
         return new SessionsListResult(projected, projected.Count, 0);
     }
 
-    public async Task ValidateAsync(string reference, CancellationToken token)
+    public Task ValidateAsync(string reference, CancellationToken token) =>
+        ResolveAsync(reference, claim: false, token);
+
+    // Internal only. Neither the RPC response nor the listing contains history.
+    internal async Task<ManagedSessionHistory> TakeHistoryAsync(string reference, CancellationToken token) =>
+        await ResolveAsync(reference, claim: true, token).ConfigureAwait(false) ?? throw InvalidReference();
+
+    private async Task<ManagedSessionHistory?> ResolveAsync(string reference, bool claim, CancellationToken token)
     {
         Binding binding;
         lock (_gate)
@@ -50,7 +57,10 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
             binding = found;
         }
 
-        var (rows, versions) = await ScanAsync(token).ConfigureAwait(false);
+        var (rows, versions, bytes) = await ScanAsync(token, claim ? binding.Path : null).ConfigureAwait(false);
+        // The listing parser deliberately tolerates broken lines. A transfer
+        // must reject ambiguous framing rather than silently omit history.
+        if (claim && (bytes is null || !ManagedSessionHistory.IsFramed(bytes, token))) throw InvalidReference();
         var row = rows.SingleOrDefault(r => r.SessionPath == binding.Path);
         lock (_gate)
         {
@@ -60,17 +70,28 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
             {
                 throw InvalidReference();
             }
+
+            token.ThrowIfCancellationRequested();
+            if (!claim) return null;
+            _current.Remove(reference);
+            return new ManagedSessionHistory(discovery.Profile.Id, discovery.Profile.RuntimeId,
+                discovery.Workspace, binding.Id, binding.Version.Digest, bytes!);
         }
     }
 
-    private async Task<(IReadOnlyList<SessionSummary>, Dictionary<string, ProfileDiscovery.Version>)>
-        ScanAsync(CancellationToken token)
+    private async Task<(IReadOnlyList<SessionSummary>, Dictionary<string, ProfileDiscovery.Version>, byte[]?)>
+        ScanAsync(CancellationToken token, string? selected = null)
     {
         var versions = new Dictionary<string, ProfileDiscovery.Version>(StringComparer.Ordinal);
         try
         {
-            var rows = await discovery.ListSessionsAsync(token, versions.Add).ConfigureAwait(false);
-            return (rows, versions);
+            byte[]? history = null;
+            var rows = await discovery.ListSessionsAsync(token, (path, version, bytes) =>
+            {
+                versions.Add(path, version);
+                if (path == selected) history = bytes;
+            }).ConfigureAwait(false);
+            return (rows, versions, history);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {

@@ -1,13 +1,19 @@
+## CF-3j · 2026-12-21 · #201 verified history snapshot
+
+[#271](https://github.com/psmfd/FingerTrap/pull/271) merged at 87734a8.
+[CF-3j](cf2-profile-session-contract.md#cf-3j-verified-history-snapshot)
+adds a one-time sidecar snapshot. The test child received the original
+bytes after path replacement. .NET 10 Release passed 465 with 12 skipped.
+The rebuilt Apple Silicon host passed CF-3i with both real Pi profiles
+and resume refusals. Repository and diff checks passed. Next verify draft
+CI on dev. Live resume needs a trusted receiver and a write policy.
+No production activation, public IPC change or runtime pin change.
+
 ## CF-3i · 2026-12-21 · #201 hosted meter sessions
 
-[#270](https://github.com/psmfd/FingerTrap/pull/270) merged at d9b8930.
-[CF-3i](cf2-profile-session-contract.md#cf-3i-hosted-meter-sessions)
-fixed discovery of Pi's flat files. Two hosted runs matched for alpha
-and beta. The pane-ID substitution failed as intended. Direct meters,
-shared registry and PTY/RPC checks passed. Local .NET 10 Release passed
-457 with 12 skipped, Python passed 87 and repository checks passed.
-Next verify draft CI against dev. Actual resume requires a verified
-handoff to Pi. No production activation or pin change.
+[#271](https://github.com/psmfd/FingerTrap/pull/271) merged at 87734a8.
+All 23 CI checks passed. CodeRabbit reported no actionable findings.
+See the [hosted results](cf2-profile-session-contract.md#cf-3i-hosted-meter-sessions).
 
 ## CF-3h · 2026-12-21 · #201 controlled Pi meters
 

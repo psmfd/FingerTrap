@@ -31,6 +31,14 @@ internal static class Program
 
     private static int Main(string[] args)
     {
+        if (args is ["--history-digest"])
+        {
+            // Test sink only. No source path, history text or session ID on stdout.
+            using var input = Console.OpenStandardInput();
+            Console.WriteLine(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(input)));
+            return 0;
+        }
+
         if (args.Length == 2 && args[0] == "--observe")
         {
             LaunchObservation.Write(args[1], includeChild: false);

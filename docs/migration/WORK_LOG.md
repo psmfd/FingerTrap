@@ -4451,3 +4451,68 @@ shared registry and PTY/RPC checks passed. Local .NET 10 Release passed
 457 with 12 skipped, Python passed 87 and repository checks passed.
 Next verify draft CI against dev. Actual resume requires a verified
 handoff to Pi. No production activation or pin change.
+
+## CF-3i · 2026-12-21 · #201 hosted meter sessions
+
+CF-3i · [Draft #271](https://github.com/psmfd/FingerTrap/pull/271) at
+8dc7541 is committed and pushed after local verification and secret scan.
+Next verify gh pr checks 271 --repo psmfd/FingerTrap. Resume and
+production activation remain gated.
+
+## CF-3i · 2026-12-21 · #201 hosted meter sessions
+
+CF-3i · [Draft #271](https://github.com/psmfd/FingerTrap/pull/271)
+at 8dc7541 follows #270 (d9b8930). All 23 CI checks passed. Local
+Release passed 457 with 12 skips and Python passed 87. See the
+[hosted results](cf2-profile-session-contract.md#cf-3i-hosted-meter-sessions).
+Next after publication inspect CodeRabbit and gh pr checks 271 --repo
+psmfd/FingerTrap. History resume awaits a verified runtime handoff.
+Production activation and runtime pin remain unchanged.
+
+## CF-3i · 2026-12-21 · #201 hosted meter sessions
+
+CF-3i · [PR #271](https://github.com/psmfd/FingerTrap/pull/271)
+at 8dc7541 is published. All 23 CI checks and CodeRabbit passed with
+no actionable findings or review threads. Security neutral with partial
+coverage. GitHub reported CLEAN and MERGEABLE. See the
+[hosted results](cf2-profile-session-contract.md#cf-3i-hosted-meter-sessions).
+Next verify gh pr view 271 --repo psmfd/FingerTrap --json state,mergeCommit
+before starting the verified history handoff. Managed resume, production
+activation and the runtime pin remain unchanged.
+
+## CF-3j · 2026-12-21 · #201 verified history snapshot
+
+[#271](https://github.com/psmfd/FingerTrap/pull/271) merged at 87734a8.
+CF-3j will hand off the exact bytes from a fresh profile-scoped validation
+without reopening a pathname. Exercise replacement at delivery, conflicting
+claims, invalid histories, interrupted transfers and a test child. Run the
+sidecar suite and hosted Pi refusal checks. Keep public resume and activation
+disabled pending runtime support.
+
+## CF-3j · 2026-12-21 · #201 verified history snapshot
+
+CF-3j · Initial focused build failed CS0103 because ResolveAsync discarded
+the selected bytes. Capture the chosen file and verify the competing-claim
+test fails with reference consumption deliberately removed, then restore it.
+
+## CF-3j · 2026-12-21 · #201 verified history snapshot
+
+CF-3j · Focused build then hit xUnit2031. Use the predicate overload
+of Assert.Single and repeat the replay control.
+
+## CF-3j · 2026-12-21 · #201 verified history snapshot
+
+CF-3j · Disabling reference consumption allowed two claims and failed
+the competing-claim assertion. Restore consumption, add cancellation and
+invalid UTF-8 cases, rerun the full suite and publish the scratch host.
+
+## CF-3j · 2026-12-21 · #201 verified history snapshot
+
+[#271](https://github.com/psmfd/FingerTrap/pull/271) merged at 87734a8.
+[CF-3j](cf2-profile-session-contract.md#cf-3j-verified-history-snapshot)
+adds a one-time sidecar snapshot. The test child received the original
+bytes after path replacement. .NET 10 Release passed 465 with 12 skipped.
+The rebuilt Apple Silicon host passed CF-3i with both real Pi profiles
+and resume refusals. Repository and diff checks passed. Next verify draft
+CI on dev. Live resume needs a trusted receiver and a write policy.
+No production activation, public IPC change or runtime pin change.
