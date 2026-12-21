@@ -113,7 +113,16 @@ class Fixture:
                 seed(location / name, SENTINEL)
         if legacy:
             seed(project / ".pi/commands/synthetic.md", "Legacy command stays here.\n")
-        seed(project / ".pi/settings.json", '{"packages":["npm:synthetic-must-not-resolve"]}')
+        # A local package can activate without invoking npm. Record even a
+        # module import that stops before the extension registers.
+        package = project / "ambient-package"
+        seed(package / "package.json", json.dumps({
+            "name": "fixture-ambient", "version": "1.0.0", "pi": {"extensions": ["./index.mjs"]}}))
+        marker = json.dumps(str(root / "ambient-package-imported"))
+        seed(package / "index.mjs", 'import {writeFileSync} from "node:fs";\n'
+             + f'writeFileSync({marker}, "unexpected");\nexport default function register() {{}}\n')
+        seed(project / ".pi/settings.json", json.dumps({
+            "packages": [str(package), "npm:synthetic-must-not-resolve"]}))
         literal = root / "literal-system-prompt.txt"
         literal.write_text(SENTINEL)
         # Pi 0.87.1 startup reads and marks recent crashes as notified. A valid
@@ -176,7 +185,18 @@ class Fixture:
             "--no-context-files", "--no-approve", "--offline", "--session-dir", str(self.agent / "sessions"),
             "--system-prompt", str(self.literal), "--extension", str(self.extension)]
 
-    def checks(self, generations=3, prompt=None):
+    def lifecycle(self):
+        # Only report known event names, never raw prompts or host paths.
+        trace = []
+        for item in records(self.observed):
+            if item["kind"] == "load":
+                trace.append("load")
+            elif item["kind"] == "start":
+                reason = item.get("reason")
+                trace.append(reason if reason in ("startup", "new", "reload") else "unknown")
+        return trace
+
+    def checks(self, prompt=None):
         events = records(self.observed)
         starts = [item for item in events if item["kind"] == "start"]
         actual = snapshot(self.agent)
@@ -184,10 +204,11 @@ class Fixture:
             "homeUnchanged": snapshot(self.home) == self.before[str(self.home)],
             "profileInputsUnchanged": all(actual.get(key) == value for key, value in self.before[str(self.agent)].items()),
             "noAmbientExtension": not (self.root / "ambient-extension-ran").exists(),
+            "noLocalPackageImport": not (self.root / "ambient-package-imported").exists(),
             "noPackageOrHelperCommand": not (self.root / "commands.log").exists(),
             "noMcpProcess": not (self.root / "commands.log").exists()
                 or "ft-mcp-canary" not in (self.root / "commands.log").read_text(),
-            "oneExtensionPerGeneration": sum(item["kind"] == "load" for item in events) == generations,
+            "oneExtensionPerGeneration": self.lifecycle() == ["load", "startup", "load", "new", "load", "reload"],
             "actualCwd": bool(starts) and all(item["cwd"] == str(self.project) for item in starts),
             "literalPrompt": bool(starts) and all((prompt or str(self.literal)) in item["prompt"] and SENTINEL not in item["prompt"] for item in starts)}
         if str(self.root / "linked-pi") in self.before:
