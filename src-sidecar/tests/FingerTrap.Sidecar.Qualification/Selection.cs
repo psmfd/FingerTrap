@@ -9,9 +9,9 @@ internal static class Selection
 {
     internal static PiLaunchContextResolver Load(string[] args, PiSettings? settings)
     {
-        if (args.Length != 7 || settings is not { Mode: "managed", ProfileId: not null, RuntimeId: not null })
+        if (args.Length is not (7 or 8) || settings is not { Mode: "managed", ProfileId: not null, RuntimeId: not null })
         {
-            throw new ArgumentException("qualification requires app-root, artifact-root, descriptor, digest, revision, tools-root, settings fixture and managed settings");
+            throw new ArgumentException("qualification requires app-root, artifact-root, descriptor, digest, revision, tools-root, settings fixture, managed settings and optional workspace");
         }
 
         using var definition = JsonDocument.Parse(JsonSerializer.Serialize(new

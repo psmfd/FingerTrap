@@ -13,7 +13,7 @@
     "extensions/token-meter/state.ts": "d1fdf7103d5d55433d4d808958de50b6877517ae55b000ea7af59d596f2ad3e4",
     "extensions/token-meter/tiers.json": "d72c4d1cff0207cc737b40d4e58205bb0d0a528849726fa79a2d70ead9e98ab7",
     "extensions/token-meter/types.ts": "a737c9b3adfb88199a87ba800dbdbc3a5bae29950624cbc556b6fef8fd37dc4a",
-    "meters.ts": "845b91c04ed39ae16b049854070ca6637b97442aaa272e284e339102a22ce41c",
+    "meters.ts": "505c0d3a1b418db6981eb67855bdc4aefe843fbd308c479374913747b239fcf5",
     "runtime": "directory",
     "runtime/child-meters.ts": "5f924438b439b4108dfea7813a47e190815872dee2a54807f305ff5c3bf0b12e",
     "runtime/profile-files.ts": "96abcf3c7844c9a3945175a60b40bbf0dd20cfed02a008114add4132a1a4ed01",
@@ -21,8 +21,9 @@
     "runtime/profile.ts": "a633563428c0f1e1494829252f997801cf751e97b0d1339f4a74ff318b3e65ed",
     "runtime/repository-identity.ts": "3285a4ac9c5cba2c117a8438b3b5481f03a8c4699aefea8b4026e6ee54f868a6"
   },
+  "stagingSha256": "40f662104b67b038c901b91757401730e89bb97c837ab15230eaf93c7b291c4a",
   "helperSha256": "18878dd77bd23d25861511d8694f276556a2620d1ae409a292bb5978a79c7ae8",
-  "qualifierSha256": "09c86ae0623b1803119adf43e437ade9a13c0fdfa4153c95f45beb780de0ed8e",
+  "qualifierSha256": "3a511b65cf03a4f5647ed85dd6214e0d005e96145be1125ad270b1ded2b52075",
   "launchesPerProfile": 2,
   "verifiedRows": {
     "app/profiles/alpha/agent/extensions/cache-meter/turns.jsonl": 2,

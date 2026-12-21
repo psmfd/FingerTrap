@@ -51,3 +51,19 @@ class MeterEvidence(unittest.TestCase):
         meters.seed(self.root / "app/profiles/disabled/agent/extensions/extra.jsonl", self.token_row)
         with self.assertRaisesRegex(ValueError, "unexpected"):
             meters.verify(self.root, "disabled", 1, {})
+
+    def test_hosted_restart_requires_both_real_session_ids(self):
+        agent = self.root / "app/profiles/alpha/agent"
+        first = self.token.with_name("first.jsonl")
+        self.token.rename(first)
+        previous = meters.verify_logs(agent, "alpha", {"first": 1}, {})
+        counts = {"first": 1, "second": 1}
+        meters.seed(self.cache, self.cache_row * 2)
+        meters.seed(self.token, self.token_row)
+        with self.assertRaisesRegex(ValueError, "unexpected"):
+            meters.verify_logs(agent, "alpha", counts, previous)
+        self.token.rename(first.with_name("second.jsonl"))
+        meters.verify_logs(agent, "alpha", counts, previous)
+        meters.seed(first, self.token_row * 2)
+        with self.assertRaisesRegex(ValueError, "duplicated"):
+            meters.verify_logs(agent, "alpha", counts, previous)

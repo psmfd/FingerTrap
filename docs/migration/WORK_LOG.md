@@ -4372,3 +4372,82 @@ passed twice with identical evidence. All 86 Python tests and repository
 checks passed. Four live negative controls failed as intended. Next verify
 draft CI against dev. Hosted meter selection and history resume remain
 open. No production activation, provider access or pin change.
+
+## CF-3h · 2026-12-21 · #201 controlled Pi meters
+
+CF-3h · [Draft #270](https://github.com/psmfd/FingerTrap/pull/270) at
+b372899 follows #269 (8cf6a8d). Local controlled qualification passed
+twice with identical reports, 86 Python tests passed. Next check
+gh pr checks 270 --repo psmfd/FingerTrap. No activation or pin change.
+
+## CF-3h · 2026-12-21 · #201 controlled Pi meters
+
+CF-3h · [Draft #270](https://github.com/psmfd/FingerTrap/pull/270) at
+b372899 follows #269 (8cf6a8d). All 22 draft checks passed. Direct Pi
+qualification passed twice, 86 Python tests passed. Reproduce via the
+[CF-3h checkpoint](cf2-profile-session-contract.md#cf-3h-controlled-pi-meter-qualification).
+Next after publication inspect CodeRabbit and gh pr checks 270 --repo
+psmfd/FingerTrap before merge. Hosted meter binding and history resume
+remain open. No activation or production pin change.
+
+## CF-3h · 2026-12-21 · #201 controlled Pi meters
+
+CF-3h · [PR #270](https://github.com/psmfd/FingerTrap/pull/270) at
+b372899 is published. All 22 CI checks and CodeRabbit passed, security
+neutral with partial coverage. No actionable comments or open threads.
+Direct RPC qualification passed twice and 86 Python tests passed. Next
+verify gh pr view 270 --repo psmfd/FingerTrap --json state,mergeCommit
+before testing hosted meter selection. History resume and production
+activation remain gated. No pin change.
+
+## CF-3i · 2026-12-21 · #201 hosted meter sessions
+
+[#270](https://github.com/psmfd/FingerTrap/pull/270) merged at d9b8930.
+CF-3i will exercise real session IDs in two concurrent profiles through
+the qualification sidecar, restart and relist, and check the managed
+resume refusal. Run the published test host, negative controls, prior
+direct fixture and repository suites. No activation or runtime pin change.
+
+## CF-3i · 2026-12-21 · #201 hosted meter sessions
+
+CF-3i · A managed-v1 turn wrote sessions/<timestamp>_<id>.jsonl.
+ProfileFiles scans only child directories. Add a failing mixed-layout
+discovery test, then include flat sessions under the same limits and
+identity checks. Verify actual managed listings in the qualification host.
+
+## CF-3i · 2026-12-21 · #201 hosted meter sessions
+
+CF-3i · Regression failed as expected on d9b8930 with only nested
+returned. Add flat discovery and a test-only workspace argument to load
+the existing managed browser. Run Release suite and publish a scratch host.
+
+## CF-3i · 2026-12-21 · #201 hosted meter sessions
+
+CF-3i · .NET 10 Release passed 457 with 12 skipped, including mixed
+layouts and duplicate ID refusal. Published the test host to scratch.
+Next run two concurrent RPC profiles through two launches, match session
+IDs to logs and listings, and check PTY/RPC resume refusals.
+
+## CF-3i · 2026-12-21 · #201 hosted meter sessions
+
+CF-3i · Direct Pi rerun passed. First hosted probe reached prompt but
+parsed StreamJsonRpc notification parameters as a map. Read the single
+positional payload and rerun the restart/list/refusal matrix.
+
+## CF-3i · 2026-12-21 · #201 hosted meter sessions
+
+CF-3i · Two real hosted profiles passed two launches each, including
+session ID matching, fresh listing and both stale and validated PTY/RPC
+refusals. Next consolidate log verification, add mutation controls and
+repeat direct, hosted and prior shared-registry qualification.
+
+## CF-3i · 2026-12-21 · #201 hosted meter sessions
+
+[#270](https://github.com/psmfd/FingerTrap/pull/270) merged at d9b8930.
+[CF-3i](cf2-profile-session-contract.md#cf-3i-hosted-meter-sessions)
+fixed discovery of Pi's flat files. Two hosted runs matched for alpha
+and beta. The pane-ID substitution failed as intended. Direct meters,
+shared registry and PTY/RPC checks passed. Local .NET 10 Release passed
+457 with 12 skipped, Python passed 87 and repository checks passed.
+Next verify draft CI against dev. Actual resume requires a verified
+handoff to Pi. No production activation or pin change.

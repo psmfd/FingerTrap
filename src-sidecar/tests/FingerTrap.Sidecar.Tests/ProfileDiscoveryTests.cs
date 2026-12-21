@@ -29,6 +29,21 @@ public sealed class ProfileDiscoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task ExplicitSessionDirectory_IncludesFlatAndNestedFilesWithoutAmbiguousIds()
+    {
+        var profile = Profile("alpha");
+        WriteSession(profile.SessionsDir, Workspace, "flat", ".");
+        WriteSession(profile.SessionsDir, Workspace, "nested", "workspace");
+        WriteSession(profile.SessionsDir, _app, "other", ".");
+        var discovery = new ProfileDiscovery(profile, Workspace);
+        var rows = await discovery.ListSessionsAsync(Token);
+        Assert.Equal(["flat", "nested"], rows.Select(row => row.Id).Order(StringComparer.Ordinal));
+
+        WriteSession(profile.SessionsDir, Workspace, "flat", "workspace");
+        await Assert.ThrowsAsync<InvalidDataException>(() => discovery.ListSessionsAsync(Token));
+    }
+
+    [Fact]
     public async Task ParentMustBelongToTheListedWorkspaceAndProfile()
     {
         var alpha = Profile("alpha");

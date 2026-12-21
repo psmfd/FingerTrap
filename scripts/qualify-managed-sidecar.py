@@ -17,6 +17,7 @@ import subprocess
 import tempfile
 import threading
 
+from pi_meter_fixture import stage, verify_logs
 from pi_startup_fixture import Fixture, digest, probe_extension, reap, records, seed, snapshot, wait_until
 
 
@@ -249,6 +250,72 @@ def shared_registry(executable, root, artifact, descriptor, descriptor_sha, revi
     return {"checks": checks, "passed": all(checks.values())}
 
 
+def listed(host, expected):
+    rows = host.require("sessions/list", {})["sessions"]
+    if len(rows) != len(expected) or {row["id"] for row in rows} != expected:
+        raise ValueError("managed listing differs from observed Pi sessions")
+    if any(row.get("sessionPath") or row.get("parentSessionPath") or not row.get("sessionRef")
+           or row["cwdMissing"] for row in rows):
+        raise ValueError("invalid managed session projection")
+    return {row["id"]: row["sessionRef"] for row in rows}
+
+
+def check_refusal(host, project, reference, expected):
+    for method in ("rpc/spawn", "pty/spawn"):
+        request = {"sessionId": "resume", "cwd": str(project), "sessionRef": reference}
+        if method == "pty/spawn":
+            request.update(kind="pi", cols=100, rows=30)
+        result = host.call(method, request)
+        if expected not in result.get("error", {}).get("message", ""):
+            raise ValueError(f"{method} did not return expected resume refusal: {result.get('error')}")
+
+
+def hosted_profile(executable, root, selection, profile, ready):
+    app, project = root / "app", root / "project"
+    home = root / profile
+    agent = app / "profiles" / profile / "agent"
+    config = settings(home, profile)
+    seed(home / ".pi/agent/settings.json", "{}")
+    before = snapshot(home / ".pi")
+    ids, previous = set(), {}
+    pane = {"sessionId": "same-pane"}
+    tools = root / "tools"
+    for generation in range(2):
+        host = Host(executable, [*selection, str(tools), str(config), str(project)], home)
+        try:
+            if generation:
+                check_refusal(host, project, reference, "Managed session unavailable")
+                restored = listed(host, ids)
+                check_refusal(host, project, restored[key], "Managed resume is not enabled")
+            host.require("rpc/spawn", {**pane, "cwd": str(project)})
+            state = host.require("rpc/getState", pane)
+            key = state["data"]["sessionId"]
+            if not key or key in ids:
+                raise ValueError("new launch did not create a fresh session")
+            ids.add(key)
+            ready.wait(timeout=30)
+            if not host.require("rpc/setModel", {**pane, "provider": "fixture", "modelId": profile})["success"]:
+                raise ValueError("synthetic model selection failed")
+            if not host.require("rpc/prompt", {**pane, "message": "meter check"})["success"]:
+                raise ValueError("synthetic prompt failed")
+            wait_until(lambda: any(event["method"] == "rpc/event"
+                and event["params"][0].get("eventType") == "agent_settled" for event in host.notifications), host.child)
+            message = host.require("rpc/getMessages", pane)["data"]["messages"][-1]
+            if (message.get("role"), message.get("model"), message.get("stopReason")) != ("assistant", profile, "stop"):
+                raise ValueError("missing hosted assistant message")
+            host.require("rpc/kill", pane)
+            wait_until(lambda: any(event["method"] == "rpc/exit" and event["params"][0]["sessionId"] == pane["sessionId"]
+                                   for event in host.notifications), host.child)
+            reference = listed(host, ids)[key]
+        finally:
+            host.close()
+        if host.child.returncode or before != snapshot(home / ".pi"):
+            raise ValueError("unclean shutdown or operator write")
+        previous = verify_logs(agent, profile, dict.fromkeys(ids, 1), previous)
+    return {"profile": profile, "sessions": len(ids), "relisted": True,
+            "staleReferenceRejected": True, "validatedResumeBlocked": True, "passed": True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", type=Path, required=True)
@@ -257,9 +324,12 @@ def main():
     parser.add_argument("--binary-sha256", required=True)
     parser.add_argument("--source-revision", required=True)
     parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--meters", action="store_true", help="qualify hosted RPC meter sessions and listing")
     parser.add_argument("--shared-registry", action="store_true",
         help="also check simultaneous sidecars and restart in the same profile")
     args = parser.parse_args()
+    if args.meters and args.shared_registry:
+        parser.error("meter and shared registry fixtures require separate selections")
     if digest(args.host) != args.host_sha256 or digest(args.runtime / "pi") != args.binary_sha256:
         parser.error("independently selected executable digest mismatch")
     if len(args.source_revision) != 40:
@@ -272,22 +342,40 @@ def main():
         artifact, app = root / "runtime", root / "app"
         shutil.copytree(args.runtime, artifact)
         app.mkdir()
-        (artifact / "qualification-probe.mjs").write_text(probe_extension(
-            'process.env.PI_CODING_AGENT_DIR + "/probe-" + (process.argv.includes("rpc") ? "rpc" : "pty") + ".jsonl"'))
+        if args.meters:
+            (artifact / "selected").mkdir()
+            stage(artifact / "selected")
+            extension = "selected/meters.ts"
+        else:
+            extension = "qualification-probe.mjs"
+            (artifact / "qualification-probe.mjs").write_text(probe_extension(
+                'process.env.PI_CODING_AGENT_DIR + "/probe-" + (process.argv.includes("rpc") ? "rpc" : "pty") + ".jsonl"'))
         descriptor = root / "runtime.json"
         inventory = [{"path": str(path.relative_to(artifact)), "sha256": digest(path)} for path in sorted(artifact.rglob("*")) if path.is_file()]
         descriptor.write_text(json.dumps({"version":2, "runtimeId":"pi-managed-candidate", "forkRevision":args.source_revision,
             "startupPolicy":"managed-v1", "platform":"darwin" if os.uname().sysname == "Darwin" else "linux", "architecture":"arm64" if os.uname().machine == "arm64" else "x64",
-            "executable":"pi", "files":inventory, "extensions":["qualification-probe.mjs"]}))
+            "executable":"pi", "files":inventory, "extensions":[extension]}))
         selected_digest = digest(descriptor)
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-            futures = [pool.submit(run_profile, args.host, root / profile, app, artifact, descriptor,
-                selected_digest, args.source_revision, profile) for profile in ("alpha", "beta")]
+            if args.meters:
+                (root / "tools").mkdir()
+                (root / "project").mkdir()
+                selection = [str(app), str(artifact), str(descriptor), selected_digest, args.source_revision]
+                ready = threading.Barrier(2)
+                futures = [pool.submit(hosted_profile, args.host, root, selection, profile, ready)
+                           for profile in ("alpha", "beta")]
+            else:
+                futures = [pool.submit(run_profile, args.host, root / profile, app, artifact, descriptor,
+                    selected_digest, args.source_revision, profile) for profile in ("alpha", "beta")]
             profiles = [future.result() for future in futures]
         report = {"sourceRevision":args.source_revision, "binarySha256":args.binary_sha256,
             "qualificationHostSha256":args.host_sha256, "nativeCompanionSha256":digest(companion),
             "descriptorSha256":selected_digest, "inventory":inventory, "profiles":profiles,
             "passed":all(profile["passed"] for profile in profiles)}
+        if args.meters:
+            report["qualifierSha256"] = digest(Path(__file__))
+            report["stagingSha256"] = digest(Path(__file__).with_name("pi_meter_fixture.py"))
+            report["helperSha256"] = digest(Path(__file__).with_name("pi_startup_fixture.py"))
         if args.shared_registry:
             result = shared_registry(args.host, root / "shared", artifact, descriptor, selected_digest, args.source_revision)
             report["sharedRegistry"] = result

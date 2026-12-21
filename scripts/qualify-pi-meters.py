@@ -5,27 +5,15 @@ import concurrent.futures
 import json
 from pathlib import Path
 import queue
-import shutil
 import subprocess
 import tempfile
 import threading
 import time
 
 from pi_startup_fixture import digest, reap, seed, snapshot
+from pi_meter_fixture import SCRIPTS, stage, verify_logs
 
-SCRIPTS = Path(__file__).resolve().parent
-SOURCE = SCRIPTS.parent / "packages/agent-runtime"
 PROFILES = ("alpha", "beta", "disabled")
-
-
-def stage(target):
-    for component in ("runtime", "extensions/cache-meter", "extensions/token-meter"):
-        for path in sorted((SOURCE / component).glob("*.ts")):
-            seed(target / component / path.name, path.read_text())
-    tiers = Path("extensions/token-meter/tiers.json")
-    shutil.copyfile(SOURCE / tiers, target / tiers)
-    shutil.copyfile(SCRIPTS / "fixtures/pi-meters.ts", target / "meters.ts")
-    return snapshot(target)
 
 
 def launch(binary, root, profile, ready):
@@ -97,27 +85,8 @@ def launch(binary, root, profile, ready):
 
 def verify(root, profile, count, previous):
     agent = root / "app/profiles" / profile / "agent"
-    token = agent / "extensions/token-meter/sessions/root.jsonl"
-    cache = agent / "extensions/cache-meter/turns.jsonl"
-    expected = set() if profile == "disabled" else {token, cache}
-    if set((agent / "extensions").rglob("*.jsonl")) != expected:
-        raise ValueError(f"{profile}: unexpected meter output")
-    for path in expected:
-        raw = path.read_bytes()
-        if not raw.startswith(previous.get(path, b"")) or not raw.endswith(b"\n"):
-            raise ValueError(f"{profile}: incomplete or rewritten meter log")
-        rows = [json.loads(line) for line in raw.splitlines()]
-        if len(rows) != count:
-            raise ValueError(f"{profile}: missing or duplicated records")
-        usage = {"model": profile, "provider": "fixture", "input": 11 if profile == "alpha" else 22,
-                 "output": 2, "cacheRead": 3, "cacheWrite": 4, "turn": 1}
-        if path == cache:
-            usage["config"] = profile
-        else:
-            usage["totalTokens"] = usage["input"] + 9
-        if any(any(row.get(k) != v for k, v in usage.items()) for row in rows):
-            raise ValueError(f"{profile}: incorrect attribution or usage")
-        previous[path] = raw
+    counts = {} if profile == "disabled" else {"root": count}
+    previous.update(verify_logs(agent, profile, counts, previous))
 
 
 def qualify(binary):
@@ -147,6 +116,7 @@ def qualify(binary):
                 if before != [snapshot(path) for path in protected]:
                     raise ValueError("unexpected project, extension or operator write")
         return {"binarySha256": digest(binary), "sources": inventory,
+                "stagingSha256": digest(SCRIPTS / "pi_meter_fixture.py"),
                 "helperSha256": digest(SCRIPTS / "pi_startup_fixture.py"),
                 "qualifierSha256": digest(Path(__file__)), "launchesPerProfile": 2,
                 "verifiedRows": {str(path.relative_to(root)): len(raw.splitlines())
