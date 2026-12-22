@@ -373,7 +373,7 @@ No session filename, credential or history is passed on the command line.
    identity, changed digest or missing session. A failed check consumes
    the preflight. Pending entries stay in memory.
 
-**Write policy.** No write is authorized. Even a successful rescan can race
+**CF-3l write policy.** No write is authorized by preflight. Even a successful rescan can race
 another writer. Before accepting durable changes, bind the proposed entries
 to the receipt and enforce an atomic comparison and commit across all
 writers, or preserve a separate continuation without replacing the base.
@@ -389,6 +389,53 @@ the two external Pi cases skip in the browser suite on macOS.
 FT_TEST_PI_HISTORY_RECEIVER="$PI_ROOT/.psmfd/qualification/managed-history.ts" \
   dotnet test src-sidecar -c Release -- --filter-class '*ManagedSessionBrowserTests'
 ```
+
+### CF-3m isolated session continuations
+
+The qualification host can save **a new session** after Pi restores the
+base. Pi writes directly to its own session file. A sidecar lock cannot
+serialize those writes, so the host never replaces or appends to that file.
+The original and continuation have independent IDs and each counts toward
+discovery limits. A continuation contains the captured history plus one
+new user message. It has no source path or parent-session pointer.
+
+The trusted host supplies a continuation intent with the expected user
+text and a fresh session UUID. It must retain the UUID before attempting
+the save and reuse it across retries. Only then may the adapter include
+one `proposal` alongside the nonce and receipt. The host checks the role,
+exact text, entry ID, parent at the captured leaf, timestamps and absence
+of additional fields. A read-only handoff rejects a proposal. Checking or
+saving consumes the capability even on failure.
+
+Pi writes `.jsonl` sessions. Host-only continuations use the same v3
+format in `<uuid>.ft-continuation` at the root of the sessions directory.
+The managed browser lists both together. Both share the 200-session and
+200-entry directory caps. The CF-3a 64 MiB budget for Pi files stays
+intact. All host continuations together have a separate 8 MiB budget,
+so the combined scan reads at most 72 MiB. An append within Pi's budget
+cannot consume a continuation reservation. The host serializes its own
+writes. As in CF-3a, the directory tree must be stable and the host must
+be the only writer of continuation files. New files or over-limit writes
+by other processes can still exhaust discovery limits.
+
+The host checks for a free root slot before staging. It flushes the staged
+file, reserves the continuation bytes and a session slot during the rescan,
+then verifies staged content, listing generation and base version. The
+same-directory move without overwrite commits the save. Before the move,
+an interruption leaves at most a staging file. After the move, recovery
+can locate the committed session by the retained UUID even if the caller
+never received the acknowledgement. A repeated publication with that UUID
+fails closed. Reconcile the existing session instead of allocating a new
+ID. The fixture simulates a lost acknowledgement using a retained ID.
+A production intent journal and crash recovery UI remain open.
+
+Repeat the two-profile test above to save, relist with a new browser and
+reopen each continuation in a fresh Pi receiver. The fixture uses synthetic
+messages and no provider. A failed save attempts to remove its staging file.
+A process crash can leave a private temporary file that discovery ignores
+as history but counts toward the directory limit. Recovery, power-loss
+durability, user-visible branch selection and live PTY/RPC integration
+remain open. No public operation enables these saves.
 
 ## Issue 201 acceptance checkpoint
 
@@ -406,6 +453,20 @@ remaining integration work. No production selection or SDK adoption follows
 from this checkpoint.
 
 ### Recovery before replacing a managed host
+
+**Check storage compatibility before rollback.** After draining the host,
+inspect each profile's `agent/sessions` directory for `.ft-continuation`
+files. Sidecars predating CF-3m list only `.jsonl` histories. A successful
+drain does not make the newer files visible in an older browser.
+
+If any continuation exists and the replacement lacks support or its
+compatibility is unknown, preserve the entire original application root,
+the retained save IDs and the matching continuation-aware host and runtime.
+Use fresh storage for the older host. To recover a saved continuation,
+return to the preserved root with the compatible host and original profile
+and workspace, relist, and verify the session against its retained ID.
+Never rename continuations to `.jsonl` or retry with a new ID just because
+the older browser cannot display them.
 
 Qualification uses fresh storage. Before reusing an application root across
 a runtime change, upgrade or rollback, stop new launches and drain every

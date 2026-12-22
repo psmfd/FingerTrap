@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using FingerTrap.Sidecar.Ipc;
+using FingerTrap.Sidecar.Runtime;
 
 namespace FingerTrap.Sidecar.Sessions;
 
@@ -9,6 +10,7 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
 {
     private sealed record Binding(string Path, string Id, ProfileDiscovery.Version Version);
     private readonly Lock _gate = new();
+    private static readonly SemaphoreSlim Publication = new(1, 1);
     private Dictionary<string, Binding> _current = new(StringComparer.Ordinal);
 
     public async Task<SessionsListResult> ListAsync(CancellationToken token)
@@ -77,7 +79,8 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
             var generation = _current;
             return new ManagedSessionHistory(discovery.Profile.Id, discovery.Profile.RuntimeId,
                 discovery.Workspace, binding.Id, binding.Version.Digest, bytes!,
-                cancellation => CheckBaseAsync(binding, generation, cancellation));
+                cancellation => CheckBaseAsync(binding, generation, cancellation),
+                (branch, cancellation) => PublishAsync(binding, generation, branch, cancellation));
         }
     }
 
@@ -94,8 +97,60 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
         }
     }
 
+    private async Task PublishAsync(Binding binding, Dictionary<string, Binding> generation,
+        SessionContinuation branch, CancellationToken token)
+    {
+        // Serialize this host's capacity checks. Independent Pi writers never lose their file.
+        await Publication.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            await CheckBaseAsync(binding, generation, token).ConfigureAwait(false);
+            var stream = discovery.Files.CreateStage(token);
+            var temporary = stream.Name;
+            var published = false;
+            try
+            {
+                await using (stream.ConfigureAwait(false))
+                {
+                    await stream.WriteAsync(branch.Bytes, token).ConfigureAwait(false);
+                    stream.Flush(flushToDisk: true);
+                }
+
+                // The staging file occupies the final directory slot but is invisible to session readers.
+                var (rows, versions, _) = await ScanAsync(token, reservedBytes: branch.Bytes.Length).ConfigureAwait(false);
+                LaunchPaths.RejectLink(temporary);
+                using var handle = SingleLinkFile.Open(temporary, FileShare.Read | FileShare.Delete, out _);
+                if (RandomAccess.GetLength(handle) != branch.Bytes.Length) throw InvalidReference();
+                using var staged = new FileStream(handle, FileAccess.Read);
+                var contents = new byte[branch.Bytes.Length];
+                await staged.ReadExactlyAsync(contents, token).ConfigureAwait(false);
+                if (!branch.Bytes.Span.SequenceEqual(contents)) throw InvalidReference();
+                lock (_gate)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (_current != generation || !versions.TryGetValue(binding.Path, out var version)
+                        || version != binding.Version || rows.Any(row => row.Id == branch.Id)) throw InvalidReference();
+                    discovery.Files.Publish(temporary, branch, token);
+                    published = true;
+                }
+            }
+            finally
+            {
+                if (!published) File.Delete(temporary);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            throw InvalidReference();
+        }
+        finally
+        {
+            Publication.Release();
+        }
+    }
+
     private async Task<(IReadOnlyList<SessionSummary>, Dictionary<string, ProfileDiscovery.Version>, byte[]?)>
-        ScanAsync(CancellationToken token, string? selected = null)
+        ScanAsync(CancellationToken token, string? selected = null, int reservedBytes = 0)
     {
         var versions = new Dictionary<string, ProfileDiscovery.Version>(StringComparer.Ordinal);
         try
@@ -105,7 +160,7 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
             {
                 versions.Add(path, version);
                 if (path == selected) history = bytes;
-            }).ConfigureAwait(false);
+            }, reservedBytes).ConfigureAwait(false);
             return (rows, versions, history);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)

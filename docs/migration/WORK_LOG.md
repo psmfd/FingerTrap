@@ -4789,3 +4789,180 @@ status checks passed. GitHub still reported BLOCKED and no CodeQL run or
 analysis for refs/pull/273/head. Next verify CodeQL after publishing this
 checkpoint and review the new head with gh pr checks 273 --repo psmfd/FingerTrap.
 No change to protections, persistence or activation.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · Documentation checkpoint fc5660f pushed to #273. GitHub queued
+all five CodeQL analyses. Next verify final checks and review threads on
+fc5660f31a4c5dcb9b95c1afaac64a1b74941aff. No runtime changes.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · [#273](https://github.com/psmfd/FingerTrap/pull/273) is ready
+for maintainer merge into dev. At fc5660f all 23 CI checks including
+CodeQL passed and GitHub reported CLEAN with no threads. CodeRabbit
+reported no actionable findings on a890539. Follow-up review of the
+documentation-only checkpoint was rate limited (neutral). Next confirm
+gh pr view 273 --repo psmfd/FingerTrap --json state,mergeCommit after
+maintainer merge. Durable writes and managed resume remain disabled.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Verified [#273](https://github.com/psmfd/FingerTrap/pull/273)
+merged at f5997b0cf7f264f1e62e64e649b66fda51a269e4. Qualify saving a
+separate v3 continuation from one acknowledged Pi user-text proposal.
+Verify host input, ancestry, freshness, one-shot publication, discovery
+budgets and restart for two profiles. Preserve the original even if Pi
+writes concurrently. No public resume, pin or launch change. Next add
+stale and invalid proposal tests before allowing local fixture writes.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · CA1068 flagged argument order in SessionPaths. Corrected it.
+.NET 10 Release built clean and 41 browser tests passed including saves,
+new browser listings and restored Pi contexts for alpha and beta. Next
+mutate the freshness and proposal checks to prove regression sensitivity,
+verify staging integrity and run the full matrix.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Removing expected entry equality, final base comparison and slot
+reservation produced five failures (prompt, role, parent, late edit, full
+directory). Restored the guards. A same-length mutation of the staged file
+was published in the new negative case. Next verify staged bytes through
+a single-link handle immediately before publication and rerun.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Single-link readback and byte comparison now reject the altered
+staging file. All 42 focused cases passed. Apple Silicon publication,
+UI lint/build, Rust fmt and Clippy passed. Next verify full Release tests
+and PTY smoke, document the limits and open a draft on dev.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · [Continuation contract](cf2-profile-session-contract.md#cf-3m-isolated-session-continuations)
+verified locally for two synthetic Pi profiles across receiver restart.
+Release suite passed 491 with 12 skipped. All 42 focused cases, package
+PTY smoke with real Pi, UI lint/build, Rust fmt/Clippy and repository
+checks passed. Next scan and open a draft against dev for CI. Only the
+internal fixture opts into saving. Live resume and the production pin are
+unchanged. Crash recovery and multi-writer coordination remain open.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · [#274](https://github.com/psmfd/FingerTrap/pull/274) opened as
+a draft against dev at 29c116de3fd53210fb760946f2834a9951e584de.
+Secret scan passed. Next check gh pr checks 274 --repo psmfd/FingerTrap
+and investigate any failed checks. No activation.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · [Draft #274](https://github.com/psmfd/FingerTrap/pull/274)
+against dev at 29c116de3fd53210fb760946f2834a9951e584de passed all 17
+reported draft CI checks, including Apple Silicon packaging. Local .NET
+10 passed 491 with 12 skipped, including two Pi restart cases. Next mark
+#274 ready when authorized, then check CodeRabbit, CodeQL and threads
+with gh pr view 274 --repo psmfd/FingerTrap --json reviews,statusCheckRollup.
+The [continuation](cf2-profile-session-contract.md#cf-3m-isolated-session-continuations)
+is qualification only. Recovery and live launch remain gated.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · [#274](https://github.com/psmfd/FingerTrap/pull/274) marked ready
+via GitHub API after the connector failed. Head remains 29c116d. Next
+wait for CodeRabbit to complete and inspect findings and open threads.
+No changes to implementation or activation.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · [#274](https://github.com/psmfd/FingerTrap/pull/274) published
+on 29c116d. CodeRabbit completed with two actionable architecture findings
+and no inline threads. A concurrent append can invalidate the 64 MiB scan
+budget after reservation. Temporary staging can exhaust the 200-entry
+directory cap. Security neutral with zero comments. GitHub reports BLOCKED,
+no CodeQL analysis found for this head. Next reproduce both races in
+ManagedSessionBrowserTests before revising publication and rechecking CI.
+No changes pushed during review.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Owner approved both CodeRabbit fixes for #274. Reproduce a
+sibling append after its reserved read and overlapping discovery at a
+full root. Reserve a root entry before staging, verify capacity across
+publication and preserve the original scan limits. Next run both negative
+cases on 29c116d, then rerun browser, sidecar, smoke, CI and CodeRabbit.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Both review regressions reproduced on 29c116d. The staging
+case observed a 201st root entry. An append of 1 KiB after a sibling
+read let the save succeed but the restarted browser could not list.
+Next reject full roots before staging and check the published set under
+the same lock used for session enumeration, with rollback on failure.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Both review regressions now pass along with all 42 original
+browser cases. Full root rejected before staging. A 1 KiB late append
+causes withdrawal of the unchanged continuation and fresh discovery
+succeeds. Apple Silicon publish, UI build/lint and Rust fmt/Clippy
+passed. Next check full Release suite and PTY smoke before pushing.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Both #274 review corrections verified locally. Release suite
+passed 493 with 12 skipped. All 44 browser cases passed, including
+two Pi restarts. Packaged real Pi PTY smoke, UI lint/build, Rust fmt
+and Clippy, repository and diff checks passed. Next scan, push and
+verify CodeQL, CI and CodeRabbit on the corrected commit. No activation.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Fix 3dcc5837c47d2a8ea90a72864fc4aaaedebe14ba is pushed to
+#274. Secret scan passed. All five CodeQL jobs started. Next inspect
+the new review and CI results before handing back for merge.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Review on 3dcc583 found two remaining gaps. A sibling can grow
+during any final scan, and a crash after the move can leave a final file
+without an acknowledgement. Next separate host-only continuation capacity
+from live Pi growth and keep the move as the sole commit point. Verify a
+new browser can identify a previously committed intent on retry. Preserve
+the existing Pi scan limits and explicitly bound the extra host data.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · New regressions on 3dcc583 showed a lost acknowledgement could
+duplicate a save and a sibling at its own cap prevented continuation saving.
+Moved host continuations to a separate bounded file type and required a
+host-assigned session ID before handoff. The move is the sole commit point.
+All 46 browser cases passed, including a retained-ID retry and exhausted
+8 MiB continuation budget. Next rerun full checks and update #274.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Revised design passed .NET 10 Release (495 passed, 12 skipped),
+all 46 focused cases, real Pi PTY smoke, UI build/lint, Rust fmt/Clippy
+and repo checks. Next publish the revision on #274 and verify CodeQL and
+CodeRabbit. Live resume, production recovery and pin remain gated.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Pushed d9e5618ceaff60b9b559fcce25e65dc7224b9f6f to #274 after
+a clean secret scan. Next check CI and CodeRabbit on the updated head.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · CI and CodeRabbit completed on d9e5618. GitHub CLEAN, no inline
+threads. Review identified a rollback limitation. Confirmed f5997b0 only
+lists .jsonl files. Next document the storage compatibility check and
+recovery procedure before reuse with older sidecars.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · [Rollback guidance](cf2-profile-session-contract.md#recovery-before-replacing-a-managed-host)
+now requires checking for saved continuations before reusing a root and
+preserving the compatible host and storage. Repository checks passed.
+Next verify checks and reviews on the documentation update to #274.

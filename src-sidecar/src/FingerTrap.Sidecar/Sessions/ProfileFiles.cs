@@ -10,16 +10,60 @@ internal sealed class ProfileFiles(RuntimeProfile profile, Action<string>? openi
 
     internal sealed record Snapshot(string Path, DateTime ModifiedUtc, SingleLinkFile.Identity Identity, byte[] Bytes);
 
-    public IAsyncEnumerable<Snapshot> Sessions(CancellationToken token) =>
-        ReadAsync(SessionPaths(token), 8 * 1024 * 1024, token);
+    internal const int SessionLimit = 8 * 1024 * 1024;
+    private const int ScanLimit = 64 * 1024 * 1024;
+    private static readonly Lock SessionDirectory = new();
+
+    public IAsyncEnumerable<Snapshot> Sessions(CancellationToken token, int reservedBytes = 0)
+    {
+        // Snapshot names only. Never hold the publication lock across an async read.
+        lock (SessionDirectory)
+        {
+            var paths = SessionPaths(reservedBytes > 0, token).ToArray();
+            return ReadAsync(paths, SessionLimit, token, reservedBytes);
+        }
+    }
+
+    internal FileStream CreateStage(CancellationToken token)
+    {
+        var path = Path.Combine(profile.SessionsDir, $".{Guid.NewGuid():N}.tmp");
+        var options = new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None,
+            Options = FileOptions.Asynchronous,
+        };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        lock (SessionDirectory)
+        {
+            if (Entries(profile.SessionsDir, token).Count() >= SessionStore.DefaultDeepParseCap)
+                throw new InvalidDataException("No directory slot for continuation.");
+            token.ThrowIfCancellationRequested();
+            return new FileStream(path, options);
+        }
+    }
+
+    // Pi only writes .jsonl files. Host continuations have their own bounded
+    // allocation, so a Pi append cannot consume space reserved for a branch.
+    private const string ContinuationSuffix = ".ft-continuation";
+
+    internal void Publish(string temporary, SessionContinuation branch, CancellationToken token)
+    {
+        var destination = Path.Combine(profile.SessionsDir, branch.Id + ContinuationSuffix);
+        lock (SessionDirectory)
+        {
+            token.ThrowIfCancellationRequested();
+            // Sole commit point. The caller already knows the ID for recovery.
+            File.Move(temporary, destination, overwrite: false);
+        }
+    }
 
     public IAsyncEnumerable<Snapshot> Manifests(CancellationToken token) =>
         ReadAsync(Entries(profile.WorktreeManifestsDir, token)
             .Where(path => path.EndsWith(".json", StringComparison.Ordinal)), 64 * 1024, token);
 
-    private IEnumerable<string> SessionPaths(CancellationToken token)
+    private IEnumerable<string> SessionPaths(bool reserveSession, CancellationToken token)
     {
-        var count = 0;
+        var count = reserveSession ? 1 : 0;
         // Explicit --session-dir writes flat files. Also read the existing
         // per-workspace layout, sharing one cap across both sources.
         foreach (var entry in Entries(profile.SessionsDir, token))
@@ -27,7 +71,8 @@ internal sealed class ProfileFiles(RuntimeProfile profile, Action<string>? openi
             IEnumerable<string> candidates = Directory.Exists(entry) ? Entries(entry, token) : [entry];
             foreach (var file in candidates)
             {
-                if (!file.EndsWith(".jsonl", StringComparison.Ordinal)) continue;
+                if (!file.EndsWith(".jsonl", StringComparison.Ordinal)
+                    && !(file == entry && file.EndsWith(ContinuationSuffix, StringComparison.Ordinal))) continue;
                 // A partial listing cannot establish unique session ownership.
                 if (++count > SessionStore.DefaultDeepParseCap) throw new InvalidDataException("Session limit exceeded.");
                 yield return file;
@@ -61,14 +106,18 @@ internal sealed class ProfileFiles(RuntimeProfile profile, Action<string>? openi
     }
 
     private async IAsyncEnumerable<Snapshot> ReadAsync(
-        IEnumerable<string> paths, int limit, [EnumeratorCancellation] CancellationToken token)
+        IEnumerable<string> paths, int limit, [EnumeratorCancellation] CancellationToken token, int reservedBytes = 0)
     {
         // Limit aggregate work as well as individual line/file allocations.
-        var remaining = 64 * 1024 * 1024;
+        var remaining = ScanLimit;
+        var continuationRemaining = SessionLimit - reservedBytes;
         foreach (var path in paths)
         {
-            var snapshot = await ReadFileAsync(path, Math.Min(remaining, limit), token).ConfigureAwait(false);
-            remaining -= snapshot.Bytes.Length;
+            var continuation = path.EndsWith(ContinuationSuffix, StringComparison.Ordinal);
+            var budget = continuation ? continuationRemaining : remaining;
+            var snapshot = await ReadFileAsync(path, Math.Min(budget, limit), token).ConfigureAwait(false);
+            if (continuation) continuationRemaining -= snapshot.Bytes.Length;
+            else remaining -= snapshot.Bytes.Length;
             yield return snapshot;
         }
     }

@@ -1,12 +1,18 @@
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · [Rollback guidance](cf2-profile-session-contract.md#recovery-before-replacing-a-managed-host)
+now requires checking for saved continuations before reusing a root and
+preserving the compatible host and storage. Repository checks passed.
+Next verify checks and reviews on the documentation update to #274.
+
 ## CF-3l · 2026-12-22 · #201 verified history handoff
 
-CF-3l · [#273](https://github.com/psmfd/FingerTrap/pull/273) is open
-against dev. CodeRabbit completed on a890539 with no actionable comments
-or threads. Security was neutral with partial coverage. All 13 required
-status checks passed. GitHub still reported BLOCKED and no CodeQL run or
-analysis for refs/pull/273/head. Next verify CodeQL after publishing this
-checkpoint and review the new head with gh pr checks 273 --repo psmfd/FingerTrap.
-No change to protections, persistence or activation.
+CF-3l · [#273](https://github.com/psmfd/FingerTrap/pull/273) merged into
+dev at f5997b0. At fc5660f all 23 CI checks including
+CodeQL passed and GitHub reported CLEAN with no threads. CodeRabbit
+reported no actionable findings on a890539. Follow-up review of the
+documentation-only checkpoint was rate limited (neutral). Managed resume
+remains disabled.
 
 ## CF-3k · 2026-12-22 · #201 Pi history receiver
 

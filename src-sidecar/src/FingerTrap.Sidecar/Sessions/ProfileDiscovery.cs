@@ -7,7 +7,7 @@ namespace FingerTrap.Sidecar.Sessions;
 internal sealed class ProfileDiscovery
 {
     private readonly string _workspace;
-    private readonly ProfileFiles _files;
+    internal ProfileFiles Files { get; }
 
     public ProfileDiscovery(RuntimeProfile profile, string workspace, Action<string>? opening = null)
     {
@@ -18,7 +18,7 @@ internal sealed class ProfileDiscovery
 
         Profile = profile;
         _workspace = Path.TrimEndingDirectorySeparator(Path.GetFullPath(workspace));
-        _files = new ProfileFiles(profile, opening);
+        Files = new ProfileFiles(profile, opening);
     }
 
     public RuntimeProfile Profile { get; }
@@ -27,11 +27,11 @@ internal sealed class ProfileDiscovery
     internal sealed record Version(SingleLinkFile.Identity Identity, string Digest);
 
     public async Task<IReadOnlyList<SessionSummary>> ListSessionsAsync(CancellationToken cancellationToken,
-        Action<string, Version, byte[]>? capture = null)
+        Action<string, Version, byte[]>? capture = null, int reservedBytes = 0)
     {
         var sessions = new List<SessionSummary>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        await foreach (var file in _files.Sessions(cancellationToken).ConfigureAwait(false))
+        await foreach (var file in Files.Sessions(cancellationToken, reservedBytes).ConfigureAwait(false))
         {
             var snapshot = new MemoryStream(file.Bytes, writable: false);
             var row = await SessionStore.ParseStreamAsync(snapshot, file.Path, file.ModifiedUtc,
@@ -65,7 +65,7 @@ internal sealed class ProfileDiscovery
     {
         var manifests = new List<WorktreeReconciler.SessionManifest>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        await foreach (var file in _files.Manifests(cancellationToken).ConfigureAwait(false))
+        await foreach (var file in Files.Manifests(cancellationToken).ConfigureAwait(false))
         {
             using var snapshot = new MemoryStream(file.Bytes, writable: false);
             using var reader = new StreamReader(snapshot);
