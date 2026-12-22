@@ -427,7 +427,7 @@ can locate the committed session by the retained UUID even if the caller
 never received the acknowledgement. A repeated publication with that UUID
 fails closed. Reconcile the existing session instead of allocating a new
 ID. The fixture simulates a lost acknowledgement using a retained ID.
-A production intent journal and crash recovery UI remain open.
+CF-3n adds internal restart recovery. Production handling remains gated.
 
 Repeat the two-profile test above to save, relist with a new browser and
 reopen each continuation in a fresh Pi receiver. The fixture uses synthetic
@@ -436,6 +436,40 @@ A process crash can leave a private temporary file that discovery ignores
 as history but counts toward the directory limit. Recovery, power-loss
 durability, user-visible branch selection and live PTY/RPC integration
 remain open. No public operation enables these saves.
+
+### CF-3n continuation recovery
+
+Before moving a staged history into place, the sidecar flushes and publishes
+`.pending-continuation.json` under the profile root. The record contains a
+format version, attempt UUID, session UUID, a digest of the profile root,
+profile ID, runtime ID and workspace together, and a digest of the expected
+continuation. It contains no prompt, transcript, credentials or raw paths.
+The sidecar serializes saves and recovery with a persistent lock file.
+Only one save can await acknowledgement per profile across all workspaces.
+The host must still own the directory tree. The digests check consistency
+and cannot authenticate a party that can replace both files.
+
+On restart use the same profile, runtime, application root and original
+workspace path. The directory itself may have been removed.
+Call the internal `RecoverAsync` before attempting another save.
+
+| Observation | Action |
+| --- | --- |
+| No record | There is no pending acknowledgement. An interrupted staging attempt may have left temporary files. |
+| Published | Match the ID to a unique listed continuation at the expected path and verify its full digest. A retired workspace can acknowledge this result to release the profile for other saves. Validation and history claims still require the workspace directory to exist. |
+| Unconfirmed | The expected file is absent. A stop before publication and a later deletion look alike. Reconcile with the operator before dismissing the attempt. Never replay a prompt automatically. |
+| Error | Preserve the root. Check for a competing host, wrong selection, damaged marker, changed continuation or invalid listing before retrying recovery. |
+
+Only after recording the result should the host pass the observed receipt
+to `AcknowledgeAsync`. This repeats discovery and compares the attempt and
+publication state before deleting just the marker. It never deletes a session.
+A missing or stale receipt cannot clear a newer attempt.
+
+Repeat the CF-3l test command to run the browser suite. A new .NET test
+process receives the synthetic root alone and verifies the session digest.
+The two optional Pi probes reopen the saved messages before acknowledgement.
+This covers process restarts and lost replies. It does not demonstrate
+power-loss durability, automatic orphan cleanup or live pane recovery.
 
 ## Issue 201 acceptance checkpoint
 
@@ -455,7 +489,9 @@ from this checkpoint.
 ### Recovery before replacing a managed host
 
 **Check storage compatibility before rollback.** After draining the host,
-inspect each profile's `agent/sessions` directory for `.ft-continuation`
+reconcile any pending marker with a CF-3n-aware host before switching
+versions. Preserve the complete original root if reconciliation fails.
+Inspect each profile's `agent/sessions` directory for `.ft-continuation`
 files. Sidecars predating CF-3m list only `.jsonl` histories. A successful
 drain does not make the newer files visible in an older browser.
 

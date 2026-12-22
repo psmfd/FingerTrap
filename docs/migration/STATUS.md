@@ -1,9 +1,20 @@
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · Corrected retired-workspace reconciliation. The original path,
+profile and runtime remain required. Validation and claims still refuse
+a missing directory. All 56 focused tests passed, including B saving again
+without restoring A. Release suite passed 505 with 12 skipped. UI, Rust,
+packaged Pi PTY smoke and repository checks passed. Next publish the fix
+and verify #275 CodeQL, CI and CodeRabbit.
+
 ## CF-3m · 2026-12-22 · #201 isolated session continuations
 
-CF-3m · [Rollback guidance](cf2-profile-session-contract.md#recovery-before-replacing-a-managed-host)
-now requires checking for saved continuations before reusing a root and
-preserving the compatible host and storage. Repository checks passed.
-Next verify checks and reviews on the documentation update to #274.
+CF-3m · [#274](https://github.com/psmfd/FingerTrap/pull/274) merged into
+dev at 9919c1b51bac334e9048f781cdaedbb8e0259f76. At e068429 GitHub
+reported CLEAN, 26 successful checks including CodeQL and CodeRabbit,
+Security neutral with zero comments. No actionable feedback or open
+threads. Local .NET 10 passed 495 with 12 skipped. Keep live resume
+disabled pending recovery and launch gates.
 
 ## CF-3l · 2026-12-22 · #201 verified history handoff
 

@@ -4966,3 +4966,113 @@ CF-3m · [Rollback guidance](cf2-profile-session-contract.md#recovery-before-rep
 now requires checking for saved continuations before reusing a root and
 preserving the compatible host and storage. Repository checks passed.
 Next verify checks and reviews on the documentation update to #274.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · [#274](https://github.com/psmfd/FingerTrap/pull/274) ready for
+maintainer merge. At e0684294c1504d7ba62d6e387f59e53d17ef1e5f GitHub
+reported CLEAN, 26 successful checks including CodeQL and CodeRabbit,
+Security neutral with zero comments. No actionable feedback or open
+threads. Local .NET 10 passed 495 with 12 skipped. Next verify gh pr view
+274 --repo psmfd/FingerTrap --json state,mergeCommit after maintainer merge.
+Keep live resume disabled pending durable intent recovery and launch gates.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · [#274](https://github.com/psmfd/FingerTrap/pull/274) merged into
+dev at 9919c1b51bac334e9048f781cdaedbb8e0259f76. Replace the external
+pending.id fixture with a sidecar-owned recovery record before publication.
+Verify lost acknowledgements across restart, changed files, stale receipts,
+scope mismatch, corrupt records and both real Pi profiles. No pane or
+provider activation. Next prove the missing record on the merged base.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · Dropping the external ID file and checking for a sidecar marker
+reproduced the gap (1 failed, 45 passed). Next install a flushed profile
+marker before the final move. Reconcile under the publication gate and
+require explicit acknowledgement of the same observed result.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · First implementation passed 51 browser cases with Pi #85,
+including stale acknowledgements and missing, corrupt or changed files.
+Next serialize recovery across cooperating host processes and verify
+the record from a separate .NET process with no in-memory save ID.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · Verified recovery from another .NET process without a save ID.
+Reopening a lock with UnixCreateMode on FileMode.Open caused an argument
+error. Limited the option to creation. Release build clean and 55 browser
+cases passed, including contention and unconfirmed results. Next verify
+the full .NET suite and packaged smoke on this implementation.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · [Recovery contract](cf2-profile-session-contract.md#cf-3n-continuation-recovery)
+verified locally. .NET 10 Release built clean, 504 passed and 12 skipped.
+All 55 browser cases passed, including separate process recovery and two
+Pi restarts. Apple Silicon publication, real Pi PTY smoke, UI lint/build,
+Rust fmt/Clippy, repository and diff checks passed. Next scan and open a
+draft against dev for cross-platform CI. Recovery UI, power-loss durability
+and production launch remain open.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · [Draft #275](https://github.com/psmfd/FingerTrap/pull/275)
+opened against dev at db6990bec736d825cee6b153646d1f11c668c39c. Secret scan passed.
+Next verify gh pr checks 275 --repo psmfd/FingerTrap and triage failures.
+Production resume stays disabled.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · [Draft #275](https://github.com/psmfd/FingerTrap/pull/275)
+against dev at db6990bec736d825cee6b153646d1f11c668c39c passed all 17
+draft checks including Apple Silicon packaging and smoke. Local .NET 10
+passed 504 with 12 skipped. Next mark #275 ready when authorized and
+inspect CodeRabbit and CodeQL with gh pr view 275 --repo psmfd/FingerTrap
+--json reviews,statusCheckRollup. Live launch, operator recovery UI and
+power-loss durability remain gated.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · #275 is ready for review at db6990b. Initial account lookup
+returned HTTP 503. Retry verified the repository redirect and write
+access, and GitHub confirmed the ready transition. Next check CodeRabbit
+summary, inline comments, security and merge status. No implementation
+changes requested during triage.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · #275 published at db6990b. CodeRabbit completed with one minor
+[architecture finding](https://github.com/psmfd/FingerTrap/pull/275#pullrequestreview-6462981915).
+Reproduced in a disposable .NET 10 test after fixing a static helper
+and including the contract fixtures. Deleting workspace A left its
+continuation digest intact but blocked recovery, acknowledgement and a
+new save in workspace B. Restoring A allowed acknowledgement and B's save.
+No inline threads or security comments. No CodeQL head analysis found.
+Next separate publication evidence from launch eligibility in ReconcileAsync
+and add the two-workspace regression when approved. No PR changes pushed.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · Address #275 review on db6990b. Remove workspace existence as
+a publication condition only. Preserve scope, exact path and digest proof
+and keep validate and claim gated. Next run a two-workspace regression
+before changing the guard, then verify both individual and full checks.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · New retired-workspace test failed in ReconcileAsync on db6990b
+(1 failed, 55 passed). Next remove only the cwd existence check in
+reconciliation, leave claim and validation unchanged and rerun.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · Corrected retired-workspace reconciliation. The original path,
+profile and runtime remain required. Validation and claims still refuse
+a missing directory. All 56 focused tests passed, including B saving again
+without restoring A. Release suite passed 505 with 12 skipped. UI, Rust,
+packaged Pi PTY smoke and repository checks passed. Next publish the fix
+and verify #275 CodeQL, CI and CodeRabbit.
