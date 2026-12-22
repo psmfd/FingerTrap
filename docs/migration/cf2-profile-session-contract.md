@@ -406,13 +406,23 @@ checks the role, exact text, entry ID, parent at the captured leaf, timestamps
 and absence of additional fields. A read-only handoff rejects a proposal.
 Checking or saving consumes the capability even if the operation fails.
 
-The host creates a private staging file in the selected sessions directory,
-flushes it and rescans with a slot and byte capacity reserved for the new
-session. After single-link readback it checks the listing generation and
+The host checks the 200-entry root limit before creating a private staging
+file. It flushes that file and rescans with a session slot and byte capacity
+reserved. After single-link readback it checks the listing generation and
 base version and publishes with a same-directory move that refuses overwrite.
-The host serializes its own publications. As in CF-3a, directory ownership
-and stability are prerequisites. An external edit after the last scan can
-leave the two histories divergent, but neither replaces the other.
+
+The host serializes its own publications. Session name enumeration shares
+a lock with the move and final capacity check. Before returning the ID,
+the host reopens the published set to measure current file lengths against
+the 8 MiB file and 64 MiB scan limits. This catches a sibling append during
+the earlier content scan. On failure it attempts to withdraw the continuation
+only if identity, length and contents still match. A changed file or failed
+cleanup can require operator recovery.
+
+As in CF-3a, directory ownership and stability are prerequisites. Independent
+Pi writers do not take the host lock. A write after the final measurement
+can still exhaust capacity or cause histories to diverge. The host cannot
+guarantee future readability without coordination across writers.
 
 Repeat the two-profile test above to save, relist with a new browser and
 reopen each continuation in a fresh Pi receiver. The fixture uses synthetic

@@ -493,6 +493,62 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         Assert.Equal(original, File.ReadAllBytes(file));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Continuation_LeavesProfileReadableAtCapacity(bool fullRoot)
+    {
+        var (_, file) = Create("alpha");
+        var profile = Profile("alpha");
+        File.AppendAllText(file, "\n{\"type\":\"message\",\"id\":\"one\",\"parentId\":null}");
+        var root = profile.SessionsDir;
+        string? prior = null;
+        var appended = false;
+        var exceeded = false;
+        var browser = new ManagedSessionBrowser(new ProfileDiscovery(profile, _app, path =>
+        {
+            if (!Directory.EnumerateFiles(root, "*.tmp").Any()) return;
+            if (fullRoot)
+            {
+                exceeded |= Directory.EnumerateFileSystemEntries(root).Count() > SessionStore.DefaultDeepParseCap;
+                return;
+            }
+            if (path == file || appended) return;
+            if (prior is null) prior = path;
+            else
+            {
+                // The previous sibling was read already. The append fits without the branch.
+                File.AppendAllText(prior, new string(' ', 1024));
+                appended = true;
+            }
+        }));
+        var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
+        var history = await browser.TakeHistoryAsync(reference, Token);
+        using var reply = new MemoryStream();
+        using var request = new ReceiptPipe(reply, header => header[..^1] +
+            ""","proposal":{"type":"message","id":"two","parentId":"one","timestamp":"2026-01-01T00:00:01Z","message":{"role":"user","content":"next","timestamp":2}}}""");
+        var pending = await history.TransferAsync(request, reply, Token, "next");
+        var count = fullRoot ? SessionStore.DefaultDeepParseCap - 1 : 9;
+        var remaining = 64L * 1024 * 1024 - new FileInfo(file).Length - 1024;
+        for (var i = 0; i < count; i++)
+        {
+            using var sibling = File.Create(Path.Combine(root, $"sibling-{i}.jsonl"));
+            sibling.Write("{}\n"u8);
+            if (fullRoot) continue;
+            var length = remaining / (count - i);
+            sibling.SetLength(length);
+            remaining -= length;
+        }
+        var failure = await Record.ExceptionAsync(() => pending.SaveContinuationAsync(Token));
+        Assert.False(exceeded);
+        Assert.Equal(!fullRoot, appended);
+        var restarted = new ManagedSessionBrowser(new ProfileDiscovery(profile, _app));
+        Assert.Single((await restarted.ListAsync(Token)).Sessions);
+        Assert.IsType<InvalidOperationException>(failure);
+        Assert.Empty(Directory.EnumerateFiles(root, "*.tmp"));
+        Assert.Equal(count, Directory.GetFiles(root, "*.jsonl").Length);
+    }
+
     private sealed class InterruptedStream : MemoryStream
     {
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)

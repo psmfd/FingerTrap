@@ -1,12 +1,10 @@
 ## CF-3m · 2026-12-22 · #201 isolated session continuations
 
-CF-3m · [Continuation contract](cf2-profile-session-contract.md#cf-3m-isolated-session-continuations)
-verified locally for two synthetic Pi profiles across receiver restart.
-Release suite passed 491 with 12 skipped. All 42 focused cases, package
-PTY smoke with real Pi, UI lint/build, Rust fmt/Clippy and repository
-checks passed. Next scan and open a draft against dev for CI. Only the
-internal fixture opts into saving. Live resume and the production pin are
-unchanged. Crash recovery and multi-writer coordination remain open.
+CF-3m · Both #274 review corrections verified locally. Release suite
+passed 493 with 12 skipped. All 44 browser cases passed, including
+two Pi restarts. Packaged real Pi PTY smoke, UI lint/build, Rust fmt
+and Clippy, repository and diff checks passed. Next scan, push and
+verify CodeQL, CI and CodeRabbit on the corrected commit. No activation.
 
 ## CF-3l · 2026-12-22 · #201 verified history handoff
 

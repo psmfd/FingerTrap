@@ -105,16 +105,8 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
         try
         {
             await CheckBaseAsync(binding, generation, token).ConfigureAwait(false);
-            var directory = discovery.Profile.SessionsDir;
-            var temporary = Path.Combine(directory, $".{Guid.NewGuid():N}.tmp");
-            var destination = Path.Combine(directory, branch.Id + ".jsonl");
-            var options = new FileStreamOptions
-            {
-                Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None,
-                Options = FileOptions.Asynchronous,
-            };
-            if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-            var stream = new FileStream(temporary, options);
+            var stream = discovery.Files.CreateStage(token);
+            var temporary = stream.Name;
             var published = false;
             try
             {
@@ -127,7 +119,7 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
                 // The staging file occupies the final directory slot but is invisible to session readers.
                 var (rows, versions, _) = await ScanAsync(token, reservedBytes: branch.Bytes.Length).ConfigureAwait(false);
                 LaunchPaths.RejectLink(temporary);
-                using var handle = SingleLinkFile.Open(temporary, FileShare.Read | FileShare.Delete, out _);
+                using var handle = SingleLinkFile.Open(temporary, FileShare.Read | FileShare.Delete, out var identity);
                 if (RandomAccess.GetLength(handle) != branch.Bytes.Length) throw InvalidReference();
                 using var staged = new FileStream(handle, FileAccess.Read);
                 var contents = new byte[branch.Bytes.Length];
@@ -138,7 +130,7 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
                     token.ThrowIfCancellationRequested();
                     if (_current != generation || !versions.TryGetValue(binding.Path, out var version)
                         || version != binding.Version || rows.Any(row => row.Id == branch.Id)) throw InvalidReference();
-                    File.Move(temporary, destination, overwrite: false);
+                    discovery.Files.Publish(temporary, branch, identity, token);
                     published = true;
                 }
             }
