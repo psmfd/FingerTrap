@@ -4752,3 +4752,40 @@ rerun passed 480 with 12 skipped. No timeout or assertion changes.
 Release build, real Pi PTY smoke, UI lint/build, Rust fmt/Clippy and repo
 checks passed. Next scan and publish a draft against dev, then verify CI.
 Proposal persistence still requires an atomic write strategy. No activation.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · [FingerTrap #273](https://github.com/psmfd/FingerTrap/pull/273)
+is a draft against dev at a8905399b442dd32ffb64d0de80ad779b242f992.
+Secret scan passed. Next verify gh pr checks 273 --repo psmfd/FingerTrap
+and triage any failures. No managed resume activation or persistent write.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · [FingerTrap #273](https://github.com/psmfd/FingerTrap/pull/273)
+is a draft against dev at a8905399b442dd32ffb64d0de80ad779b242f992.
+All 17 reported CI checks passed, including macOS packaging and smoke.
+Local .NET 10 rerun passed 480 with 12 skipped, including successful
+opt-in history transfer to Pi #85 for both profiles. See the
+[contract](cf2-profile-session-contract.md#cf-3k-and-cf-3l-verified-history-handoff).
+Next mark #273 ready for review when authorized, then check CodeRabbit
+with gh pr view 273 --repo psmfd/FingerTrap --json reviews,comments.
+Keep pane resume disabled until the trusted launch and atomic persistence
+gates are met. No production runtime selection change.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · #273 published for review at a890539 after 17 draft CI checks passed.
+GitHub API confirmed ready after the connector failed. CodeRabbit Security
+started. Next inspect review body and threads, validate findings and verify
+CI on the final head. Merge remains with the maintainer.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · [#273](https://github.com/psmfd/FingerTrap/pull/273) is open
+against dev. CodeRabbit completed on a890539 with no actionable comments
+or threads. Security was neutral with partial coverage. All 13 required
+status checks passed. GitHub still reported BLOCKED and no CodeQL run or
+analysis for refs/pull/273/head. Next verify CodeQL after publishing this
+checkpoint and review the new head with gh pr checks 273 --repo psmfd/FingerTrap.
+No change to protections, persistence or activation.

@@ -1,12 +1,12 @@
 ## CF-3l · 2026-12-22 · #201 verified history handoff
 
-CF-3l · Local verification passed. [Handoff contract](cf2-profile-session-contract.md#cf-3k-and-cf-3l-verified-history-handoff)
-covers two Pi #85 profiles, nonce-bound receipts and stale-base rejection.
-31 focused cases passed. RPC greeting passed in isolation and full .NET 10
-rerun passed 480 with 12 skipped. No timeout or assertion changes.
-Release build, real Pi PTY smoke, UI lint/build, Rust fmt/Clippy and repo
-checks passed. Next scan and publish a draft against dev, then verify CI.
-Proposal persistence still requires an atomic write strategy. No activation.
+CF-3l · [#273](https://github.com/psmfd/FingerTrap/pull/273) is open
+against dev. CodeRabbit completed on a890539 with no actionable comments
+or threads. Security was neutral with partial coverage. All 13 required
+status checks passed. GitHub still reported BLOCKED and no CodeQL run or
+analysis for refs/pull/273/head. Next verify CodeQL after publishing this
+checkpoint and review the new head with gh pr checks 273 --repo psmfd/FingerTrap.
+No change to protections, persistence or activation.
 
 ## CF-3k · 2026-12-22 · #201 Pi history receiver
 
