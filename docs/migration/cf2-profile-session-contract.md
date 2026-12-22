@@ -495,6 +495,25 @@ and the original workspace path, even if that workspace no longer exists.
    Success removes the pending marker and leaves session history intact.
    If the receipt is rejected, inspect again before making a new decision.
 
+### CF-3p forced process termination
+
+Run the browser suite from CF-3l or filter to
+`Continuation_ProcessDeathReleasesLeaseAndPreservesCommittedHistory`.
+The parent stops a test process at two file reads under the journal lock.
+At each pause, the parent checks that recovery in the same profile fails
+while a second profile can save and acknowledge a continuation.
+
+- During staging, termination leaves a private temporary file. The browser
+  lists only the original session and finds no pending acknowledgement.
+- During recovery after publication, termination leaves a pending marker.
+  The parent recovers the saved ID and verifies the history digest before
+  acknowledgement. With `FT_TEST_PI_HISTORY_RECEIVER` configured, the
+  offline Pi receiver also verifies both messages in the recovered branch.
+
+The test uses synthetic text and stops a sidecar test process. It does
+not cover power loss, termination during the final rename, or resuming
+a live provider session.
+
 ## Issue 201 acceptance checkpoint
 
 | Requirement | Evidence and remaining work |
@@ -502,7 +521,7 @@ and the original workspace path, even if that workspace no longer exists.
 | Common profile | Profile v1 and its shared C# and TypeScript fixtures cover storage and references. Credential resolution belongs to CF-4. |
 | Consumer migration | Session listing, worktree discovery, meters and RPC child ownership have scoped contracts. Worktree execution and subagent dispatch remain gated. |
 | Explicit launch | The candidate passed PTY and RPC checks. Managed history resume still requires a verified handoff, and real auxiliary children need qualification. |
-| Concurrent and failed sessions | Independent profiles, restart, failed child handoff, corrupt records and live sibling survival have coverage. End-to-end crash and resume proof remains open. |
+| Concurrent and failed sessions | CF-3p covers forced termination during staging and recovery, sibling saves and offline restore. Live pane crash and resume proof remains open. |
 | Extension discovery | The corrected candidate passed all 18 direct cases and both hosted profiles. The production pin is unchanged. Both migrated meters passed direct Pi RPC qualification. CF-3i also covers hosted RPC recording and relisting. |
 | Repository identity | Opt-in import and profile storage are covered. The trusted host must maintain Git index stability and provide confirmation UI before enabling import. |
 
