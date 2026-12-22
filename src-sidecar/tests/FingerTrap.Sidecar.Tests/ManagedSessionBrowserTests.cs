@@ -618,10 +618,45 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         }
     }
 
-    private async Task SaveFixtureAsync(RuntimeProfile profile)
+    [Fact]
+    public async Task Continuation_RetiredWorkspaceCanAcknowledgeButCannotResume()
+    {
+        var (_, activeFile) = Create("alpha");
+        var profile = Profile("alpha");
+        var retired = Directory.CreateDirectory(Path.Combine(_app, "retired")).FullName;
+        const string entry = """{"type":"message","id":"one","parentId":null}""";
+        File.AppendAllText(activeFile, "\n" + entry);
+        var header = new { type = "session", version = 3, id = "s-42", cwd = retired };
+        File.WriteAllLines(activeFile + ".retired.jsonl", [JsonConvert.SerializeObject(header), entry]);
+        await SaveFixtureAsync(profile, retired);
+        var saved = Directory.GetFiles(profile.SessionsDir, "*.ft-continuation").Single();
+        var contents = File.ReadAllBytes(saved);
+        Directory.Delete(retired);
+
+        var active = new ManagedSessionBrowser(new ProfileDiscovery(profile, _app));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => active.RecoverAsync(Token));
+        var restarted = new ManagedSessionBrowser(new ProfileDiscovery(profile, retired));
+        var receipt = Assert.IsType<ContinuationRecovery>(await restarted.RecoverAsync(Token));
+        Assert.True(receipt.Published);
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(contents)), receipt.Record.Digest);
+        var rows = (await restarted.ListAsync(Token)).Sessions;
+        var branch = rows.Single(row => row.Id == receipt.Record.SessionId.ToString("D"));
+        Assert.True(branch.CwdMissing);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => restarted.ValidateAsync(branch.SessionRef!, Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => restarted.TakeHistoryAsync(branch.SessionRef!, Token));
+        await restarted.AcknowledgeAsync(receipt, Token);
+
+        Assert.Null(await active.RecoverAsync(Token));
+        await SaveFixtureAsync(profile);
+        Assert.True(Assert.IsType<ContinuationRecovery>(await active.RecoverAsync(Token)).Published);
+        Assert.False(Directory.Exists(retired));
+        Assert.Equal(contents, File.ReadAllBytes(saved));
+    }
+
+    private async Task SaveFixtureAsync(RuntimeProfile profile, string? workspace = null)
     {
         var intent = new ContinuationIntent(Guid.NewGuid(), "next");
-        var browser = new ManagedSessionBrowser(new ProfileDiscovery(profile, _app));
+        var browser = new ManagedSessionBrowser(new ProfileDiscovery(profile, workspace ?? _app));
         var original = (await browser.ListAsync(Token)).Sessions.Single(row => row.Id == "s-42");
         var history = await browser.TakeHistoryAsync(original.SessionRef!, Token);
         using var reply = new MemoryStream();

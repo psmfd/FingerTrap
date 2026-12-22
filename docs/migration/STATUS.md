@@ -1,12 +1,11 @@
 ## CF-3n · 2026-12-22 · #201 continuation recovery
 
-CF-3n · [Recovery contract](cf2-profile-session-contract.md#cf-3n-continuation-recovery)
-verified locally. .NET 10 Release built clean, 504 passed and 12 skipped.
-All 55 browser cases passed, including separate process recovery and two
-Pi restarts. Apple Silicon publication, real Pi PTY smoke, UI lint/build,
-Rust fmt/Clippy, repository and diff checks passed. Next scan and open a
-draft against dev for cross-platform CI. Recovery UI, power-loss durability
-and production launch remain open.
+CF-3n · Corrected retired-workspace reconciliation. The original path,
+profile and runtime remain required. Validation and claims still refuse
+a missing directory. All 56 focused tests passed, including B saving again
+without restoring A. Release suite passed 505 with 12 skipped. UI, Rust,
+packaged Pi PTY smoke and repository checks passed. Next publish the fix
+and verify #275 CodeQL, CI and CodeRabbit.
 
 ## CF-3m · 2026-12-22 · #201 isolated session continuations
 

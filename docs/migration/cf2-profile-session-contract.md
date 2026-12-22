@@ -449,13 +449,14 @@ Only one save can await acknowledgement per profile across all workspaces.
 The host must still own the directory tree. The digests check consistency
 and cannot authenticate a party that can replace both files.
 
-On restart use the same profile, runtime, application root and workspace.
+On restart use the same profile, runtime, application root and original
+workspace path. The directory itself may have been removed.
 Call the internal `RecoverAsync` before attempting another save.
 
 | Observation | Action |
 | --- | --- |
 | No record | There is no pending acknowledgement. An interrupted staging attempt may have left temporary files. |
-| Published | Match the ID to a unique listed continuation at the expected path and verify its full digest. The host can now reclaim it through the existing reference flow. |
+| Published | Match the ID to a unique listed continuation at the expected path and verify its full digest. A retired workspace can acknowledge this result to release the profile for other saves. Validation and history claims still require the workspace directory to exist. |
 | Unconfirmed | The expected file is absent. A stop before publication and a later deletion look alike. Reconcile with the operator before dismissing the attempt. Never replay a prompt automatically. |
 | Error | Preserve the root. Check for a competing host, wrong selection, damaged marker, changed continuation or invalid listing before retrying recovery. |
 

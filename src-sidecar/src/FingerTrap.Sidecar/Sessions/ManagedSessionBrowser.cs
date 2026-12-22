@@ -185,7 +185,8 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
             var row = rows.SingleOrDefault(item => item.Id == id);
             if (row is not null)
             {
-                if (row.SessionPath != path || row.CwdMissing || !versions.TryGetValue(path, out var version)
+                // Retiring the workspace prevents resume, but does not undo a verified publication.
+                if (row.SessionPath != path || !versions.TryGetValue(path, out var version)
                     || version.Digest != entry.Digest) throw InvalidReference();
             }
             else
