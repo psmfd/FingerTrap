@@ -5129,12 +5129,73 @@ scripts/check.sh, full .NET, release smoke, UI and Rust. Live resume off.
 
 Verified #275 merged at a05e472. The qualification host now runs
 `--continuation-recovery <app-root> <settings-fixture> <original-workspace>`
-with absolute paths before RPC or pane startup. Inspect the result before
-adding `--ack <receipt>` to acknowledge that publication state. Use only
-synthetic fixtures. No production switch, provider launch or live resume.
+with absolute paths before RPC or pane startup. Use synthetic fixtures only.
+Follow the [qualification procedure](cf2-profile-session-contract.md#cf-3o-hosted-continuation-recovery).
+Reconcile unconfirmed attempts with the operator and leave unresolved
+attempts pending. Never replay automatically. Record the outcome before
+adding `--ack <receipt>`. No production switch, provider launch or live resume.
 
 Locked restore, Release build, 57 browser tests and full .NET suite
 (506 passed, 12 skipped) passed. Confirmed the command is absent from the
 product assembly. Packaged Pi PTY smoke, UI lint/build, Rust fmt/clippy
 and scripts/check.sh passed. Next push a draft against dev and verify
 the platform matrix with gh pr checks.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Pushed 8a9d56ca58f6479db5c8c2228f0c7bef38902b7e to draft
+[#276](https://github.com/psmfd/FingerTrap/pull/276) against dev.
+Secret scan clean. Next verify gh pr checks 276 --repo psmfd/FingerTrap.
+Keep production resume disabled.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Draft [#276](https://github.com/psmfd/FingerTrap/pull/276) against dev
+at 8a9d56c passed all 23 reported checks including CodeQL after Rust
+analysis completed. The temporary missing Rust result cleared. Local
+.NET passed 506 with 12 skipped. Production managed resume is disabled.
+Next publish #276 for CodeRabbit review upon maintainer authorization
+and recheck with gh pr checks 276 --repo psmfd/FingerTrap.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+[PR #276](https://github.com/psmfd/FingerTrap/pull/276) published at
+8a9d56c. CodeRabbit returned neutral at 16:53 UTC due to the hourly
+limit. No review ran. Next check gh pr view 276 --repo psmfd/FingerTrap
+--json comments,reviews,statusCheckRollup after 17:09 UTC and retry
+only with authorization. No billing or production changes.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Published [#276](https://github.com/psmfd/FingerTrap/pull/276) at
+8a9d56c. After the hourly limit cleared, the approved [review request](https://github.com/psmfd/FingerTrap/pull/276#issuecomment-7960374097)
+started both CodeRabbit and CodeRabbit Security. Next inspect completed
+checks and threads with gh pr view 276 --repo psmfd/FingerTrap --json
+reviews,statusCheckRollup,comments. No merge or activation.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+[PR #276](https://github.com/psmfd/FingerTrap/pull/276) at 8a9d56c has
+26 successful checks and neutral Security with zero comments. The
+[completed review](https://github.com/psmfd/FingerTrap/pull/276#pullrequestreview-6464971814)
+raised one valid documentation finding and no inline threads. Next update
+the qualification instructions per [the contract](cf2-profile-session-contract.md#cf-3n-continuation-recovery).
+For an unconfirmed attempt, reconcile with the operator before dismissal.
+Never replay automatically. Record the result before passing a matching
+receipt to --ack, which removes the pending marker. No production changes.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Address #276 review feedback in the CF-3o qualification instructions.
+Verify the acknowledgement sequence against CF-3n and Recovery.cs, then
+run scripts/check.sh and git diff --check. No change to production.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Addressed the [#276 review](https://github.com/psmfd/FingerTrap/pull/276#pullrequestreview-6464971814)
+in the [qualification procedure](cf2-profile-session-contract.md#cf-3o-hosted-continuation-recovery).
+Reconcile unconfirmed attempts with the operator. Leave unresolved attempts
+pending and never replay automatically. Record the outcome before using
+`--ack <receipt>`. Verified against CF-3n and Recovery.cs. Repository
+checks and git diff --check passed. Next push the docs and verify #276
+with gh pr checks 276 --repo psmfd/FingerTrap. Live resume stays disabled.

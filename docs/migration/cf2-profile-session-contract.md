@@ -471,6 +471,30 @@ The two optional Pi probes reopen the saved messages before acknowledgement.
 This covers process restarts and lost replies. It does not demonstrate
 power-loss durability, automatic orphan cleanup or live pane recovery.
 
+### CF-3o hosted continuation recovery
+
+Use synthetic fixtures only. Run the qualification host with absolute paths
+and the original workspace path, even if that workspace no longer exists.
+
+```text
+--continuation-recovery <app-root> <settings-fixture> <original-workspace>
+```
+
+1. Inspect the result. For `none`, stop. On error, preserve the profile
+   and investigate using the [recovery table](#cf-3n-continuation-recovery).
+2. For `unconfirmed`, leave the marker in place and reconcile the attempt
+   with the operator. A missing file can mean publication never finished
+   or someone removed the file later. Never replay the prompt automatically.
+   If the outcome remains unresolved, stop without acknowledging.
+3. For a verified `published` result or an `unconfirmed` attempt the operator
+   has agreed to dismiss, record the session ID, observed state and decision
+   in the qualification log before acknowledging.
+4. Only then repeat the command with `--ack <receipt>` using the receipt
+   from that inspection. A matching receipt verifies the observed state.
+   The caller is responsible for reconciliation and recording the outcome.
+   Success removes the pending marker and leaves session history intact.
+   If the receipt is rejected, inspect again before making a new decision.
+
 ## Issue 201 acceptance checkpoint
 
 | Requirement | Evidence and remaining work |

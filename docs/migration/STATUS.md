@@ -1,16 +1,12 @@
 ## CF-3o · 2026-12-22 · #201 hosted continuation recovery
 
-Verified #275 merged at a05e472. The qualification host now runs
-`--continuation-recovery <app-root> <settings-fixture> <original-workspace>`
-with absolute paths before RPC or pane startup. Inspect the result before
-adding `--ack <receipt>` to acknowledge that publication state. Use only
-synthetic fixtures. No production switch, provider launch or live resume.
-
-Locked restore, Release build, 57 browser tests and full .NET suite
-(506 passed, 12 skipped) passed. Confirmed the command is absent from the
-product assembly. Packaged Pi PTY smoke, UI lint/build, Rust fmt/clippy
-and scripts/check.sh passed. Next push a draft against dev and verify
-the platform matrix with gh pr checks.
+Addressed the [#276 review](https://github.com/psmfd/FingerTrap/pull/276#pullrequestreview-6464971814)
+in the [qualification procedure](cf2-profile-session-contract.md#cf-3o-hosted-continuation-recovery).
+Reconcile unconfirmed attempts with the operator. Leave unresolved attempts
+pending and never replay automatically. Record the outcome before using
+`--ack <receipt>`. Verified against CF-3n and Recovery.cs. Repository
+checks and git diff --check passed. Next push the docs and verify #276
+with gh pr checks 276 --repo psmfd/FingerTrap. Live resume stays disabled.
 
 ## CF-3n · 2026-12-22 · #201 continuation recovery
 
