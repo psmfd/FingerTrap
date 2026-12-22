@@ -1,12 +1,21 @@
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · [Continuation contract](cf2-profile-session-contract.md#cf-3m-isolated-session-continuations)
+verified locally for two synthetic Pi profiles across receiver restart.
+Release suite passed 491 with 12 skipped. All 42 focused cases, package
+PTY smoke with real Pi, UI lint/build, Rust fmt/Clippy and repository
+checks passed. Next scan and open a draft against dev for CI. Only the
+internal fixture opts into saving. Live resume and the production pin are
+unchanged. Crash recovery and multi-writer coordination remain open.
+
 ## CF-3l · 2026-12-22 · #201 verified history handoff
 
-CF-3l · [#273](https://github.com/psmfd/FingerTrap/pull/273) is open
-against dev. CodeRabbit completed on a890539 with no actionable comments
-or threads. Security was neutral with partial coverage. All 13 required
-status checks passed. GitHub still reported BLOCKED and no CodeQL run or
-analysis for refs/pull/273/head. Next verify CodeQL after publishing this
-checkpoint and review the new head with gh pr checks 273 --repo psmfd/FingerTrap.
-No change to protections, persistence or activation.
+CF-3l · [#273](https://github.com/psmfd/FingerTrap/pull/273) merged into
+dev at f5997b0. At fc5660f all 23 CI checks including
+CodeQL passed and GitHub reported CLEAN with no threads. CodeRabbit
+reported no actionable findings on a890539. Follow-up review of the
+documentation-only checkpoint was rate limited (neutral). Managed resume
+remains disabled.
 
 ## CF-3k · 2026-12-22 · #201 Pi history receiver
 

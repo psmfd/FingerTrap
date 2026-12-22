@@ -373,7 +373,7 @@ No session filename, credential or history is passed on the command line.
    identity, changed digest or missing session. A failed check consumes
    the preflight. Pending entries stay in memory.
 
-**Write policy.** No write is authorized. Even a successful rescan can race
+**CF-3l write policy.** No write is authorized by preflight. Even a successful rescan can race
 another writer. Before accepting durable changes, bind the proposed entries
 to the receipt and enforce an atomic comparison and commit across all
 writers, or preserve a separate continuation without replacing the base.
@@ -389,6 +389,38 @@ the two external Pi cases skip in the browser suite on macOS.
 FT_TEST_PI_HISTORY_RECEIVER="$PI_ROOT/.psmfd/qualification/managed-history.ts" \
   dotnet test src-sidecar -c Release -- --filter-class '*ManagedSessionBrowserTests'
 ```
+
+### CF-3m isolated session continuations
+
+The qualification host can save **a new session** after Pi restores the
+base. Pi writes directly to its own session file. A sidecar lock cannot
+serialize those writes, so the host never replaces or appends to that file.
+The original and continuation have independent IDs and each counts toward
+discovery limits. A continuation contains the captured history plus one
+new user message. It has no source path or parent-session pointer.
+
+The host must opt in by supplying the expected user text independently of
+the reply. Only then may the trusted adapter include a single `proposal`
+alongside the nonce and receipt in the same bounded JSON object. The host
+checks the role, exact text, entry ID, parent at the captured leaf, timestamps
+and absence of additional fields. A read-only handoff rejects a proposal.
+Checking or saving consumes the capability even if the operation fails.
+
+The host creates a private staging file in the selected sessions directory,
+flushes it and rescans with a slot and byte capacity reserved for the new
+session. After single-link readback it checks the listing generation and
+base version and publishes with a same-directory move that refuses overwrite.
+The host serializes its own publications. As in CF-3a, directory ownership
+and stability are prerequisites. An external edit after the last scan can
+leave the two histories divergent, but neither replaces the other.
+
+Repeat the two-profile test above to save, relist with a new browser and
+reopen each continuation in a fresh Pi receiver. The fixture uses synthetic
+messages and no provider. A failed save attempts to remove its staging file.
+A process crash can leave a private temporary file that discovery ignores
+as history but counts toward the directory limit. Recovery, power-loss
+durability, user-visible branch selection and live PTY/RPC integration
+remain open. No public operation enables these saves.
 
 ## Issue 201 acceptance checkpoint
 

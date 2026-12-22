@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
-const [source, profileId] = process.argv.slice(2);
+const [source, profileId, sessionId] = process.argv.slice(2);
 const { createManagedHistoryReceiver } = await import(pathToFileURL(source));
 const receive = createManagedHistoryReceiver({
-    profileId, runtimeId: "pi-1", workspace: process.env.FT_TEST_WORKSPACE, sessionId: "s-42",
+    profileId, runtimeId: "pi-1", workspace: process.env.FT_TEST_WORKSPACE, sessionId,
 });
 const input = Buffer.alloc(65536 + 8 * 1024 * 1024);
 let size = 0;
@@ -25,8 +25,15 @@ for await (const chunk of process.stdin) {
     if (size - offset < frame.receipt.length) continue;
     const history = receive(frame.receipt, input.subarray(offset, size));
     assert.equal(history.context().messages[0].content, profileId + " café");
-    history.appendUserText("next");
-    assert.equal(history.pendingEntries()[0].parentId, "one");
-    process.stdout.write(JSON.stringify({ nonce: frame.nonce, receipt: history.receipt }));
+    const reply = { nonce: frame.nonce, receipt: history.receipt };
+    if (sessionId === "s-42") {
+        history.appendUserText("next");
+        const [proposal] = history.pendingEntries();
+        assert.equal(proposal.parentId, "one");
+        reply.proposal = proposal;
+    } else {
+        assert.deepEqual(history.context().messages.map(message => message.content), [profileId + " café", "next"]);
+    }
+    process.stdout.write(JSON.stringify(reply));
     break;
 }

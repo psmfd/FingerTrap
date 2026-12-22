@@ -9,7 +9,8 @@ namespace FingerTrap.Sidecar.Sessions;
 /// length and digest before using any bytes. Never reopen the source file.
 /// </summary>
 internal sealed class ManagedSessionHistory(string profileId, string runtimeId, string workspace,
-    string sessionId, string digest, byte[] bytes, Func<CancellationToken, Task> checkBase)
+    string sessionId, string digest, byte[] bytes, Func<CancellationToken, Task> checkBase,
+    Func<SessionContinuation, CancellationToken, Task> publish)
 {
     private byte[]? _pending = bytes;
 
@@ -30,7 +31,8 @@ internal sealed class ManagedSessionHistory(string profileId, string runtimeId, 
 
     // Dedicated, host-owned pipes. The caller supplies a deadline and owns child cleanup.
     // One JSON line followed by exactly Length bytes. The reply pipe ends after the receipt.
-    internal async Task<HistoryPreflight> TransferAsync(Stream request, Stream reply, CancellationToken token)
+    internal async Task<HistoryPreflight> TransferAsync(Stream request, Stream reply, CancellationToken token,
+        string? expectedUserText = null)
     {
         var payload = Consume();
         token.ThrowIfCancellationRequested();
@@ -51,20 +53,33 @@ internal sealed class ManagedSessionHistory(string profileId, string runtimeId, 
         var count = await reply.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false,
             cancellationToken: token).ConfigureAwait(false);
         if (count > limit) throw InvalidReceipt();
+        SessionContinuation? continuation = null;
         try
         {
             var options = new JsonDocumentOptions { AllowDuplicateProperties = false };
             using var expected = JsonDocument.Parse(header, options);
             using var actual = JsonDocument.Parse(buffer.AsMemory(0, count), options);
-            if (!JsonElement.DeepEquals(expected.RootElement, actual.RootElement)) throw InvalidReceipt();
+            if (expectedUserText is null)
+            {
+                if (!JsonElement.DeepEquals(expected.RootElement, actual.RootElement)) throw InvalidReceipt();
+            }
+            else
+            {
+                var proposal = actual.RootElement.GetProperty("proposal");
+                var envelope = JsonSerializer.SerializeToElement(new { frame.nonce, frame.receipt, proposal },
+                    JsonSerializerOptions.Web);
+                if (!JsonElement.DeepEquals(envelope, actual.RootElement)) throw InvalidReceipt();
+                continuation = SessionContinuation.Create(payload, Workspace, proposal, expectedUserText, token);
+            }
         }
-        catch (JsonException)
+        catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException
+            or FormatException or InvalidDataException)
         {
             throw InvalidReceipt();
         }
 
         await checkBase(token).ConfigureAwait(false);
-        return new HistoryPreflight(checkBase);
+        return new HistoryPreflight(checkBase, continuation, publish);
     }
 
     private static InvalidOperationException InvalidReceipt() =>
@@ -100,15 +115,29 @@ internal sealed class ManagedSessionHistory(string profileId, string runtimeId, 
     }
 }
 
-// A one-shot stale-base check only. It cannot authorize a subsequent filesystem write.
-internal sealed class HistoryPreflight(Func<CancellationToken, Task> checkBase)
+// Checking and saving are mutually exclusive. No capability can replace the original.
+internal sealed class HistoryPreflight(Func<CancellationToken, Task> checkBase, SessionContinuation? continuation,
+    Func<SessionContinuation, CancellationToken, Task> publish)
 {
     private int _attempted;
 
     internal Task CheckProposalAsync(CancellationToken token)
     {
+        Consume();
+        return checkBase(token);
+    }
+
+    internal async Task<string> SaveContinuationAsync(CancellationToken token)
+    {
+        Consume();
+        if (continuation is null) throw new InvalidOperationException("Missing history proposal.");
+        await publish(continuation, token).ConfigureAwait(false);
+        return continuation.Id;
+    }
+
+    private void Consume()
+    {
         if (Interlocked.Exchange(ref _attempted, 1) != 0)
             throw new InvalidOperationException("History proposal already checked. Refresh sessions.");
-        return checkBase(token);
     }
 }

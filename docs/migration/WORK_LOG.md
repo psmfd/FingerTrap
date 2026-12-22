@@ -4789,3 +4789,62 @@ status checks passed. GitHub still reported BLOCKED and no CodeQL run or
 analysis for refs/pull/273/head. Next verify CodeQL after publishing this
 checkpoint and review the new head with gh pr checks 273 --repo psmfd/FingerTrap.
 No change to protections, persistence or activation.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · Documentation checkpoint fc5660f pushed to #273. GitHub queued
+all five CodeQL analyses. Next verify final checks and review threads on
+fc5660f31a4c5dcb9b95c1afaac64a1b74941aff. No runtime changes.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · [#273](https://github.com/psmfd/FingerTrap/pull/273) is ready
+for maintainer merge into dev. At fc5660f all 23 CI checks including
+CodeQL passed and GitHub reported CLEAN with no threads. CodeRabbit
+reported no actionable findings on a890539. Follow-up review of the
+documentation-only checkpoint was rate limited (neutral). Next confirm
+gh pr view 273 --repo psmfd/FingerTrap --json state,mergeCommit after
+maintainer merge. Durable writes and managed resume remain disabled.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Verified [#273](https://github.com/psmfd/FingerTrap/pull/273)
+merged at f5997b0cf7f264f1e62e64e649b66fda51a269e4. Qualify saving a
+separate v3 continuation from one acknowledged Pi user-text proposal.
+Verify host input, ancestry, freshness, one-shot publication, discovery
+budgets and restart for two profiles. Preserve the original even if Pi
+writes concurrently. No public resume, pin or launch change. Next add
+stale and invalid proposal tests before allowing local fixture writes.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · CA1068 flagged argument order in SessionPaths. Corrected it.
+.NET 10 Release built clean and 41 browser tests passed including saves,
+new browser listings and restored Pi contexts for alpha and beta. Next
+mutate the freshness and proposal checks to prove regression sensitivity,
+verify staging integrity and run the full matrix.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Removing expected entry equality, final base comparison and slot
+reservation produced five failures (prompt, role, parent, late edit, full
+directory). Restored the guards. A same-length mutation of the staged file
+was published in the new negative case. Next verify staged bytes through
+a single-link handle immediately before publication and rerun.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Single-link readback and byte comparison now reject the altered
+staging file. All 42 focused cases passed. Apple Silicon publication,
+UI lint/build, Rust fmt and Clippy passed. Next verify full Release tests
+and PTY smoke, document the limits and open a draft on dev.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · [Continuation contract](cf2-profile-session-contract.md#cf-3m-isolated-session-continuations)
+verified locally for two synthetic Pi profiles across receiver restart.
+Release suite passed 491 with 12 skipped. All 42 focused cases, package
+PTY smoke with real Pi, UI lint/build, Rust fmt/Clippy and repository
+checks passed. Next scan and open a draft against dev for CI. Only the
+internal fixture opts into saving. Live resume and the production pin are
+unchanged. Crash recovery and multi-writer coordination remain open.

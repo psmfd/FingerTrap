@@ -28,10 +28,7 @@ public sealed class ManagedSessionBrowserTests : IDisposable
 
     private (ManagedSessionBrowser Browser, string File) Create(string id, string runtime = "pi-1")
     {
-        var profile = RuntimeProfile.Parse(System.Text.Json.JsonSerializer.SerializeToElement(new
-        {
-            version = 1, id, runtimeId = runtime, credentialRefs = Array.Empty<object>(),
-        }), _app);
+        var profile = Profile(id, runtime);
         var path = Path.Combine(Directory.CreateDirectory(Path.Combine(profile.SessionsDir, "shared")).FullName,
             "history.jsonl");
         File.WriteAllText(path, JsonConvert.SerializeObject(new
@@ -40,6 +37,12 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         }));
         return (new ManagedSessionBrowser(new ProfileDiscovery(profile, _app)), path);
     }
+
+    private RuntimeProfile Profile(string id, string runtime = "pi-1") =>
+        RuntimeProfile.Parse(System.Text.Json.JsonSerializer.SerializeToElement(new
+        {
+            version = 1, id, runtimeId = runtime, credentialRefs = Array.Empty<object>(),
+        }), _app);
 
     [Fact]
     public async Task RefreshRestartAndOtherContextsInvalidateReferences()
@@ -260,13 +263,29 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         var original = File.ReadAllBytes(file);
         var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
         var history = await browser.TakeHistoryAsync(reference, Token);
+        var proposal = await ReceiveAsync(history, source!, profileId, "s-42", "next");
+        var saved = await proposal.SaveContinuationAsync(Token);
+        var restarted = new ManagedSessionBrowser(new ProfileDiscovery(Profile(profileId), _app));
+        var rows = (await restarted.ListAsync(Token)).Sessions;
+        Assert.Equal(2, rows.Count);
+        var branch = rows.Single(row => row.Id == saved);
+        var restored = await restarted.TakeHistoryAsync(branch.SessionRef!, Token);
+        var acknowledgement = await ReceiveAsync(restored, source!, profileId, saved, null);
+        await acknowledgement.CheckProposalAsync(Token);
+        Assert.Equal(original, File.ReadAllBytes(file));
+    }
+
+    private async Task<HistoryPreflight> ReceiveAsync(ManagedSessionHistory history, string source,
+        string profileId, string sessionId, string? expected)
+    {
         var start = new ProcessStartInfo("node")
         {
             WorkingDirectory = _app,
             UseShellExecute = false,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
-            ArgumentList = { Path.Combine(AppContext.BaseDirectory, "history-receiver.mjs"), Path.GetFullPath(source!), profileId },
+            ArgumentList = { Path.Combine(AppContext.BaseDirectory, "history-receiver.mjs"),
+                Path.GetFullPath(source), profileId, sessionId },
         };
         start.Environment.Clear();
         start.Environment["HOME"] = _app;
@@ -277,11 +296,10 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         try
         {
             var preflight = await history.TransferAsync(child.StandardInput.BaseStream,
-                child.StandardOutput.BaseStream, budget.Token);
+                child.StandardOutput.BaseStream, budget.Token, expected);
             await child.WaitForExitAsync(budget.Token);
             Assert.Equal(0, child.ExitCode);
-            await preflight.CheckProposalAsync(budget.Token);
-            Assert.Equal(original, File.ReadAllBytes(file));
+            return preflight;
         }
         finally
         {
@@ -386,6 +404,93 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         else await Assert.ThrowsAsync<InvalidOperationException>(() => preflight.CheckProposalAsync(Token));
         await Assert.ThrowsAsync<InvalidOperationException>(() => preflight.CheckProposalAsync(Token));
         Assert.Equal(expected, File.ReadAllBytes(file));
+    }
+
+    [Theory]
+    [InlineData("prompt")]
+    [InlineData("parent")]
+    [InlineData("duplicate")]
+    [InlineData("role")]
+    [InlineData("refresh")]
+    [InlineData("stale")]
+    [InlineData("late")]
+    [InlineData("tamper")]
+    [InlineData("full")]
+    [InlineData("cancel")]
+    [InlineData("save")]
+    public async Task Continuation_PublishesOnlyTheBoundUserMessageOnce(string scenario)
+    {
+        var (_, file) = Create("alpha");
+        var profile = Profile("alpha");
+        var (other, _) = Create("beta");
+        File.AppendAllText(file, "\n" + JsonConvert.SerializeObject(new
+        {
+            type = "message", id = "one", parentId = (string?)null, timestamp = "2026-01-01T00:00:00Z",
+            message = new { role = "user", content = "first", timestamp = 1 },
+        }));
+        var original = File.ReadAllBytes(file);
+        var browser = new ManagedSessionBrowser(new ProfileDiscovery(profile, _app, path =>
+        {
+            if (scenario == "late" && path == file && Directory.EnumerateFiles(profile.SessionsDir, "*.tmp").Any())
+                File.AppendAllText(file, "\n");
+            if (scenario == "tamper" && path == file)
+            {
+                foreach (var staging in Directory.EnumerateFiles(profile.SessionsDir, "*.tmp"))
+                    File.WriteAllBytes(staging, new byte[File.ReadAllBytes(staging).Length]);
+            }
+        }));
+        var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
+        var history = await browser.TakeHistoryAsync(reference, Token);
+        var proposal = new
+        {
+            type = "message", id = scenario == "duplicate" ? "one" : "two",
+            parentId = scenario == "parent" ? "other" : "one", timestamp = "2026-01-01T00:00:01Z",
+            message = new { role = scenario == "role" ? "assistant" : "user", content = "next", timestamp = 2 },
+        };
+        using var reply = new MemoryStream();
+        using var request = new ReceiptPipe(reply, header =>
+            header[..^1] + ",\"proposal\":" + JsonConvert.SerializeObject(proposal) + "}");
+        var transfer = history.TransferAsync(request, reply, Token, scenario == "prompt" ? "other" : "next");
+        if (scenario is "prompt" or "parent" or "duplicate" or "role")
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => transfer);
+        }
+        else
+        {
+            var pending = await transfer;
+            if (scenario == "refresh") await browser.ListAsync(Token);
+            if (scenario == "stale") File.AppendAllText(file, "\n");
+            if (scenario == "full")
+            {
+                for (var i = 1; i < SessionStore.DefaultDeepParseCap; i++)
+                    File.WriteAllText(Path.Combine(profile.SessionsDir, "shared", $"{i}.jsonl"), "{}");
+            }
+            if (scenario == "save")
+            {
+                var id = await pending.SaveContinuationAsync(Token);
+                var rows = (await browser.ListAsync(Token)).Sessions;
+                Assert.Equal(2, rows.Count);
+                var branch = rows.Single(row => row.Id == id);
+                var saved = await browser.TakeHistoryAsync(branch.SessionRef!, Token);
+                using var contents = new MemoryStream();
+                await saved.CopyToAsync(contents, Token);
+                var lines = System.Text.Encoding.UTF8.GetString(contents.ToArray()).Split('\n');
+                Assert.Equal(4, lines.Length);
+                Assert.Equal(File.ReadAllLines(file)[1], lines[1]);
+                Assert.Equal(JsonConvert.SerializeObject(proposal), lines[2]);
+            }
+            else if (scenario == "cancel")
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                    pending.SaveContinuationAsync(new CancellationToken(canceled: true)));
+            else
+                await Assert.ThrowsAsync<InvalidOperationException>(() => pending.SaveContinuationAsync(Token));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => pending.SaveContinuationAsync(Token));
+        }
+        Assert.Empty(Directory.EnumerateFiles(profile.SessionsDir, "*.tmp"));
+        Assert.Equal(scenario == "save" ? 1 : 0, Directory.GetFiles(profile.SessionsDir, "*.jsonl").Length);
+        Assert.Single((await other.ListAsync(Token)).Sessions);
+        if (scenario is "stale" or "late") original = [.. original, (byte)'\n'];
+        Assert.Equal(original, File.ReadAllBytes(file));
     }
 
     private sealed class InterruptedStream : MemoryStream

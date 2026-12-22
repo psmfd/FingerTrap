@@ -27,11 +27,11 @@ internal sealed class ProfileDiscovery
     internal sealed record Version(SingleLinkFile.Identity Identity, string Digest);
 
     public async Task<IReadOnlyList<SessionSummary>> ListSessionsAsync(CancellationToken cancellationToken,
-        Action<string, Version, byte[]>? capture = null)
+        Action<string, Version, byte[]>? capture = null, int reservedBytes = 0)
     {
         var sessions = new List<SessionSummary>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        await foreach (var file in _files.Sessions(cancellationToken).ConfigureAwait(false))
+        await foreach (var file in _files.Sessions(cancellationToken, reservedBytes).ConfigureAwait(false))
         {
             var snapshot = new MemoryStream(file.Bytes, writable: false);
             var row = await SessionStore.ParseStreamAsync(snapshot, file.Path, file.ModifiedUtc,

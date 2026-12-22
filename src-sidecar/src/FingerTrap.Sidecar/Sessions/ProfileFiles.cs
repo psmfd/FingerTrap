@@ -10,16 +10,18 @@ internal sealed class ProfileFiles(RuntimeProfile profile, Action<string>? openi
 
     internal sealed record Snapshot(string Path, DateTime ModifiedUtc, SingleLinkFile.Identity Identity, byte[] Bytes);
 
-    public IAsyncEnumerable<Snapshot> Sessions(CancellationToken token) =>
-        ReadAsync(SessionPaths(token), 8 * 1024 * 1024, token);
+    internal const int SessionLimit = 8 * 1024 * 1024;
+
+    public IAsyncEnumerable<Snapshot> Sessions(CancellationToken token, int reservedBytes = 0) =>
+        ReadAsync(SessionPaths(reservedBytes > 0, token), SessionLimit, token, reservedBytes);
 
     public IAsyncEnumerable<Snapshot> Manifests(CancellationToken token) =>
         ReadAsync(Entries(profile.WorktreeManifestsDir, token)
             .Where(path => path.EndsWith(".json", StringComparison.Ordinal)), 64 * 1024, token);
 
-    private IEnumerable<string> SessionPaths(CancellationToken token)
+    private IEnumerable<string> SessionPaths(bool reserveSession, CancellationToken token)
     {
-        var count = 0;
+        var count = reserveSession ? 1 : 0;
         // Explicit --session-dir writes flat files. Also read the existing
         // per-workspace layout, sharing one cap across both sources.
         foreach (var entry in Entries(profile.SessionsDir, token))
@@ -61,10 +63,10 @@ internal sealed class ProfileFiles(RuntimeProfile profile, Action<string>? openi
     }
 
     private async IAsyncEnumerable<Snapshot> ReadAsync(
-        IEnumerable<string> paths, int limit, [EnumeratorCancellation] CancellationToken token)
+        IEnumerable<string> paths, int limit, [EnumeratorCancellation] CancellationToken token, int reservedBytes = 0)
     {
         // Limit aggregate work as well as individual line/file allocations.
-        var remaining = 64 * 1024 * 1024;
+        var remaining = 64 * 1024 * 1024 - reservedBytes;
         foreach (var path in paths)
         {
             var snapshot = await ReadFileAsync(path, Math.Min(remaining, limit), token).ConfigureAwait(false);
