@@ -1,4 +1,4 @@
-// Offline integration fixture for psmfd/pi #85. All inputs are synthetic.
+// Offline integration fixture for psmfd/pi #86. All inputs are synthetic.
 // Selection comes from the test launch, independently of the pipe.
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
@@ -24,15 +24,25 @@ for await (const chunk of process.stdin) {
     }
     if (size - offset < frame.receipt.length) continue;
     const history = receive(frame.receipt, input.subarray(offset, size));
-    assert.equal(history.context().messages[0].content, profileId + " café");
+    // Fail before returning a receipt. Never substitute the parsed context for
+    // the managed session or print transcript excerpts on inspection failure.
+    try {
+        const expected = history.context().messages;
+        const messages = await history.inspectSession(process.env.FT_TEST_APPLICATION_ROOT);
+        assert.deepEqual(messages, expected);
+        assert.deepEqual(messages.map(message => message.content),
+            sessionId === "s-42" ? [profileId + " café"] : [profileId + " café", "next"]);
+        assert.deepEqual(history.pendingEntries(), []);
+    } catch {
+        process.exitCode = 1;
+        break;
+    }
     const reply = { nonce: frame.nonce, receipt: history.receipt };
     if (sessionId === "s-42") {
         history.appendUserText("next");
         const [proposal] = history.pendingEntries();
         assert.equal(proposal.parentId, "one");
         reply.proposal = proposal;
-    } else {
-        assert.deepEqual(history.context().messages.map(message => message.content), [profileId + " café", "next"]);
     }
     process.stdout.write(JSON.stringify(reply));
     break;

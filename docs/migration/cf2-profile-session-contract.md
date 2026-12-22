@@ -380,7 +380,7 @@ writers, or preserve a separate continuation without replacing the base.
 Pane resume, provider dispatch and the production runtime pin stay unchanged.
 
 Run the optional two-profile pipe test with .NET 10 and Node 24 on PATH.
-Use a trusted Pi checkout at a66db5f36d755b15503679cee15844df1b484b83
+Use a trusted Pi checkout at 3bb058d2aab16957839b947873d6ff521e48e87c
 with its locked dependencies and compiled workspace packages available.
 The fixture imports the receiver directly. With the variable unset, only
 the two external Pi cases skip in the browser suite on macOS.
@@ -513,6 +513,30 @@ while a second profile can save and acknowledge a continuation.
 The test uses synthetic text and stops a sidecar test process. It does
 not cover power loss, termination during the final rename, or resuming
 a live provider session.
+
+### CF-3q and CF-3r offline managed session inspection
+
+The [Pi #86 receiver](https://github.com/psmfd/pi/pull/86) adds
+`inspectSession(applicationRoot)`. Run the CF-3l command above with
+`PI_ROOT` set to the verified checkout. The fixture loads code from that
+checkout directly. Use only trusted sources and synthetic histories.
+
+The test host clears the child environment, supplies an isolated home and
+passes the application root independently of the history frame. For both
+the original and recovered branch, the receiver opens a private in-memory
+copy in a managed Pi session with no tools or extensions. Before returning
+a receipt, the adapter compares the restored messages with the full verified
+context and expected fixture text, and checks for unexpected pending entries.
+Startup metadata stays on the private copy. No provider prompt is sent.
+
+Both profile cases deliberately supply a relative application root during
+recovery. Inspection must fail without a receipt. The claim is spent and
+the journal remains pending. A fresh browser recovers the same attempt,
+relists, claims and inspects the branch before acknowledgement. The test
+checks that both histories are byte-for-byte unchanged and the isolated
+home is empty. The forced termination case also inspects the recovered
+branch when the receiver is configured. Without it, that case still tests
+local crash recovery. This fixture does not enable live pane resume.
 
 ## Issue 201 acceptance checkpoint
 
