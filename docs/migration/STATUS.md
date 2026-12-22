@@ -1,13 +1,33 @@
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · Local verification passed. [Handoff contract](cf2-profile-session-contract.md#cf-3k-and-cf-3l-verified-history-handoff)
+covers two Pi #85 profiles, nonce-bound receipts and stale-base rejection.
+31 focused cases passed. RPC greeting passed in isolation and full .NET 10
+rerun passed 480 with 12 skipped. No timeout or assertion changes.
+Release build, real Pi PTY smoke, UI lint/build, Rust fmt/Clippy and repo
+checks passed. Next scan and publish a draft against dev, then verify CI.
+Proposal persistence still requires an atomic write strategy. No activation.
+
+## CF-3k · 2026-12-22 · #201 Pi history receiver
+
+CF-3k · [Pi #85](https://github.com/psmfd/pi/pull/85) squash merged
+and verified on main at a66db5f36d755b15503679cee15844df1b484b83.
+CodeRabbit's optional metadata finding was reproduced, fixed in 096a7ebd7
+and resolved. Final review and seven CI checks passed, conditional offline
+release build skipped. Local ./test.sh, npm run check, overlay typecheck,
+61 focused tests, two temporary synthetic replay probes and scan passed.
+Connector merge returned 403, authenticated GitHub CLI merged the exact
+reviewed head. No pin, release or activation change. Next design the trusted
+transfer from FingerTrap #272 to the in-memory receiver with a stale-base
+rejection test before enabling any writes. For overlay verification use
+the commands in Pi .psmfd/qualification/README.md.
+
 ## CF-3j · 2026-12-21 · #201 verified history snapshot
 
-[#271](https://github.com/psmfd/FingerTrap/pull/271) merged at 87734a8.
-[CF-3j](cf2-profile-session-contract.md#cf-3j-verified-history-snapshot)
-adds a one-time sidecar snapshot. The test child received the original
-bytes after path replacement. .NET 10 Release passed 465 with 12 skipped.
-The rebuilt Apple Silicon host passed CF-3i with both real Pi profiles
-and resume refusals. Repository and diff checks passed. Next verify draft
-CI on dev. Live resume needs a trusted receiver and a write policy.
-No production activation, public IPC change or runtime pin change.
+CF-3j · [PR #272](https://github.com/psmfd/FingerTrap/pull/272) merged
+into dev at e187c96fb71bffdb44f8f668b2b17e694712d9d8 after all 23 CI
+checks and CodeRabbit passed. Security neutral with partial coverage.
+Managed resume and production activation remain disabled.
 
 ## CF-3i · 2026-12-21 · #201 hosted meter sessions
 

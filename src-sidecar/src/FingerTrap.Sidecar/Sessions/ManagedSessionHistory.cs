@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -8,7 +9,7 @@ namespace FingerTrap.Sidecar.Sessions;
 /// length and digest before using any bytes. Never reopen the source file.
 /// </summary>
 internal sealed class ManagedSessionHistory(string profileId, string runtimeId, string workspace,
-    string sessionId, string digest, byte[] bytes)
+    string sessionId, string digest, byte[] bytes, Func<CancellationToken, Task> checkBase)
 {
     private byte[]? _pending = bytes;
 
@@ -21,10 +22,53 @@ internal sealed class ManagedSessionHistory(string profileId, string runtimeId, 
 
     public ValueTask CopyToAsync(Stream destination, CancellationToken token)
     {
-        var payload = Interlocked.Exchange(ref _pending, null)
-            ?? throw new InvalidOperationException("History transfer already attempted. Refresh sessions.");
-        return destination.WriteAsync(payload.AsMemory(), token);
+        return destination.WriteAsync(Consume().AsMemory(), token);
     }
+
+    private byte[] Consume() => Interlocked.Exchange(ref _pending, null)
+        ?? throw new InvalidOperationException("History transfer already attempted. Refresh sessions.");
+
+    // Dedicated, host-owned pipes. The caller supplies a deadline and owns child cleanup.
+    // One JSON line followed by exactly Length bytes. The reply pipe ends after the receipt.
+    internal async Task<HistoryPreflight> TransferAsync(Stream request, Stream reply, CancellationToken token)
+    {
+        var payload = Consume();
+        token.ThrowIfCancellationRequested();
+        var frame = new
+        {
+            nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
+            receipt = new { ProfileId, RuntimeId, Workspace, SessionId, Digest, Length },
+        };
+        const int limit = 65536;
+        var header = JsonSerializer.SerializeToUtf8Bytes(frame, JsonSerializerOptions.Web);
+        if (header.Length >= limit) throw InvalidReceipt();
+        await request.WriteAsync(header, token).ConfigureAwait(false);
+        await request.WriteAsync("\n"u8.ToArray(), token).ConfigureAwait(false);
+        await request.WriteAsync(payload, token).ConfigureAwait(false);
+        await request.FlushAsync(token).ConfigureAwait(false);
+
+        var buffer = new byte[limit + 1];
+        var count = await reply.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false,
+            cancellationToken: token).ConfigureAwait(false);
+        if (count > limit) throw InvalidReceipt();
+        try
+        {
+            var options = new JsonDocumentOptions { AllowDuplicateProperties = false };
+            using var expected = JsonDocument.Parse(header, options);
+            using var actual = JsonDocument.Parse(buffer.AsMemory(0, count), options);
+            if (!JsonElement.DeepEquals(expected.RootElement, actual.RootElement)) throw InvalidReceipt();
+        }
+        catch (JsonException)
+        {
+            throw InvalidReceipt();
+        }
+
+        await checkBase(token).ConfigureAwait(false);
+        return new HistoryPreflight(checkBase);
+    }
+
+    private static InvalidOperationException InvalidReceipt() =>
+        new("Managed history acknowledgement unavailable. Refresh sessions.");
 
     // SessionStore already checked the v3 header and workspace. Require one
     // UTF-8 JSON object per line with exactly one leading session header.
@@ -53,5 +97,18 @@ internal sealed class ManagedSessionHistory(string profileId, string runtimeId, 
         {
             return false;
         }
+    }
+}
+
+// A one-shot stale-base check only. It cannot authorize a subsequent filesystem write.
+internal sealed class HistoryPreflight(Func<CancellationToken, Task> checkBase)
+{
+    private int _attempted;
+
+    internal Task CheckProposalAsync(CancellationToken token)
+    {
+        if (Interlocked.Exchange(ref _attempted, 1) != 0)
+            throw new InvalidOperationException("History proposal already checked. Refresh sessions.");
+        return checkBase(token);
     }
 }
