@@ -454,6 +454,20 @@ from this checkpoint.
 
 ### Recovery before replacing a managed host
 
+**Check storage compatibility before rollback.** After draining the host,
+inspect each profile's `agent/sessions` directory for `.ft-continuation`
+files. Sidecars predating CF-3m list only `.jsonl` histories. A successful
+drain does not make the newer files visible in an older browser.
+
+If any continuation exists and the replacement lacks support or its
+compatibility is unknown, preserve the entire original application root,
+the retained save IDs and the matching continuation-aware host and runtime.
+Use fresh storage for the older host. To recover a saved continuation,
+return to the preserved root with the compatible host and original profile
+and workspace, relist, and verify the session against its retained ID.
+Never rename continuations to `.jsonl` or retry with a new ID just because
+the older browser cannot display them.
+
 Qualification uses fresh storage. Before reusing an application root across
 a runtime change, upgrade or rollback, stop new launches and drain every
 pane under the original host. Verify the original registry is empty and no

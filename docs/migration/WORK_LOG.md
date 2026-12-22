@@ -4947,3 +4947,22 @@ CF-3m · Revised design passed .NET 10 Release (495 passed, 12 skipped),
 all 46 focused cases, real Pi PTY smoke, UI build/lint, Rust fmt/Clippy
 and repo checks. Next publish the revision on #274 and verify CodeQL and
 CodeRabbit. Live resume, production recovery and pin remain gated.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Pushed d9e5618ceaff60b9b559fcce25e65dc7224b9f6f to #274 after
+a clean secret scan. Next check CI and CodeRabbit on the updated head.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · CI and CodeRabbit completed on d9e5618. GitHub CLEAN, no inline
+threads. Review identified a rollback limitation. Confirmed f5997b0 only
+lists .jsonl files. Next document the storage compatibility check and
+recovery procedure before reuse with older sidecars.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · [Rollback guidance](cf2-profile-session-contract.md#recovery-before-replacing-a-managed-host)
+now requires checking for saved continuations before reusing a root and
+preserving the compatible host and storage. Repository checks passed.
+Next verify checks and reviews on the documentation update to #274.
