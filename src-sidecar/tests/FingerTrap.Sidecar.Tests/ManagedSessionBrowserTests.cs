@@ -263,8 +263,10 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         var original = File.ReadAllBytes(file);
         var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
         var history = await browser.TakeHistoryAsync(reference, Token);
-        var proposal = await ReceiveAsync(history, source!, profileId, "s-42", "next");
+        var intent = new ContinuationIntent(Guid.NewGuid(), "next");
+        var proposal = await ReceiveAsync(history, source!, profileId, "s-42", intent);
         var saved = await proposal.SaveContinuationAsync(Token);
+        Assert.Equal(intent.SessionId.ToString("D"), saved);
         var restarted = new ManagedSessionBrowser(new ProfileDiscovery(Profile(profileId), _app));
         var rows = (await restarted.ListAsync(Token)).Sessions;
         Assert.Equal(2, rows.Count);
@@ -276,7 +278,7 @@ public sealed class ManagedSessionBrowserTests : IDisposable
     }
 
     private async Task<HistoryPreflight> ReceiveAsync(ManagedSessionHistory history, string source,
-        string profileId, string sessionId, string? expected)
+        string profileId, string sessionId, ContinuationIntent? intent)
     {
         var start = new ProcessStartInfo("node")
         {
@@ -296,7 +298,7 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         try
         {
             var preflight = await history.TransferAsync(child.StandardInput.BaseStream,
-                child.StandardOutput.BaseStream, budget.Token, expected);
+                child.StandardOutput.BaseStream, budget.Token, intent);
             await child.WaitForExitAsync(budget.Token);
             Assert.Equal(0, child.ExitCode);
             return preflight;
@@ -416,6 +418,7 @@ public sealed class ManagedSessionBrowserTests : IDisposable
     [InlineData("late")]
     [InlineData("tamper")]
     [InlineData("full")]
+    [InlineData("continuations-full")]
     [InlineData("cancel")]
     [InlineData("save")]
     public async Task Continuation_PublishesOnlyTheBoundUserMessageOnce(string scenario)
@@ -450,7 +453,8 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         using var reply = new MemoryStream();
         using var request = new ReceiptPipe(reply, header =>
             header[..^1] + ",\"proposal\":" + JsonConvert.SerializeObject(proposal) + "}");
-        var transfer = history.TransferAsync(request, reply, Token, scenario == "prompt" ? "other" : "next");
+        var transfer = history.TransferAsync(request, reply, Token,
+            new ContinuationIntent(Guid.NewGuid(), scenario == "prompt" ? "other" : "next"));
         if (scenario is "prompt" or "parent" or "duplicate" or "role")
         {
             await Assert.ThrowsAsync<InvalidOperationException>(() => transfer);
@@ -460,6 +464,12 @@ public sealed class ManagedSessionBrowserTests : IDisposable
             var pending = await transfer;
             if (scenario == "refresh") await browser.ListAsync(Token);
             if (scenario == "stale") File.AppendAllText(file, "\n");
+            if (scenario == "continuations-full")
+            {
+                using var filler = File.Create(Path.Combine(profile.SessionsDir, $"{Guid.NewGuid():D}.ft-continuation"));
+                filler.Write("{}\n"u8);
+                filler.SetLength(ProfileFiles.SessionLimit);
+            }
             if (scenario == "full")
             {
                 for (var i = 1; i < SessionStore.DefaultDeepParseCap; i++)
@@ -487,7 +497,9 @@ public sealed class ManagedSessionBrowserTests : IDisposable
             await Assert.ThrowsAsync<InvalidOperationException>(() => pending.SaveContinuationAsync(Token));
         }
         Assert.Empty(Directory.EnumerateFiles(profile.SessionsDir, "*.tmp"));
-        Assert.Equal(scenario == "save" ? 1 : 0, Directory.GetFiles(profile.SessionsDir, "*.jsonl").Length);
+        Assert.Equal(scenario is "save" or "continuations-full" ? 1 : 0,
+            Directory.GetFiles(profile.SessionsDir, "*.ft-continuation").Length);
+        if (scenario == "continuations-full") Assert.Single((await browser.ListAsync(Token)).Sessions);
         Assert.Single((await other.ListAsync(Token)).Sessions);
         if (scenario is "stale" or "late") original = [.. original, (byte)'\n'];
         Assert.Equal(original, File.ReadAllBytes(file));
@@ -527,7 +539,7 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         using var reply = new MemoryStream();
         using var request = new ReceiptPipe(reply, header => header[..^1] +
             ""","proposal":{"type":"message","id":"two","parentId":"one","timestamp":"2026-01-01T00:00:01Z","message":{"role":"user","content":"next","timestamp":2}}}""");
-        var pending = await history.TransferAsync(request, reply, Token, "next");
+        var pending = await history.TransferAsync(request, reply, Token, new ContinuationIntent(Guid.NewGuid(), "next"));
         var count = fullRoot ? SessionStore.DefaultDeepParseCap - 1 : 9;
         var remaining = 64L * 1024 * 1024 - new FileInfo(file).Length - 1024;
         for (var i = 0; i < count; i++)
@@ -539,14 +551,54 @@ public sealed class ManagedSessionBrowserTests : IDisposable
             sibling.SetLength(length);
             remaining -= length;
         }
-        var failure = await Record.ExceptionAsync(() => pending.SaveContinuationAsync(Token));
+        string? saved = null;
+        var failure = await Record.ExceptionAsync(async () => { saved = await pending.SaveContinuationAsync(Token); });
         Assert.False(exceeded);
         Assert.Equal(!fullRoot, appended);
         var restarted = new ManagedSessionBrowser(new ProfileDiscovery(profile, _app));
-        Assert.Single((await restarted.ListAsync(Token)).Sessions);
-        Assert.IsType<InvalidOperationException>(failure);
+        var rows = (await restarted.ListAsync(Token)).Sessions;
+        if (fullRoot)
+        {
+            Assert.Single(rows);
+            Assert.IsType<InvalidOperationException>(failure);
+        }
+        else
+        {
+            Assert.Null(failure);
+            Assert.Equal(2, rows.Count);
+            await restarted.TakeHistoryAsync(rows.Single(row => row.Id == saved).SessionRef!, Token);
+        }
         Assert.Empty(Directory.EnumerateFiles(root, "*.tmp"));
         Assert.Equal(count, Directory.GetFiles(root, "*.jsonl").Length);
+    }
+
+    [Fact]
+    public async Task Continuation_RetryAfterLostAcknowledgementCannotDuplicateTheSave()
+    {
+        var (_, file) = Create("alpha");
+        File.AppendAllText(file, "\n{\"type\":\"message\",\"id\":\"one\",\"parentId\":null}");
+        var profile = Profile("alpha");
+        var intentFile = Path.Combine(_app, "pending.id");
+        File.WriteAllText(intentFile, Guid.NewGuid().ToString("D"));
+        async Task SaveAsync()
+        {
+            var intent = new ContinuationIntent(Guid.Parse(File.ReadAllText(intentFile)), "next");
+            var browser = new ManagedSessionBrowser(new ProfileDiscovery(profile, _app));
+            var original = (await browser.ListAsync(Token)).Sessions.Single(row => row.Id == "s-42");
+            var history = await browser.TakeHistoryAsync(original.SessionRef!, Token);
+            using var reply = new MemoryStream();
+            using var request = new ReceiptPipe(reply, header => header[..^1] +
+                ""","proposal":{"type":"message","id":"two","parentId":"one","timestamp":"2026-01-01T00:00:01Z","message":{"role":"user","content":"next","timestamp":2}}}""");
+            var pending = await history.TransferAsync(request, reply, Token, intent);
+            _ = await pending.SaveContinuationAsync(Token);
+        }
+        await SaveAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(SaveAsync);
+        var restarted = new ManagedSessionBrowser(new ProfileDiscovery(profile, _app));
+        var rows = (await restarted.ListAsync(Token)).Sessions;
+        Assert.Equal(2, rows.Count);
+        var savedId = File.ReadAllText(intentFile);
+        await restarted.TakeHistoryAsync(rows.Single(row => row.Id == savedId).SessionRef!, Token);
     }
 
     private sealed class InterruptedStream : MemoryStream

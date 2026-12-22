@@ -1,10 +1,9 @@
 ## CF-3m · 2026-12-22 · #201 isolated session continuations
 
-CF-3m · Both #274 review corrections verified locally. Release suite
-passed 493 with 12 skipped. All 44 browser cases passed, including
-two Pi restarts. Packaged real Pi PTY smoke, UI lint/build, Rust fmt
-and Clippy, repository and diff checks passed. Next scan, push and
-verify CodeQL, CI and CodeRabbit on the corrected commit. No activation.
+CF-3m · Revised design passed .NET 10 Release (495 passed, 12 skipped),
+all 46 focused cases, real Pi PTY smoke, UI build/lint, Rust fmt/Clippy
+and repo checks. Next publish the revision on #274 and verify CodeQL and
+CodeRabbit. Live resume, production recovery and pin remain gated.
 
 ## CF-3l · 2026-12-22 · #201 verified history handoff
 

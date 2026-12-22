@@ -42,44 +42,18 @@ internal sealed class ProfileFiles(RuntimeProfile profile, Action<string>? openi
         }
     }
 
-    internal void Publish(string temporary, SessionContinuation branch, SingleLinkFile.Identity identity,
-        CancellationToken token)
+    // Pi only writes .jsonl files. Host continuations have their own bounded
+    // allocation, so a Pi append cannot consume space reserved for a branch.
+    private const string ContinuationSuffix = ".ft-continuation";
+
+    internal void Publish(string temporary, SessionContinuation branch, CancellationToken token)
     {
-        var destination = Path.Combine(profile.SessionsDir, branch.Id + ".jsonl");
+        var destination = Path.Combine(profile.SessionsDir, branch.Id + ContinuationSuffix);
         lock (SessionDirectory)
         {
             token.ThrowIfCancellationRequested();
+            // Sole commit point. The caller already knows the ID for recovery.
             File.Move(temporary, destination, overwrite: false);
-            try
-            {
-                // Pi can append independently during the reserved content scan. Reopen
-                // every session for current lengths, including files skipped by parsing.
-                var remaining = ScanLimit;
-                var found = false;
-                foreach (var path in SessionPaths(false, CancellationToken.None))
-                {
-                    CheckPath(path);
-                    using var handle = SingleLinkFile.Open(path, FileShare.ReadWrite | FileShare.Delete, out var current);
-                    var size = RandomAccess.GetLength(handle);
-                    if (size > SessionLimit || size > remaining) throw new InvalidDataException("Session limit exceeded.");
-                    remaining -= (int)size;
-                    if (path == destination && current == identity && size == branch.Bytes.Length) found = true;
-                }
-                if (!found) throw new InvalidDataException("Continuation unavailable.");
-            }
-            catch
-            {
-                // Withdraw only the unchanged continuation. Preserve any intervening edits.
-                using var handle = SingleLinkFile.Open(destination, FileShare.Read | FileShare.Delete, out var current);
-                if (identity == current && RandomAccess.GetLength(handle) == branch.Bytes.Length)
-                {
-                    using var stream = new FileStream(handle, FileAccess.Read);
-                    var contents = new byte[branch.Bytes.Length];
-                    stream.ReadExactly(contents);
-                    if (branch.Bytes.Span.SequenceEqual(contents)) File.Delete(destination);
-                }
-                throw;
-            }
         }
     }
 
@@ -97,7 +71,8 @@ internal sealed class ProfileFiles(RuntimeProfile profile, Action<string>? openi
             IEnumerable<string> candidates = Directory.Exists(entry) ? Entries(entry, token) : [entry];
             foreach (var file in candidates)
             {
-                if (!file.EndsWith(".jsonl", StringComparison.Ordinal)) continue;
+                if (!file.EndsWith(".jsonl", StringComparison.Ordinal)
+                    && !(file == entry && file.EndsWith(ContinuationSuffix, StringComparison.Ordinal))) continue;
                 // A partial listing cannot establish unique session ownership.
                 if (++count > SessionStore.DefaultDeepParseCap) throw new InvalidDataException("Session limit exceeded.");
                 yield return file;
@@ -134,11 +109,15 @@ internal sealed class ProfileFiles(RuntimeProfile profile, Action<string>? openi
         IEnumerable<string> paths, int limit, [EnumeratorCancellation] CancellationToken token, int reservedBytes = 0)
     {
         // Limit aggregate work as well as individual line/file allocations.
-        var remaining = ScanLimit - reservedBytes;
+        var remaining = ScanLimit;
+        var continuationRemaining = SessionLimit - reservedBytes;
         foreach (var path in paths)
         {
-            var snapshot = await ReadFileAsync(path, Math.Min(remaining, limit), token).ConfigureAwait(false);
-            remaining -= snapshot.Bytes.Length;
+            var continuation = path.EndsWith(ContinuationSuffix, StringComparison.Ordinal);
+            var budget = continuation ? continuationRemaining : remaining;
+            var snapshot = await ReadFileAsync(path, Math.Min(budget, limit), token).ConfigureAwait(false);
+            if (continuation) continuationRemaining -= snapshot.Bytes.Length;
+            else remaining -= snapshot.Bytes.Length;
             yield return snapshot;
         }
     }

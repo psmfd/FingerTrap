@@ -2,19 +2,22 @@ using System.Text.Json;
 
 namespace FingerTrap.Sidecar.Sessions;
 
+// The trusted caller retains this ID across retries, independently of Pi and the transfer nonce.
+internal sealed record ContinuationIntent(Guid SessionId, string UserText);
+
 /// <summary>One standalone branch of a verified Pi text history. Never a path supplied by Pi.</summary>
 internal sealed class SessionContinuation
 {
-    private SessionContinuation() { }
+    private SessionContinuation(Guid sessionId) => Id = sessionId.ToString("D");
 
-    internal string Id { get; } = Guid.NewGuid().ToString("D");
+    internal string Id { get; }
     internal ReadOnlyMemory<byte> Bytes { get; private set; }
 
     internal static SessionContinuation Create(byte[] snapshot, string workspace, JsonElement proposal,
-        string expectedUserText, CancellationToken token)
+        ContinuationIntent intent, CancellationToken token)
     {
         var start = Array.IndexOf(snapshot, (byte)'\n') + 1;
-        if (start == 0 || string.IsNullOrWhiteSpace(expectedUserText)) throw new InvalidDataException();
+        if (start == 0 || intent.SessionId == Guid.Empty || string.IsNullOrWhiteSpace(intent.UserText)) throw new InvalidDataException();
 
         // Pi #85 restores the last entry as the leaf. Preserve the original entries byte-for-byte.
         var id = proposal.GetProperty("id").GetString();
@@ -40,11 +43,11 @@ internal sealed class SessionContinuation
         var expected = JsonSerializer.SerializeToElement(new
         {
             type = "message", id, parentId = leaf, timestamp,
-            message = new { role = "user", content = expectedUserText, timestamp = milliseconds },
+            message = new { role = "user", content = intent.UserText, timestamp = milliseconds },
         });
         if (!JsonElement.DeepEquals(expected, proposal)) throw new InvalidDataException();
 
-        var result = new SessionContinuation();
+        var result = new SessionContinuation(intent.SessionId);
         var header = JsonSerializer.SerializeToUtf8Bytes(new
         {
             type = "session", version = 3, id = result.Id, cwd = workspace, timestamp = DateTimeOffset.UtcNow,

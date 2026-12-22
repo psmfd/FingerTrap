@@ -32,7 +32,7 @@ internal sealed class ManagedSessionHistory(string profileId, string runtimeId, 
     // Dedicated, host-owned pipes. The caller supplies a deadline and owns child cleanup.
     // One JSON line followed by exactly Length bytes. The reply pipe ends after the receipt.
     internal async Task<HistoryPreflight> TransferAsync(Stream request, Stream reply, CancellationToken token,
-        string? expectedUserText = null)
+        ContinuationIntent? intent = null)
     {
         var payload = Consume();
         token.ThrowIfCancellationRequested();
@@ -59,7 +59,7 @@ internal sealed class ManagedSessionHistory(string profileId, string runtimeId, 
             var options = new JsonDocumentOptions { AllowDuplicateProperties = false };
             using var expected = JsonDocument.Parse(header, options);
             using var actual = JsonDocument.Parse(buffer.AsMemory(0, count), options);
-            if (expectedUserText is null)
+            if (intent is null)
             {
                 if (!JsonElement.DeepEquals(expected.RootElement, actual.RootElement)) throw InvalidReceipt();
             }
@@ -69,7 +69,7 @@ internal sealed class ManagedSessionHistory(string profileId, string runtimeId, 
                 var envelope = JsonSerializer.SerializeToElement(new { frame.nonce, frame.receipt, proposal },
                     JsonSerializerOptions.Web);
                 if (!JsonElement.DeepEquals(envelope, actual.RootElement)) throw InvalidReceipt();
-                continuation = SessionContinuation.Create(payload, Workspace, proposal, expectedUserText, token);
+                continuation = SessionContinuation.Create(payload, Workspace, proposal, intent, token);
             }
         }
         catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException

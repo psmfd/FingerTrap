@@ -399,30 +399,35 @@ The original and continuation have independent IDs and each counts toward
 discovery limits. A continuation contains the captured history plus one
 new user message. It has no source path or parent-session pointer.
 
-The host must opt in by supplying the expected user text independently of
-the reply. Only then may the trusted adapter include a single `proposal`
-alongside the nonce and receipt in the same bounded JSON object. The host
-checks the role, exact text, entry ID, parent at the captured leaf, timestamps
-and absence of additional fields. A read-only handoff rejects a proposal.
-Checking or saving consumes the capability even if the operation fails.
+The trusted host supplies a continuation intent with the expected user
+text and a fresh session UUID. It must retain the UUID before attempting
+the save and reuse it across retries. Only then may the adapter include
+one `proposal` alongside the nonce and receipt. The host checks the role,
+exact text, entry ID, parent at the captured leaf, timestamps and absence
+of additional fields. A read-only handoff rejects a proposal. Checking or
+saving consumes the capability even on failure.
 
-The host checks the 200-entry root limit before creating a private staging
-file. It flushes that file and rescans with a session slot and byte capacity
-reserved. After single-link readback it checks the listing generation and
-base version and publishes with a same-directory move that refuses overwrite.
+Pi writes `.jsonl` sessions. Host-only continuations use the same v3
+format in `<uuid>.ft-continuation` at the root of the sessions directory.
+The managed browser lists both together. Both share the 200-session and
+200-entry directory caps. The CF-3a 64 MiB budget for Pi files stays
+intact. All host continuations together have a separate 8 MiB budget,
+so the combined scan reads at most 72 MiB. An append within Pi's budget
+cannot consume a continuation reservation. The host serializes its own
+writes. As in CF-3a, the directory tree must be stable and the host must
+be the only writer of continuation files. New files or over-limit writes
+by other processes can still exhaust discovery limits.
 
-The host serializes its own publications. Session name enumeration shares
-a lock with the move and final capacity check. Before returning the ID,
-the host reopens the published set to measure current file lengths against
-the 8 MiB file and 64 MiB scan limits. This catches a sibling append during
-the earlier content scan. On failure it attempts to withdraw the continuation
-only if identity, length and contents still match. A changed file or failed
-cleanup can require operator recovery.
-
-As in CF-3a, directory ownership and stability are prerequisites. Independent
-Pi writers do not take the host lock. A write after the final measurement
-can still exhaust capacity or cause histories to diverge. The host cannot
-guarantee future readability without coordination across writers.
+The host checks for a free root slot before staging. It flushes the staged
+file, reserves the continuation bytes and a session slot during the rescan,
+then verifies staged content, listing generation and base version. The
+same-directory move without overwrite commits the save. Before the move,
+an interruption leaves at most a staging file. After the move, recovery
+can locate the committed session by the retained UUID even if the caller
+never received the acknowledgement. A repeated publication with that UUID
+fails closed. Reconcile the existing session instead of allocating a new
+ID. The fixture simulates a lost acknowledgement using a retained ID.
+A production intent journal and crash recovery UI remain open.
 
 Repeat the two-profile test above to save, relist with a new browser and
 reopen each continuation in a fresh Pi receiver. The fixture uses synthetic

@@ -119,7 +119,7 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
                 // The staging file occupies the final directory slot but is invisible to session readers.
                 var (rows, versions, _) = await ScanAsync(token, reservedBytes: branch.Bytes.Length).ConfigureAwait(false);
                 LaunchPaths.RejectLink(temporary);
-                using var handle = SingleLinkFile.Open(temporary, FileShare.Read | FileShare.Delete, out var identity);
+                using var handle = SingleLinkFile.Open(temporary, FileShare.Read | FileShare.Delete, out _);
                 if (RandomAccess.GetLength(handle) != branch.Bytes.Length) throw InvalidReference();
                 using var staged = new FileStream(handle, FileAccess.Read);
                 var contents = new byte[branch.Bytes.Length];
@@ -130,7 +130,7 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
                     token.ThrowIfCancellationRequested();
                     if (_current != generation || !versions.TryGetValue(binding.Path, out var version)
                         || version != binding.Version || rows.Any(row => row.Id == branch.Id)) throw InvalidReference();
-                    discovery.Files.Publish(temporary, branch, identity, token);
+                    discovery.Files.Publish(temporary, branch, token);
                     published = true;
                 }
             }

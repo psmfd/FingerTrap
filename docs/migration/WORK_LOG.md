@@ -4916,3 +4916,34 @@ passed 493 with 12 skipped. All 44 browser cases passed, including
 two Pi restarts. Packaged real Pi PTY smoke, UI lint/build, Rust fmt
 and Clippy, repository and diff checks passed. Next scan, push and
 verify CodeQL, CI and CodeRabbit on the corrected commit. No activation.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Fix 3dcc5837c47d2a8ea90a72864fc4aaaedebe14ba is pushed to
+#274. Secret scan passed. All five CodeQL jobs started. Next inspect
+the new review and CI results before handing back for merge.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Review on 3dcc583 found two remaining gaps. A sibling can grow
+during any final scan, and a crash after the move can leave a final file
+without an acknowledgement. Next separate host-only continuation capacity
+from live Pi growth and keep the move as the sole commit point. Verify a
+new browser can identify a previously committed intent on retry. Preserve
+the existing Pi scan limits and explicitly bound the extra host data.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · New regressions on 3dcc583 showed a lost acknowledgement could
+duplicate a save and a sibling at its own cap prevented continuation saving.
+Moved host continuations to a separate bounded file type and required a
+host-assigned session ID before handoff. The move is the sole commit point.
+All 46 browser cases passed, including a retained-ID retry and exhausted
+8 MiB continuation budget. Next rerun full checks and update #274.
+
+## CF-3m · 2026-12-22 · #201 isolated session continuations
+
+CF-3m · Revised design passed .NET 10 Release (495 passed, 12 skipped),
+all 46 focused cases, real Pi PTY smoke, UI build/lint, Rust fmt/Clippy
+and repo checks. Next publish the revision on #274 and verify CodeQL and
+CodeRabbit. Live resume, production recovery and pin remain gated.
