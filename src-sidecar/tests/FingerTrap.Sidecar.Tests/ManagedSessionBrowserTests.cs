@@ -10,7 +10,7 @@ using Xunit;
 
 namespace FingerTrap.Sidecar.Tests;
 
-public sealed class ManagedSessionBrowserTests : IDisposable
+public sealed partial class ManagedSessionBrowserTests : IDisposable
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

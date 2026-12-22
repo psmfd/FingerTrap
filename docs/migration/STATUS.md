@@ -1,13 +1,21 @@
+## CF-3s · 2026-12-22 · #201 persistent read-only RPC recovery
+
+[Pi draft #87](https://github.com/psmfd/pi/pull/87) at abdada571 passed
+seven checks. The upstream-only release job skipped. FingerTrap verified
+[persistent recovery](cf2-profile-session-contract.md#cf-3s-persistent-read-only-rpc-recovery)
+with 60 browser tests, 59 plus one skip with #86, and 57 plus three
+skips without external Pi. Full .NET passed 509 with 12 skipped. Packaged
+smoke, UI lint/build, Rust fmt/clippy and repository checks passed.
+Next publish the FingerTrap companion draft against dev and verify CI.
+Production activation and provider access remain disabled.
+
 ## CF-3r · 2026-12-22 · #201 offline recovery inspection
 
-[Offline recovery inspection](cf2-profile-session-contract.md#cf-3q-and-cf-3r-offline-managed-session-inspection)
-verified with Pi #86. Reversing the inspected messages in a temporary
-adapter caused both profile recoveries to fail before acknowledgement.
-Both passed again with the verified source. Browser tests passed 58
-with Pi and 56 with two skips without Pi. Full .NET passed 507 with
-12 skipped. Packaged Pi smoke, UI lint/build, Rust fmt/clippy and repo
-checks passed. Next open the draft against dev and verify the matrix.
-No production launch or pin change.
+[PR #278](https://github.com/psmfd/FingerTrap/pull/278) merged into dev
+at 5a8f63f549d1b3a51b2380d4b314bacf8d35488a. Verified the dev tip.
+All 26 checks passed on aa59baf, Security neutral, no review findings.
+Offline inspection is complete. Pi #86 disposes the session before it
+returns, and managed-v1 still refuses path-based resume.
 
 ## CF-3q · 2026-12-22 · #201 managed session binding
 
