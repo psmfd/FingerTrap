@@ -600,11 +600,7 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         var (_, file) = Create("alpha");
         File.AppendAllText(file, "\n{\"type\":\"message\",\"id\":\"one\",\"parentId\":null}");
         await SaveFixtureAsync(Profile("alpha"));
-        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
-        if (Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet")
-            start.ArgumentList.Add(typeof(ManagedSessionBrowserTests).Assembly.Location);
-        start.ArgumentList.Add("--filter-method");
-        start.ArgumentList.Add("*" + nameof(Continuation_NewProcessDiscoversSaveWithoutRetainedId));
+        var start = TestProcess(nameof(Continuation_NewProcessDiscoversSaveWithoutRetainedId));
         start.Environment[variable] = _app;
         using var child = Process.Start(start)!;
         try
@@ -616,6 +612,116 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         {
             if (!child.HasExited) child.Kill(entireProcessTree: true);
         }
+    }
+
+    private static ProcessStartInfo TestProcess(string method)
+    {
+        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+        if (Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet")
+            start.ArgumentList.Add(typeof(ManagedSessionBrowserTests).Assembly.Location);
+        start.ArgumentList.Add("--filter-method");
+        start.ArgumentList.Add("*" + method);
+        return start;
+    }
+
+    [Fact]
+    public async Task Continuation_ProcessDeathReleasesLeaseAndPreservesCommittedHistory()
+    {
+        const string phase = "FT_TEST_CRASH_PHASE";
+        const string workspace = "FT_TEST_CRASH_FIXTURE";
+        if (Environment.GetEnvironmentVariable(phase) is { } point)
+        {
+            Assert.True(point is "stage" or "recover");
+            var root = Environment.GetEnvironmentVariable(workspace)!;
+            Assert.Equal(Path.TrimEndingDirectorySeparator(Path.GetTempPath()), root);
+            var profile = RuntimeProfile.Parse(System.Text.Json.JsonSerializer.SerializeToElement(new
+            {
+                version = 1, id = "alpha", runtimeId = "pi-1", credentialRefs = Array.Empty<object>(),
+            }), root);
+            // Pause inside the real scan while this process holds the journal lease.
+            void Pause(string path)
+            {
+                if (point == "stage" && !Directory.EnumerateFiles(profile.SessionsDir, "*.tmp").Any()) return;
+                if (point == "recover" && !path.EndsWith(".ft-continuation", StringComparison.Ordinal)) return;
+                Directory.CreateDirectory(Path.Combine(root, point));
+                using var hold = new ManualResetEventSlim();
+                hold.Wait(TimeSpan.FromSeconds(60), Token);
+                throw new TimeoutException("Parent did not terminate the paused writer.");
+            }
+
+            await SaveFixtureAsync(profile, root, point == "stage" ? Pause : null);
+            var reader = new ManagedSessionBrowser(new ProfileDiscovery(profile, root, Pause));
+            await reader.RecoverAsync(Token);
+            Assert.Fail("Crash checkpoint was missed.");
+            return;
+        }
+
+        var (_, file) = Create("alpha");
+        var (beta, sibling) = Create("beta");
+        const string message = """
+            {"type":"message","id":"one","parentId":null,"timestamp":"2026-01-01T00:00:00Z","message":{"role":"user","content":"alpha café","timestamp":1}}
+            """;
+        File.AppendAllText(file, "\n" + message);
+        File.AppendAllText(sibling, "\n" + message.Replace("alpha", "beta", StringComparison.Ordinal));
+        var original = File.ReadAllBytes(file);
+        var alpha = Profile("alpha");
+        var restart = new ManagedSessionBrowser(new ProfileDiscovery(alpha, _app));
+
+        async Task InterruptAsync(string checkpoint)
+        {
+            var start = TestProcess(nameof(Continuation_ProcessDeathReleasesLeaseAndPreservesCommittedHistory));
+            start.Environment[workspace] = _app;
+            start.Environment[phase] = checkpoint;
+            // Keep the killed test runner's own temporary directory under parent cleanup.
+            foreach (var key in new[] { "TMPDIR", "TMP", "TEMP" }) start.Environment[key] = _app;
+            using var child = Process.Start(start)!;
+            using var budget = CancellationTokenSource.CreateLinkedTokenSource(Token);
+            budget.CancelAfter(TimeSpan.FromSeconds(30));
+            try
+            {
+                while (!Directory.Exists(Path.Combine(_app, checkpoint)))
+                {
+                    Assert.False(child.HasExited, "Writer exited before the crash checkpoint.");
+                    await Task.Delay(25, budget.Token);
+                }
+                await Assert.ThrowsAsync<InvalidOperationException>(() => restart.RecoverAsync(budget.Token));
+                await SaveFixtureAsync(Profile("beta"));
+                var independent = Assert.IsType<ContinuationRecovery>(await beta.RecoverAsync(budget.Token));
+                Assert.True(independent.Published);
+                await beta.AcknowledgeAsync(independent, budget.Token);
+                Assert.False(child.HasExited);
+            }
+            finally
+            {
+                if (!child.HasExited) child.Kill(entireProcessTree: true);
+                await child.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
+            }
+            Assert.NotEqual(0, child.ExitCode);
+        }
+
+        await InterruptAsync("stage");
+        Assert.Single(Directory.GetFiles(alpha.SessionsDir, "*.tmp"));
+        Assert.Null(await restart.RecoverAsync(Token));
+        Assert.Equal("s-42", Assert.Single((await restart.ListAsync(Token)).Sessions).Id);
+
+        await InterruptAsync("recover");
+        var recovered = Assert.IsType<ContinuationRecovery>(await restart.RecoverAsync(Token));
+        Assert.True(recovered.Published);
+        var rows = (await restart.ListAsync(Token)).Sessions;
+        Assert.Equal(2, rows.Count);
+        var id = recovered.Record.SessionId.ToString("D");
+        var branch = rows.Single(row => row.Id == id);
+        var history = await restart.TakeHistoryAsync(branch.SessionRef!, Token);
+        Assert.Equal(recovered.Record.Digest, history.Digest);
+        if (Environment.GetEnvironmentVariable("FT_TEST_PI_HISTORY_RECEIVER") is { Length: > 0 } source)
+        {
+            var restored = await ReceiveAsync(history, source, "alpha", id, null);
+            await restored.CheckProposalAsync(Token);
+        }
+        await restart.AcknowledgeAsync(recovered, Token);
+        Assert.Null(await restart.RecoverAsync(Token));
+        Assert.Equal(original, File.ReadAllBytes(file));
+        Assert.Equal(3, (await beta.ListAsync(Token)).Sessions.Count);
     }
 
     [Fact]
@@ -729,10 +835,10 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         Assert.Equal(bytes, File.ReadAllBytes(saved));
     }
 
-    private async Task SaveFixtureAsync(RuntimeProfile profile, string? workspace = null)
+    private async Task SaveFixtureAsync(RuntimeProfile profile, string? workspace = null, Action<string>? opening = null)
     {
         var intent = new ContinuationIntent(Guid.NewGuid(), "next");
-        var browser = new ManagedSessionBrowser(new ProfileDiscovery(profile, workspace ?? _app));
+        var browser = new ManagedSessionBrowser(new ProfileDiscovery(profile, workspace ?? _app, opening));
         var original = (await browser.ListAsync(Token)).Sessions.Single(row => row.Id == "s-42");
         var history = await browser.TakeHistoryAsync(original.SessionRef!, Token);
         using var reply = new MemoryStream();

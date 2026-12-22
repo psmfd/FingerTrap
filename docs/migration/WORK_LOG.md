@@ -5199,3 +5199,43 @@ pending and never replay automatically. Record the outcome before using
 `--ack <receipt>`. Verified against CF-3n and Recovery.cs. Repository
 checks and git diff --check passed. Next push the docs and verify #276
 with gh pr checks 276 --repo psmfd/FingerTrap. Live resume stays disabled.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Pushed the [qualification procedure](cf2-profile-session-contract.md#cf-3o-hosted-continuation-recovery)
+correction to [#276](https://github.com/psmfd/FingerTrap/pull/276) at
+e6236ad6b0d968d2eb424d2f139bba587d33cf9e. Secret scan clean. Next
+verify gh pr checks 276 --repo psmfd/FingerTrap. Production unchanged.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+[PR #276](https://github.com/psmfd/FingerTrap/pull/276) at e6236ad
+addresses the review finding in the [qualification procedure](cf2-profile-session-contract.md#cf-3o-hosted-continuation-recovery).
+All 26 successful checks include CodeQL and CodeRabbit. Security neutral.
+No inline threads or new findings. Next verify the maintainer merge via
+gh pr view 276 --repo psmfd/FingerTrap --json state,mergeCommit.
+Production resume remains disabled.
+
+## CF-3p · 2026-12-22 · #201 continuation crash qualification
+
+Verified #276 merged into dev at 9e6595c6649f67a12577972bb40453b4a41c465a.
+Exercise process termination during staging and post-publication recovery
+under the journal lock. Verify sibling progress, restart visibility and
+optional offline Pi restore. Run the focused and full suites, smoke and
+repository checks. Keep live resume disabled.
+
+## CF-3p · 2026-12-22 · #201 continuation crash qualification
+
+Both crash checkpoints passed with the offline Pi receiver. Removing
+the recovery lease locally caused the new contention assertion to fail.
+Restored the original source and verified all 58 browser tests passed.
+Next verify the full suite, packaged smoke, UI, Rust and repository.
+
+## CF-3p · 2026-12-22 · #201 continuation crash qualification
+
+Verified [forced process termination](cf2-profile-session-contract.md#cf-3p-forced-process-termination)
+during staging and post-publication recovery. Same-profile contention,
+sibling progress, restart and offline Pi restore passed. Local .NET 10
+Release passed 507 with 12 skipped, including 58 passing browser tests.
+Packaged Pi PTY smoke, UI lint/build, Rust fmt/clippy and scripts/check.sh
+passed. Next open a draft against dev and check CI. Live resume stays off.
