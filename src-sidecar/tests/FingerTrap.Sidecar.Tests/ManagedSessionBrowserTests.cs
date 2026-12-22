@@ -250,7 +250,7 @@ public sealed class ManagedSessionBrowserTests : IDisposable
     public async Task Handoff_RestoresInPiReceiver(string profileId)
     {
         var source = Environment.GetEnvironmentVariable("FT_TEST_PI_HISTORY_RECEIVER");
-        Assert.SkipWhen(string.IsNullOrEmpty(source), "Opt in with the Pi #85 receiver and Node 24.");
+        Assert.SkipWhen(string.IsNullOrEmpty(source), "Opt in with the Pi #86 receiver and Node 24.");
         var (browser, file) = Create(profileId);
         const string timestamp = "2026-01-01T00:00:00Z";
         var header = new { type = "session", version = 3, id = "s-42", cwd = _app, timestamp };
@@ -274,16 +274,27 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         var rows = (await restarted.ListAsync(Token)).Sessions;
         Assert.Equal(2, rows.Count);
         var branch = rows.Single(row => row.Id == saved);
-        var restored = await restarted.TakeHistoryAsync(branch.SessionRef!, Token);
+        // A valid receipt and readable context are insufficient if AgentSession startup fails.
+        var savedPath = Directory.GetFiles(Profile(profileId).SessionsDir, "*.ft-continuation").Single();
+        var savedBytes = File.ReadAllBytes(savedPath);
+        var rejected = await restarted.TakeHistoryAsync(branch.SessionRef!, Token);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ReceiveAsync(rejected, source!, profileId, saved, null, applicationRoot: "relative"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => rejected.CopyToAsync(Stream.Null, Token).AsTask());
+        var retry = new ManagedSessionBrowser(new ProfileDiscovery(Profile(profileId), _app));
+        Assert.Equal(recovery, await retry.RecoverAsync(Token));
+        var fresh = (await retry.ListAsync(Token)).Sessions.Single(row => row.Id == saved);
+        var restored = await retry.TakeHistoryAsync(fresh.SessionRef!, Token);
         var acknowledgement = await ReceiveAsync(restored, source!, profileId, saved, null);
         await acknowledgement.CheckProposalAsync(Token);
-        await restarted.AcknowledgeAsync(recovery, Token);
-        Assert.Null(await restarted.RecoverAsync(Token));
+        await retry.AcknowledgeAsync(recovery, Token);
+        Assert.Null(await retry.RecoverAsync(Token));
+        Assert.Equal(savedBytes, File.ReadAllBytes(savedPath));
         Assert.Equal(original, File.ReadAllBytes(file));
     }
 
     private async Task<HistoryPreflight> ReceiveAsync(ManagedSessionHistory history, string source,
-        string profileId, string sessionId, ContinuationIntent? intent)
+        string profileId, string sessionId, ContinuationIntent? intent, string? applicationRoot = null)
     {
         var start = new ProcessStartInfo("node")
         {
@@ -295,7 +306,10 @@ public sealed class ManagedSessionBrowserTests : IDisposable
                 Path.GetFullPath(source), profileId, sessionId },
         };
         start.Environment.Clear();
-        start.Environment["HOME"] = _app;
+        var home = Directory.CreateDirectory(Path.Combine(_app, "isolated-home")).FullName;
+        start.Environment["HOME"] = home;
+        start.Environment["USERPROFILE"] = home;
+        start.Environment["FT_TEST_APPLICATION_ROOT"] = applicationRoot ?? _app;
         start.Environment["FT_TEST_WORKSPACE"] = _app;
         using var child = Process.Start(start)!;
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(Token);
@@ -310,7 +324,12 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         }
         finally
         {
-            if (!child.HasExited) child.Kill();
+            if (!child.HasExited)
+            {
+                child.Kill(entireProcessTree: true);
+                await child.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
+            }
+            Assert.Empty(Directory.EnumerateFileSystemEntries(home));
         }
     }
 

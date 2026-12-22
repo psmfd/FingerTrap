@@ -1,11 +1,30 @@
+## CF-3r · 2026-12-22 · #201 offline recovery inspection
+
+[Offline recovery inspection](cf2-profile-session-contract.md#cf-3q-and-cf-3r-offline-managed-session-inspection)
+verified with Pi #86. Reversing the inspected messages in a temporary
+adapter caused both profile recoveries to fail before acknowledgement.
+Both passed again with the verified source. Browser tests passed 58
+with Pi and 56 with two skips without Pi. Full .NET passed 507 with
+12 skipped. Packaged Pi smoke, UI lint/build, Rust fmt/clippy and repo
+checks passed. Next open the draft against dev and verify the matrix.
+No production launch or pin change.
+
+## CF-3q · 2026-12-22 · #201 managed session binding
+
+[Pi #86](https://github.com/psmfd/pi/pull/86) squash-merged into main at
+3bb058d2aab16957839b947873d6ff521e48e87c, verified on the branch.
+CodeRabbit reported no actionable findings on e2d6afd24. No threads.
+Eight checks passed. The upstream-sync-only release job skipped.
+CF-3r covers the FingerTrap fixture integration. Live resume and production
+pin unchanged.
+
 ## CF-3p · 2026-12-22 · #201 continuation crash qualification
 
-Verified [forced process termination](cf2-profile-session-contract.md#cf-3p-forced-process-termination)
-during staging and post-publication recovery. Same-profile contention,
-sibling progress, restart and offline Pi restore passed. Local .NET 10
-Release passed 507 with 12 skipped, including 58 passing browser tests.
-Packaged Pi PTY smoke, UI lint/build, Rust fmt/clippy and scripts/check.sh
-passed. Next open a draft against dev and check CI. Live resume stays off.
+[PR #277](https://github.com/psmfd/FingerTrap/pull/277) at 85d9937
+passed 26 checks. After throttling, GitHub recorded the [requested review](https://github.com/psmfd/FingerTrap/pull/277#issuecomment-7963047069)
+at 18:37 UTC. CodeRabbit completed successfully with no review threads.
+Security neutral with zero findings. Merged into dev at eb406c5.
+Live resume remains disabled.
 
 ## CF-3o · 2026-12-22 · #201 hosted continuation recovery
 

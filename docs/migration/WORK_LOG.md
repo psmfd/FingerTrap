@@ -5239,3 +5239,137 @@ sibling progress, restart and offline Pi restore passed. Local .NET 10
 Release passed 507 with 12 skipped, including 58 passing browser tests.
 Packaged Pi PTY smoke, UI lint/build, Rust fmt/clippy and scripts/check.sh
 passed. Next open a draft against dev and check CI. Live resume stays off.
+
+## CF-3p · 2026-12-22 · #201 continuation crash qualification
+
+Pushed 85d993757622d2910696e4d5484fbfb6f2aa577c to draft
+[#277](https://github.com/psmfd/FingerTrap/pull/277) against dev.
+Secret scan clean. Next verify gh pr checks 277 --repo psmfd/FingerTrap.
+Production resume remains disabled.
+
+## CF-3p · 2026-12-22 · #201 continuation crash qualification
+
+Draft [#277](https://github.com/psmfd/FingerTrap/pull/277) at 85d9937
+passed all 23 checks, including platform tests, CodeQL and Apple Silicon
+packaging. Local Release passed 507 with 12 skipped including offline
+Pi restore after forced termination. Live pane recovery remains open.
+Next publish #277 for CodeRabbit review upon maintainer authorization
+and verify with gh pr checks 277 --repo psmfd/FingerTrap.
+
+## CF-3p · 2026-12-22 · #201 continuation crash qualification
+
+Published [#277](https://github.com/psmfd/FingerTrap/pull/277) at 85d9937.
+CodeRabbit returned neutral at 17:59:46 UTC with a 15-minute throttle.
+Next check the head and request the authorized review at 18:14:46 UTC
+if it has not started. No billing, merge or activation changes.
+
+## CF-3p · 2026-12-22 · #201 continuation crash qualification
+
+[PR #277](https://github.com/psmfd/FingerTrap/pull/277) at 85d9937
+passed 26 checks. After throttling, GitHub recorded the [requested review](https://github.com/psmfd/FingerTrap/pull/277#issuecomment-7963047069)
+at 18:37 UTC. CodeRabbit completed successfully with no review threads.
+Security neutral with zero findings. Next verify maintainer merge with
+gh pr view 277 --repo psmfd/FingerTrap --json state,mergeCommit.
+Live resume remains disabled.
+
+## CF-3q · 2026-12-22 · #201 managed session binding
+
+Verified #277 merged into dev at eb406c5a322f2a4d6f5bdd29adfd48fbc198f947.
+Pi main is #85 at a66db5f36d755b15503679cee15844df1b484b83. Next qualify
+restoration into a real managed Pi session with synthetic history, verify
+scope and in-memory isolation, and run the focused Pi tests and checks.
+No CLI selector, provider activity, production activation or pin change.
+
+## CF-3q · 2026-12-22 · #201 managed session binding
+
+Pi #85 verified on main. The first qualification typecheck lacked the
+coding agent's existing highlight.js declarations after importing its
+managed session services. Next include the existing declaration file
+and verify session restoration without changing the receiver's original
+history. Production launch and pin remain unchanged.
+
+## CF-3q · 2026-12-22 · #201 managed session binding
+
+Pi change approved for draft publication. The new concurrent proposal
+test returned stale messages before the final entry count check. With
+that guard, 35 focused Pi tests, overlay typecheck, npm run check and
+58 FingerTrap browser tests passed. Biome excludes the hidden overlay
+so checked its TypeScript via stdin. The isolated suite timed out in a
+reftable watcher and lacked pi-env. Retrying with the daemon from the
+identical #85 source tree. No external provider or production changes.
+
+## CF-3q · 2026-12-22 · #201 managed session binding
+
+Pi ./test.sh passed on retry with the matching daemon. All 35 focused
+Pi tests, the overlay typecheck, npm run check and the 58 FingerTrap
+browser cases passed. Next commit and publish the approved .psmfd-only
+Pi draft against main. No release, pin or production changes.
+
+## CF-3q · 2026-12-22 · #201 managed session binding
+
+Pushed e2d6afd2409dc1959faffe8cde117077cc71a70b to
+[Pi draft #86](https://github.com/psmfd/pi/pull/86) against main.
+Commit secret scan passed. Next verify gh pr checks 86 --repo psmfd/pi.
+Production managed resume stays disabled.
+
+## CF-3q · 2026-12-22 · #201 managed session binding
+
+Verified #277 merged into dev at eb406c5. [Pi draft #86](https://github.com/psmfd/pi/pull/86)
+at e2d6afd24 passed seven checks. The release workspace job is restricted
+to the upstream sync branch and skipped. The offline probe restores a
+verified copy in a managed AgentSession. Local qualification passed 35
+Pi and 58 FingerTrap browser tests, npm run check and isolated ./test.sh
+on retry. Next publish Pi #86 for CodeRabbit upon authorization and
+verify gh pr checks 86 --repo psmfd/pi. Live pane resume remains gated.
+
+## CF-3q · 2026-12-22 · #201 managed session binding
+
+Published [Pi #86](https://github.com/psmfd/pi/pull/86) at e2d6afd24.
+Monitor CodeRabbit and Security, validate findings and recheck the
+reviewed commit and CI before the authorized merge to Pi main. No
+release, activation or production pin change.
+
+## CF-3q · 2026-12-22 · #201 managed session binding
+
+[Pi #86](https://github.com/psmfd/pi/pull/86) squash-merged into main at
+3bb058d2aab16957839b947873d6ff521e48e87c, verified on the branch.
+CodeRabbit reported no actionable findings on e2d6afd24. No threads.
+Eight checks passed. The upstream-sync-only release job skipped.
+Next exercise inspectSession from the FingerTrap offline receiver fixture
+against this Pi revision and rerun ManagedSessionBrowserTests with
+FT_TEST_PI_HISTORY_RECEIVER pointing at .psmfd/qualification/managed-history.ts
+in the verified checkout. Live resume and production pin unchanged.
+
+## CF-3r · 2026-12-22 · #201 offline recovery inspection
+
+Verified the local Pi source against merged #86 at 3bb058d2aab16957839b947873d6ff521e48e87c.
+Require managed AgentSession inspection before returning a handoff receipt.
+Verify failures preserve pending recovery and retries require a fresh claim.
+Run both profile fixtures, crash recovery, full tests and packaged smoke.
+Keep provider access and production resume disabled.
+
+## CF-3r · 2026-12-22 · #201 offline recovery inspection
+
+The initial test build rejected use of a redacted SessionPath. The test
+now reads the synthetic profile directory independently. Both profiles
+reproduced the missing inspection gate on the old adapter, accepting
+a relative root. Next require Pi #86 inspection before replying and
+verify fresh-claim recovery and unchanged files.
+
+## CF-3r · 2026-12-22 · #201 offline recovery inspection
+
+Pi #86 inspection is now mandatory for opted-in fixture replies. All
+58 browser tests passed, including forced termination, invalid root,
+fresh claim and empty isolated home checks. Next run the full suite
+and packaged smoke plus checks without the optional receiver.
+
+## CF-3r · 2026-12-22 · #201 offline recovery inspection
+
+[Offline recovery inspection](cf2-profile-session-contract.md#cf-3q-and-cf-3r-offline-managed-session-inspection)
+verified with Pi #86. Reversing the inspected messages in a temporary
+adapter caused both profile recoveries to fail before acknowledgement.
+Both passed again with the verified source. Browser tests passed 58
+with Pi and 56 with two skips without Pi. Full .NET passed 507 with
+12 skipped. Packaged Pi smoke, UI lint/build, Rust fmt/clippy and repo
+checks passed. Next open the draft against dev and verify the matrix.
+No production launch or pin change.
