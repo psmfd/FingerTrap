@@ -268,12 +268,17 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         var saved = await proposal.SaveContinuationAsync(Token);
         Assert.Equal(intent.SessionId.ToString("D"), saved);
         var restarted = new ManagedSessionBrowser(new ProfileDiscovery(Profile(profileId), _app));
+        var recovery = Assert.IsType<ContinuationRecovery>(await restarted.RecoverAsync(Token));
+        Assert.True(recovery.Published);
+        Assert.Equal(intent.SessionId, recovery.Record.SessionId);
         var rows = (await restarted.ListAsync(Token)).Sessions;
         Assert.Equal(2, rows.Count);
         var branch = rows.Single(row => row.Id == saved);
         var restored = await restarted.TakeHistoryAsync(branch.SessionRef!, Token);
         var acknowledgement = await ReceiveAsync(restored, source!, profileId, saved, null);
         await acknowledgement.CheckProposalAsync(Token);
+        await restarted.AcknowledgeAsync(recovery, Token);
+        Assert.Null(await restarted.RecoverAsync(Token));
         Assert.Equal(original, File.ReadAllBytes(file));
     }
 
@@ -573,32 +578,150 @@ public sealed class ManagedSessionBrowserTests : IDisposable
     }
 
     [Fact]
-    public async Task Continuation_RetryAfterLostAcknowledgementCannotDuplicateTheSave()
+    public async Task Continuation_NewProcessDiscoversSaveWithoutRetainedId()
+    {
+        const string variable = "FT_TEST_CONTINUATION_ROOT";
+        if (Environment.GetEnvironmentVariable(variable) is { } root)
+        {
+            var profile = RuntimeProfile.Parse(System.Text.Json.JsonSerializer.SerializeToElement(new
+            {
+                version = 1, id = "alpha", runtimeId = "pi-1", credentialRefs = Array.Empty<object>(),
+            }), root);
+            var browser = new ManagedSessionBrowser(new ProfileDiscovery(profile, root));
+            var receipt = Assert.IsType<ContinuationRecovery>(await browser.RecoverAsync(Token));
+            Assert.True(receipt.Published);
+            var rows = (await browser.ListAsync(Token)).Sessions;
+            var saved = rows.Single(row => row.Id == receipt.Record.SessionId.ToString("D"));
+            var history = await browser.TakeHistoryAsync(saved.SessionRef!, Token);
+            Assert.Equal(receipt.Record.Digest, history.Digest);
+            return;
+        }
+
+        var (_, file) = Create("alpha");
+        File.AppendAllText(file, "\n{\"type\":\"message\",\"id\":\"one\",\"parentId\":null}");
+        await SaveFixtureAsync(Profile("alpha"));
+        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+        if (Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet")
+            start.ArgumentList.Add(typeof(ManagedSessionBrowserTests).Assembly.Location);
+        start.ArgumentList.Add("--filter-method");
+        start.ArgumentList.Add("*" + nameof(Continuation_NewProcessDiscoversSaveWithoutRetainedId));
+        start.Environment[variable] = _app;
+        using var child = Process.Start(start)!;
+        try
+        {
+            await child.WaitForExitAsync(Token).WaitAsync(TimeSpan.FromSeconds(30), Token);
+            Assert.Equal(0, child.ExitCode);
+        }
+        finally
+        {
+            if (!child.HasExited) child.Kill(entireProcessTree: true);
+        }
+    }
+
+    private async Task SaveFixtureAsync(RuntimeProfile profile)
+    {
+        var intent = new ContinuationIntent(Guid.NewGuid(), "next");
+        var browser = new ManagedSessionBrowser(new ProfileDiscovery(profile, _app));
+        var original = (await browser.ListAsync(Token)).Sessions.Single(row => row.Id == "s-42");
+        var history = await browser.TakeHistoryAsync(original.SessionRef!, Token);
+        using var reply = new MemoryStream();
+        using var request = new ReceiptPipe(reply, header => header[..^1] +
+            ""","proposal":{"type":"message","id":"two","parentId":"one","timestamp":"2026-01-01T00:00:01Z","message":{"role":"user","content":"next","timestamp":2}}}""");
+        var pending = await history.TransferAsync(request, reply, Token, intent);
+        _ = await pending.SaveContinuationAsync(Token);
+    }
+
+    [Theory]
+    [InlineData("recover")]
+    [InlineData("edited")]
+    [InlineData("missing")]
+    [InlineData("corrupt")]
+    [InlineData("scope")]
+    [InlineData("stale")]
+    [InlineData("lock")]
+    [InlineData("oversized")]
+    [InlineData("unconfirmed")]
+    public async Task Continuation_ReconcilesLostAcknowledgementBeforeAnotherSave(string scenario)
     {
         var (_, file) = Create("alpha");
         File.AppendAllText(file, "\n{\"type\":\"message\",\"id\":\"one\",\"parentId\":null}");
         var profile = Profile("alpha");
-        var intentFile = Path.Combine(_app, "pending.id");
-        File.WriteAllText(intentFile, Guid.NewGuid().ToString("D"));
-        async Task SaveAsync()
-        {
-            var intent = new ContinuationIntent(Guid.Parse(File.ReadAllText(intentFile)), "next");
-            var browser = new ManagedSessionBrowser(new ProfileDiscovery(profile, _app));
-            var original = (await browser.ListAsync(Token)).Sessions.Single(row => row.Id == "s-42");
-            var history = await browser.TakeHistoryAsync(original.SessionRef!, Token);
-            using var reply = new MemoryStream();
-            using var request = new ReceiptPipe(reply, header => header[..^1] +
-                ""","proposal":{"type":"message","id":"two","parentId":"one","timestamp":"2026-01-01T00:00:01Z","message":{"role":"user","content":"next","timestamp":2}}}""");
-            var pending = await history.TransferAsync(request, reply, Token, intent);
-            _ = await pending.SaveContinuationAsync(Token);
-        }
+        var intentFile = Path.Combine(profile.Root, ".pending-continuation.json");
+        Task SaveAsync() => SaveFixtureAsync(profile);
         await SaveAsync();
+        Assert.True(File.Exists(intentFile));
+        var marker = File.ReadAllText(intentFile);
+        Assert.DoesNotContain("next", marker, StringComparison.Ordinal);
+        Assert.DoesNotContain(_app, marker, StringComparison.Ordinal);
         await Assert.ThrowsAsync<InvalidOperationException>(SaveAsync);
+        Assert.Equal(marker, File.ReadAllText(intentFile));
         var restarted = new ManagedSessionBrowser(new ProfileDiscovery(profile, _app));
+        var receipt = Assert.IsType<ContinuationRecovery>(await restarted.RecoverAsync(Token));
+        Assert.True(receipt.Published);
         var rows = (await restarted.ListAsync(Token)).Sessions;
         Assert.Equal(2, rows.Count);
-        var savedId = File.ReadAllText(intentFile);
+        var savedId = receipt.Record.SessionId.ToString("D");
         await restarted.TakeHistoryAsync(rows.Single(row => row.Id == savedId).SessionRef!, Token);
+        var destination = Path.Combine(profile.SessionsDir, savedId + ".ft-continuation");
+        switch (scenario)
+        {
+            case "lock":
+                using (new FileStream(intentFile + ".lock", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    await Assert.ThrowsAsync<InvalidOperationException>(() => restarted.RecoverAsync(Token));
+                    await Assert.ThrowsAsync<InvalidOperationException>(() => restarted.AcknowledgeAsync(receipt, Token));
+                }
+                Assert.Equal(receipt, await restarted.RecoverAsync(Token));
+                return;
+            case "oversized":
+                File.AppendAllText(intentFile, new string(' ', 1024));
+                await Assert.ThrowsAsync<InvalidOperationException>(() => restarted.RecoverAsync(Token));
+                break;
+            case "unconfirmed":
+                File.Move(destination, destination + ".old");
+                var unresolved = Assert.IsType<ContinuationRecovery>(await restarted.RecoverAsync(Token));
+                Assert.False(unresolved.Published);
+                await restarted.AcknowledgeAsync(unresolved, Token);
+                Assert.Null(await restarted.RecoverAsync(Token));
+                Assert.True(File.Exists(destination + ".old"));
+                return;
+            case "edited":
+                File.AppendAllText(destination, "\n");
+                await Assert.ThrowsAsync<InvalidOperationException>(() => restarted.RecoverAsync(Token));
+                break;
+            case "missing":
+                File.Move(destination, destination + ".old");
+                var absent = Assert.IsType<ContinuationRecovery>(await restarted.RecoverAsync(Token));
+                Assert.False(absent.Published);
+                await Assert.ThrowsAsync<InvalidOperationException>(() => restarted.AcknowledgeAsync(receipt, Token));
+                File.Move(destination + ".old", destination);
+                await Assert.ThrowsAsync<InvalidOperationException>(() => restarted.AcknowledgeAsync(absent, Token));
+                return;
+            case "corrupt":
+                File.WriteAllText(intentFile, "{");
+                await Assert.ThrowsAsync<InvalidOperationException>(() => restarted.RecoverAsync(Token));
+                break;
+            case "scope":
+                var wrong = new ManagedSessionBrowser(new ProfileDiscovery(Profile("alpha", "pi-2"), _app));
+                await Assert.ThrowsAsync<InvalidOperationException>(() => wrong.RecoverAsync(Token));
+                var other = new ManagedSessionBrowser(new ProfileDiscovery(profile, Path.Combine(_app, "elsewhere")));
+                await Assert.ThrowsAsync<InvalidOperationException>(() => other.RecoverAsync(Token));
+                Assert.Equal(receipt, await restarted.RecoverAsync(Token));
+                return;
+            case "stale":
+                await restarted.AcknowledgeAsync(receipt, Token);
+                await SaveAsync();
+                Assert.NotEqual(receipt, await restarted.RecoverAsync(Token));
+                break;
+            default:
+                await restarted.AcknowledgeAsync(receipt, Token);
+                Assert.Null(await restarted.RecoverAsync(Token));
+                Assert.True(File.Exists(destination));
+                Assert.False(File.Exists(intentFile));
+                return;
+        }
+        await Assert.ThrowsAsync<InvalidOperationException>(() => restarted.AcknowledgeAsync(receipt, Token));
+        Assert.True(File.Exists(intentFile));
     }
 
     private sealed class InterruptedStream : MemoryStream

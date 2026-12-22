@@ -1,9 +1,21 @@
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · [Recovery contract](cf2-profile-session-contract.md#cf-3n-continuation-recovery)
+verified locally. .NET 10 Release built clean, 504 passed and 12 skipped.
+All 55 browser cases passed, including separate process recovery and two
+Pi restarts. Apple Silicon publication, real Pi PTY smoke, UI lint/build,
+Rust fmt/Clippy, repository and diff checks passed. Next scan and open a
+draft against dev for cross-platform CI. Recovery UI, power-loss durability
+and production launch remain open.
+
 ## CF-3m · 2026-12-22 · #201 isolated session continuations
 
-CF-3m · [Rollback guidance](cf2-profile-session-contract.md#recovery-before-replacing-a-managed-host)
-now requires checking for saved continuations before reusing a root and
-preserving the compatible host and storage. Repository checks passed.
-Next verify checks and reviews on the documentation update to #274.
+CF-3m · [#274](https://github.com/psmfd/FingerTrap/pull/274) merged into
+dev at 9919c1b51bac334e9048f781cdaedbb8e0259f76. At e068429 GitHub
+reported CLEAN, 26 successful checks including CodeQL and CodeRabbit,
+Security neutral with zero comments. No actionable feedback or open
+threads. Local .NET 10 passed 495 with 12 skipped. Keep live resume
+disabled pending recovery and launch gates.
 
 ## CF-3l · 2026-12-22 · #201 verified history handoff
 

@@ -11,6 +11,7 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
     private sealed record Binding(string Path, string Id, ProfileDiscovery.Version Version);
     private readonly Lock _gate = new();
     private static readonly SemaphoreSlim Publication = new(1, 1);
+    private readonly ContinuationJournal _journal = new(discovery);
     private Dictionary<string, Binding> _current = new(StringComparer.Ordinal);
 
     public async Task<SessionsListResult> ListAsync(CancellationToken token)
@@ -105,6 +106,9 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
         try
         {
             await CheckBaseAsync(binding, generation, token).ConfigureAwait(false);
+            using var lease = _journal.Acquire();
+            if (_journal.Read() is not null)
+                throw new InvalidOperationException("Recover the pending session save before saving again.");
             var stream = discovery.Files.CreateStage(token);
             var temporary = stream.Name;
             var published = false;
@@ -130,6 +134,9 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
                     token.ThrowIfCancellationRequested();
                     if (_current != generation || !versions.TryGetValue(binding.Path, out var version)
                         || version != binding.Version || rows.Any(row => row.Id == branch.Id)) throw InvalidReference();
+                    // An interruption after this point leaves a recoverable ID even
+                    // when the caller never sees the result of the final move.
+                    _journal.Prepare(branch);
                     discovery.Files.Publish(temporary, branch, token);
                     published = true;
                 }
@@ -139,7 +146,70 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
                 if (!published) File.Delete(temporary);
             }
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or InvalidDataException or System.Text.Json.JsonException)
+        {
+            throw InvalidReference();
+        }
+        finally
+        {
+            Publication.Release();
+        }
+    }
+
+    internal Task<ContinuationRecovery?> RecoverAsync(CancellationToken token) =>
+        ReconcileAsync(null, token);
+
+    internal async Task AcknowledgeAsync(ContinuationRecovery observed, CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(observed);
+        await ReconcileAsync(observed, token).ConfigureAwait(false);
+    }
+
+    private async Task<ContinuationRecovery?> ReconcileAsync(ContinuationRecovery? observed, CancellationToken token)
+    {
+        await Publication.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            using var lease = _journal.Acquire();
+            var entry = _journal.Read();
+            if (entry is null)
+            {
+                if (observed is not null) throw InvalidReference();
+                return null;
+            }
+
+            var id = entry.SessionId.ToString("D");
+            var path = discovery.Files.ContinuationPath(entry.SessionId);
+            var (rows, versions, _) = await ScanAsync(token).ConfigureAwait(false);
+            var row = rows.SingleOrDefault(item => item.Id == id);
+            if (row is not null)
+            {
+                if (row.SessionPath != path || row.CwdMissing || !versions.TryGetValue(path, out var version)
+                    || version.Digest != entry.Digest) throw InvalidReference();
+            }
+            else
+            {
+                // A corrupt or foreign file skipped by discovery is not proof of absence.
+                try
+                {
+                    _ = File.GetAttributes(path);
+                    throw InvalidReference();
+                }
+                catch (FileNotFoundException) { }
+            }
+
+            token.ThrowIfCancellationRequested();
+            var current = new ContinuationRecovery(entry, row is not null);
+            if (observed is not null)
+            {
+                if (observed != current) throw InvalidReference();
+                _journal.Complete(entry);
+            }
+            return current;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or InvalidDataException or System.Text.Json.JsonException)
         {
             throw InvalidReference();
         }

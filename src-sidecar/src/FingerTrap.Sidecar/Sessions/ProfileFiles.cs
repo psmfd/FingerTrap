@@ -46,9 +46,11 @@ internal sealed class ProfileFiles(RuntimeProfile profile, Action<string>? openi
     // allocation, so a Pi append cannot consume space reserved for a branch.
     private const string ContinuationSuffix = ".ft-continuation";
 
+    internal string ContinuationPath(Guid id) => Path.Combine(profile.SessionsDir, id.ToString("D") + ContinuationSuffix);
+
     internal void Publish(string temporary, SessionContinuation branch, CancellationToken token)
     {
-        var destination = Path.Combine(profile.SessionsDir, branch.Id + ContinuationSuffix);
+        var destination = ContinuationPath(Guid.Parse(branch.Id));
         lock (SessionDirectory)
         {
             token.ThrowIfCancellationRequested();
