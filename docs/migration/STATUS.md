@@ -1,11 +1,22 @@
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Verified #275 merged at a05e472. The qualification host now runs
+`--continuation-recovery <app-root> <settings-fixture> <original-workspace>`
+with absolute paths before RPC or pane startup. Inspect the result before
+adding `--ack <receipt>` to acknowledge that publication state. Use only
+synthetic fixtures. No production switch, provider launch or live resume.
+
+Locked restore, Release build, 57 browser tests and full .NET suite
+(506 passed, 12 skipped) passed. Confirmed the command is absent from the
+product assembly. Packaged Pi PTY smoke, UI lint/build, Rust fmt/clippy
+and scripts/check.sh passed. Next push a draft against dev and verify
+the platform matrix with gh pr checks.
+
 ## CF-3n · 2026-12-22 · #201 continuation recovery
 
-CF-3n · Corrected retired-workspace reconciliation. The original path,
-profile and runtime remain required. Validation and claims still refuse
-a missing directory. All 56 focused tests passed, including B saving again
-without restoring A. Release suite passed 505 with 12 skipped. UI, Rust,
-packaged Pi PTY smoke and repository checks passed. Next publish the fix
-and verify #275 CodeQL, CI and CodeRabbit.
+CF-3n · [#275](https://github.com/psmfd/FingerTrap/pull/275) merged at a05e472.
+CodeRabbit reviewed 322e8df with no actionable findings. GitHub reported
+28 successful checks, neutral Security and no open threads.
 
 ## CF-3m · 2026-12-22 · #201 isolated session continuations
 

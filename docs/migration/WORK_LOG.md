@@ -5076,3 +5076,65 @@ a missing directory. All 56 focused tests passed, including B saving again
 without restoring A. Release suite passed 505 with 12 skipped. UI, Rust,
 packaged Pi PTY smoke and repository checks passed. Next publish the fix
 and verify #275 CodeQL, CI and CodeRabbit.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · Pushed 322e8df046830615b5922903daee69583a8f9d86 to #275.
+Secret scan passed. Next check CodeQL, CI and review results for this
+commit. No change to production launch.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · #275 at 322e8df is CLEAN. All 25 CI checks including CodeQL
+passed, no open threads. CodeRabbit rate-limited the follow-up and did
+not review this commit. The original architecture finding is covered
+by the passing two-workspace regression. Next request one manual review
+only if authorized. No merge performed. Live resume stays disabled.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · Posted the authorized [manual review request](https://github.com/psmfd/FingerTrap/pull/275#issuecomment-7957384364)
+for 322e8df. CodeRabbit updated its summary at 15:47 UTC to report all
+four included reviews used and next capacity in 21 minutes. No new
+review ran. Next check #275 after 16:08 UTC before any separately
+authorized retry. No billing or merge changes.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · [#275](https://github.com/psmfd/FingerTrap/pull/275) ready for
+maintainer merge. After the updated rate limit expired, CodeRabbit reviewed
+322e8df and reported no actionable findings. Security neutral with zero
+comments. GitHub CLEAN, 28 checks successful and no open threads. Next
+verify gh pr view 275 --repo psmfd/FingerTrap --json state,mergeCommit
+after maintainer merge. Production resume remains disabled.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Verified #275 merged into dev at a05e4722f29fde419dabfbfaf7d70c753a55c7e4.
+Next exercise explicit inspection and acknowledgement across isolated
+qualification processes with real journal entries, a retired workspace,
+changed publication state and stale receipts. Verify production isolation,
+sidecar tests and repository checks. Keep live resume disabled.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Verified #275 on dev at a05e472. Standalone qualification recovery
+implemented. Removing receipt matching let an obsolete published receipt
+clear an unconfirmed attempt (exit 0 instead of 1). Restored matching,
+then locked restore, Release build and 57 browser tests passed including
+the retired workspace and separate process acknowledgement. Next run
+scripts/check.sh, full .NET, release smoke, UI and Rust. Live resume off.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Verified #275 merged at a05e472. The qualification host now runs
+`--continuation-recovery <app-root> <settings-fixture> <original-workspace>`
+with absolute paths before RPC or pane startup. Inspect the result before
+adding `--ack <receipt>` to acknowledge that publication state. Use only
+synthetic fixtures. No production switch, provider launch or live resume.
+
+Locked restore, Release build, 57 browser tests and full .NET suite
+(506 passed, 12 skipped) passed. Confirmed the command is absent from the
+product assembly. Packaged Pi PTY smoke, UI lint/build, Rust fmt/clippy
+and scripts/check.sh passed. Next push a draft against dev and verify
+the platform matrix with gh pr checks.

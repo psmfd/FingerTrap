@@ -8,6 +8,12 @@ using Nerdbank.Streams;
 using Newtonsoft.Json.Serialization;
 using StreamJsonRpc;
 
+#if FINGERTRAP_MANAGED_QUALIFICATION
+// Standalone fixture mode exits before RPC framing, child reaping or pane setup.
+if (args is ["--continuation-recovery", ..])
+    return await FingerTrap.Sidecar.Qualification.Recovery.RunAsync(args);
+#endif
+
 // stdout is owned by the JSON-RPC framing — any Console.Write here corrupts
 // the stream. All status output goes to stderr (ADR-0002).
 Console.Error.WriteLine("fingertrap-sidecar: starting");
