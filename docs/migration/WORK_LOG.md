@@ -5076,3 +5076,126 @@ a missing directory. All 56 focused tests passed, including B saving again
 without restoring A. Release suite passed 505 with 12 skipped. UI, Rust,
 packaged Pi PTY smoke and repository checks passed. Next publish the fix
 and verify #275 CodeQL, CI and CodeRabbit.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · Pushed 322e8df046830615b5922903daee69583a8f9d86 to #275.
+Secret scan passed. Next check CodeQL, CI and review results for this
+commit. No change to production launch.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · #275 at 322e8df is CLEAN. All 25 CI checks including CodeQL
+passed, no open threads. CodeRabbit rate-limited the follow-up and did
+not review this commit. The original architecture finding is covered
+by the passing two-workspace regression. Next request one manual review
+only if authorized. No merge performed. Live resume stays disabled.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · Posted the authorized [manual review request](https://github.com/psmfd/FingerTrap/pull/275#issuecomment-7957384364)
+for 322e8df. CodeRabbit updated its summary at 15:47 UTC to report all
+four included reviews used and next capacity in 21 minutes. No new
+review ran. Next check #275 after 16:08 UTC before any separately
+authorized retry. No billing or merge changes.
+
+## CF-3n · 2026-12-22 · #201 continuation recovery
+
+CF-3n · [#275](https://github.com/psmfd/FingerTrap/pull/275) ready for
+maintainer merge. After the updated rate limit expired, CodeRabbit reviewed
+322e8df and reported no actionable findings. Security neutral with zero
+comments. GitHub CLEAN, 28 checks successful and no open threads. Next
+verify gh pr view 275 --repo psmfd/FingerTrap --json state,mergeCommit
+after maintainer merge. Production resume remains disabled.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Verified #275 merged into dev at a05e4722f29fde419dabfbfaf7d70c753a55c7e4.
+Next exercise explicit inspection and acknowledgement across isolated
+qualification processes with real journal entries, a retired workspace,
+changed publication state and stale receipts. Verify production isolation,
+sidecar tests and repository checks. Keep live resume disabled.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Verified #275 on dev at a05e472. Standalone qualification recovery
+implemented. Removing receipt matching let an obsolete published receipt
+clear an unconfirmed attempt (exit 0 instead of 1). Restored matching,
+then locked restore, Release build and 57 browser tests passed including
+the retired workspace and separate process acknowledgement. Next run
+scripts/check.sh, full .NET, release smoke, UI and Rust. Live resume off.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Verified #275 merged at a05e472. The qualification host now runs
+`--continuation-recovery <app-root> <settings-fixture> <original-workspace>`
+with absolute paths before RPC or pane startup. Use synthetic fixtures only.
+Follow the [qualification procedure](cf2-profile-session-contract.md#cf-3o-hosted-continuation-recovery).
+Reconcile unconfirmed attempts with the operator and leave unresolved
+attempts pending. Never replay automatically. Record the outcome before
+adding `--ack <receipt>`. No production switch, provider launch or live resume.
+
+Locked restore, Release build, 57 browser tests and full .NET suite
+(506 passed, 12 skipped) passed. Confirmed the command is absent from the
+product assembly. Packaged Pi PTY smoke, UI lint/build, Rust fmt/clippy
+and scripts/check.sh passed. Next push a draft against dev and verify
+the platform matrix with gh pr checks.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Pushed 8a9d56ca58f6479db5c8c2228f0c7bef38902b7e to draft
+[#276](https://github.com/psmfd/FingerTrap/pull/276) against dev.
+Secret scan clean. Next verify gh pr checks 276 --repo psmfd/FingerTrap.
+Keep production resume disabled.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Draft [#276](https://github.com/psmfd/FingerTrap/pull/276) against dev
+at 8a9d56c passed all 23 reported checks including CodeQL after Rust
+analysis completed. The temporary missing Rust result cleared. Local
+.NET passed 506 with 12 skipped. Production managed resume is disabled.
+Next publish #276 for CodeRabbit review upon maintainer authorization
+and recheck with gh pr checks 276 --repo psmfd/FingerTrap.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+[PR #276](https://github.com/psmfd/FingerTrap/pull/276) published at
+8a9d56c. CodeRabbit returned neutral at 16:53 UTC due to the hourly
+limit. No review ran. Next check gh pr view 276 --repo psmfd/FingerTrap
+--json comments,reviews,statusCheckRollup after 17:09 UTC and retry
+only with authorization. No billing or production changes.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Published [#276](https://github.com/psmfd/FingerTrap/pull/276) at
+8a9d56c. After the hourly limit cleared, the approved [review request](https://github.com/psmfd/FingerTrap/pull/276#issuecomment-7960374097)
+started both CodeRabbit and CodeRabbit Security. Next inspect completed
+checks and threads with gh pr view 276 --repo psmfd/FingerTrap --json
+reviews,statusCheckRollup,comments. No merge or activation.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+[PR #276](https://github.com/psmfd/FingerTrap/pull/276) at 8a9d56c has
+26 successful checks and neutral Security with zero comments. The
+[completed review](https://github.com/psmfd/FingerTrap/pull/276#pullrequestreview-6464971814)
+raised one valid documentation finding and no inline threads. Next update
+the qualification instructions per [the contract](cf2-profile-session-contract.md#cf-3n-continuation-recovery).
+For an unconfirmed attempt, reconcile with the operator before dismissal.
+Never replay automatically. Record the result before passing a matching
+receipt to --ack, which removes the pending marker. No production changes.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Address #276 review feedback in the CF-3o qualification instructions.
+Verify the acknowledgement sequence against CF-3n and Recovery.cs, then
+run scripts/check.sh and git diff --check. No change to production.
+
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Addressed the [#276 review](https://github.com/psmfd/FingerTrap/pull/276#pullrequestreview-6464971814)
+in the [qualification procedure](cf2-profile-session-contract.md#cf-3o-hosted-continuation-recovery).
+Reconcile unconfirmed attempts with the operator. Leave unresolved attempts
+pending and never replay automatically. Record the outcome before using
+`--ack <receipt>`. Verified against CF-3n and Recovery.cs. Repository
+checks and git diff --check passed. Next push the docs and verify #276
+with gh pr checks 276 --repo psmfd/FingerTrap. Live resume stays disabled.

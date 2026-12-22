@@ -1,11 +1,18 @@
+## CF-3o · 2026-12-22 · #201 hosted continuation recovery
+
+Addressed the [#276 review](https://github.com/psmfd/FingerTrap/pull/276#pullrequestreview-6464971814)
+in the [qualification procedure](cf2-profile-session-contract.md#cf-3o-hosted-continuation-recovery).
+Reconcile unconfirmed attempts with the operator. Leave unresolved attempts
+pending and never replay automatically. Record the outcome before using
+`--ack <receipt>`. Verified against CF-3n and Recovery.cs. Repository
+checks and git diff --check passed. Next push the docs and verify #276
+with gh pr checks 276 --repo psmfd/FingerTrap. Live resume stays disabled.
+
 ## CF-3n · 2026-12-22 · #201 continuation recovery
 
-CF-3n · Corrected retired-workspace reconciliation. The original path,
-profile and runtime remain required. Validation and claims still refuse
-a missing directory. All 56 focused tests passed, including B saving again
-without restoring A. Release suite passed 505 with 12 skipped. UI, Rust,
-packaged Pi PTY smoke and repository checks passed. Next publish the fix
-and verify #275 CodeQL, CI and CodeRabbit.
+CF-3n · [#275](https://github.com/psmfd/FingerTrap/pull/275) merged at a05e472.
+CodeRabbit reviewed 322e8df with no actionable findings. GitHub reported
+28 successful checks, neutral Security and no open threads.
 
 ## CF-3m · 2026-12-22 · #201 isolated session continuations
 

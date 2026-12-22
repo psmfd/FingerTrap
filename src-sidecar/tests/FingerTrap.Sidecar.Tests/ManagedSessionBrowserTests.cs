@@ -653,6 +653,82 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         Assert.Equal(contents, File.ReadAllBytes(saved));
     }
 
+    [Fact]
+    public async Task Continuation_HostRequiresTheSameObservedPublicationAcrossRestarts()
+    {
+        var (_, file) = Create("alpha");
+        var profile = Profile("alpha");
+        var retired = Directory.CreateDirectory(Path.Combine(_app, "retired workspace")).FullName;
+        var header = new { type = "session", version = 3, id = "s-42", cwd = retired };
+        File.WriteAllLines(file, [JsonConvert.SerializeObject(header),
+            """{"type":"message","id":"one","parentId":null}"""]);
+        await SaveFixtureAsync(profile, retired);
+        Directory.Delete(retired);
+        var saved = Directory.GetFiles(profile.SessionsDir, "*.ft-continuation").Single();
+        var bytes = File.ReadAllBytes(saved);
+        var fixture = Path.Combine(_app, "settings.json");
+        File.WriteAllText(fixture, """{"version":2,"pi":{"mode":"managed","profileId":"alpha","runtimeId":"pi-1"}}""");
+
+        async Task<string?> RunAsync(string workspace, string expected, params string[] extra)
+        {
+            const string host = "FingerTrap.Sidecar.Qualification";
+            var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
+            var dll = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../",
+                host, "bin", configuration, "net10.0", host + ".dll"));
+            var start = new ProcessStartInfo("dotnet")
+            {
+                UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
+                ArgumentList = { dll, "--continuation-recovery", _app, fixture, workspace },
+            };
+            foreach (var arg in extra) start.ArgumentList.Add(arg);
+            using var child = Process.Start(start)!;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(30));
+            var stdout = child.StandardOutput.ReadToEndAsync(timeout.Token);
+            var stderr = child.StandardError.ReadToEndAsync(timeout.Token);
+            try { await child.WaitForExitAsync(timeout.Token); }
+            finally { if (!child.HasExited) child.Kill(entireProcessTree: true); }
+            if (expected == "failure")
+            {
+                Assert.Equal(1, child.ExitCode);
+                Assert.Empty(await stdout);
+                Assert.Equal("Continuation recovery failed.", (await stderr).Trim());
+                return null;
+            }
+
+            Assert.Empty(await stderr);
+            Assert.Equal(0, child.ExitCode);
+            var output = await stdout;
+            Assert.DoesNotContain(_app, output, StringComparison.Ordinal);
+            using var document = System.Text.Json.JsonDocument.Parse(output);
+            var result = document.RootElement;
+            Assert.Equal(expected, result.GetProperty("status").GetString());
+            if (expected == "acknowledged") return null;
+            var receipt = result.GetProperty("receipt").GetString();
+            if (expected == "none") Assert.Null(receipt);
+            else
+            {
+                Assert.Equal(64, receipt!.Length);
+                Assert.Contains(result.GetProperty("sessionId").GetGuid().ToString("D"), saved, StringComparison.Ordinal);
+            }
+            return receipt;
+        }
+
+        await RunAsync(_app, "failure");
+        var published = await RunAsync(retired, "published");
+        File.Delete(saved);
+        await RunAsync(retired, "failure", "--ack", published!);
+        var absent = await RunAsync(retired, "unconfirmed");
+        Assert.NotEqual(published, absent);
+        File.WriteAllBytes(saved, bytes);
+        await RunAsync(retired, "failure", "--ack", absent!);
+        await RunAsync(retired, "acknowledged", "--ack", published!);
+        await RunAsync(retired, "failure", "--ack", published!);
+        await RunAsync(retired, "none");
+        Assert.False(Directory.Exists(retired));
+        Assert.Equal(bytes, File.ReadAllBytes(saved));
+    }
+
     private async Task SaveFixtureAsync(RuntimeProfile profile, string? workspace = null)
     {
         var intent = new ContinuationIntent(Guid.NewGuid(), "next");
