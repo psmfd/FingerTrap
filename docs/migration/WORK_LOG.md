@@ -4516,3 +4516,276 @@ The rebuilt Apple Silicon host passed CF-3i with both real Pi profiles
 and resume refusals. Repository and diff checks passed. Next verify draft
 CI on dev. Live resume needs a trusted receiver and a write policy.
 No production activation, public IPC change or runtime pin change.
+
+## CF-3j · 2026-12-21 · #201 verified history snapshot
+
+CF-3j · [Draft #272](https://github.com/psmfd/FingerTrap/pull/272)
+committed and pushed at cb647c8. Secret scan passed. Next verify
+gh pr checks 272 --repo psmfd/FingerTrap. History resume remains gated.
+
+## CF-3j · 2026-12-21 · #201 verified history snapshot
+
+CF-3j · [Draft #272](https://github.com/psmfd/FingerTrap/pull/272)
+at cb647c8 follows #271 (87734a8). All 23 CI checks passed. Local
+Release passed 465 with 12 skips. Both hosted Pi profiles passed the
+refusal checks. See [scope](cf2-profile-session-contract.md#cf-3j-verified-history-snapshot).
+Next after publication inspect CodeRabbit and gh pr checks 272 --repo
+psmfd/FingerTrap. A trusted Pi receiver and safe write policy are
+still required. Managed resume and activation remain disabled.
+
+## CF-3j · 2026-12-21 · #201 verified history snapshot
+
+CF-3j · [PR #272](https://github.com/psmfd/FingerTrap/pull/272) at
+cb647c8 is published. All 23 CI checks and CodeRabbit passed. Security
+neutral with partial coverage. No actionable findings or review threads.
+GitHub reported CLEAN and MERGEABLE. Next verify gh pr view 272 --repo
+psmfd/FingerTrap --json state,mergeCommit before the receiver and write
+policy work. Managed resume and production activation remain disabled.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+[#272](https://github.com/psmfd/FingerTrap/pull/272) merged at e187c96.
+CF-3k will validate one bounded snapshot against a trusted host selection
+inside the Pi fork at b84374a48. Test in-memory continuation, scope, digest,
+graph integrity, cancellation and unchanged source files. Keep real CLI
+admission and persistent writes gated. Run Pi focused tests and npm run check.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k · First focused Pi run passed 37 tests across three files. Startup
+suite import failed on missing generated provider data. Restore ignored
+offline catalog from the tree-identical Pi #84 worktree and rerun.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k · Pi focused tests passed 60 across four files after catalog
+hydration. npm run check completed with two template-literal lint infos.
+Fix both, tighten framing tests and verify the receiver on a synthetic
+session from the real Pi #84 executable before publishing.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k · Pi overlay review found both proposed upstream paths outside
+the registered capability set. Keep the internal receiver and tests in
+the existing .psmfd qualification area. No new upstream exemptions or
+activation. Run explicit Vitest and TypeScript checks for the overlay.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k · Overlay TypeScript and 60 focused tests now pass. Next use
+the real Pi #84 CLI and a scratch copy of the #272 browser to check
+actual history and metadata interoperability across two synthetic profiles.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k · Real Pi #84 generated alpha/beta histories. A scratch build of
+FingerTrap e187c96 claimed both snapshots, replaced both source files and
+emitted metadata and bytes. The Pi receiver restored the expected text,
+rejected swapped payloads and kept both edits intact while queuing an
+in-memory user message. Two .NET and two Vitest probes passed. Next finish
+receiver controls and verify the isolated draft.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k · Overlay TypeScript and all 62 tests including the scratch
+interop checks passed. Root Biome file selection excludes .psmfd and
+a nested config was unsuitable. Applied the existing TypeScript rules
+through Biome stdin. Next confirm digest mutation fails, then rerun
+the unchanged overlay and full repository check.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k · Removing the digest comparison unexpectedly passed. The test
+replaced “private” in the temporary workspace path. Target only message
+text so a same-length mutation leaves the workspace unchanged, then retest.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+FingerTrap #272 merged into dev at e187c96. CF-3k now detects removal of
+the digest check with a same-length message edit (one failure). Restoring
+the check passed all 60 focused tests and two temporary cross-repo probes
+using synthetic histories and real sidecar snapshots after source replacement.
+Scoped typecheck and Biome passed. Next run final Pi checks and publish the
+approved draft against main. No transport, persistent writes or activation.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k focused rerun passed all 60 tests after scratch removal. npm run
+check passed. The sandboxed ./test.sh shows failures in pi-ai. Retrying
+the isolated suite with socket access and comparing diagnostics before
+publishing the approved Pi draft. No runtime change.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k staged only four Pi overlay files and passed the secret scan.
+The isolated Pi suite outside the sandbox found absent dist modules
+(models, faux, tui and estimate). Reused ignored compiled outputs from
+the clean #84 checkout with identical Git tree f6dc126. Next verify
+./test.sh and push the approved draft if green. No activation.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k matching compiled packages fixed module errors. Six env suites
+still need the ignored Rust test daemon. Next run npm run build:daemon
+--workspace packages/env and ./test.sh with Node 24 before publishing.
+The secret scan and focused checks remain clean. Activation stays off.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k full isolated ./test.sh passed with localhost access, matching
+compiled packages and the locked Rust daemon. Sandboxed run encountered
+listen EPERM on loopback. Next commit only the four staged overlay files,
+push feat/201-history-receiver and open the approved Pi draft. No activation.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k committed and pushed 1f0cc015492dcff58078d1aa481c08f17024b5b0
+to feat/201-history-receiver. [Pi #85](https://github.com/psmfd/pi/pull/85)
+is a draft against main. Six checks queued and release qualification skipped.
+Next verify gh pr checks 85 --repo psmfd/pi. No live resume or activation.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+FingerTrap #272 merged at e187c96. Pi [draft #85](https://github.com/psmfd/pi/pull/85)
+on feat/201-history-receiver at 1f0cc015492dcff58078d1aa481c08f17024b5b0
+is pushed against main. Seven checks passed and the conditional offline
+release build skipped. Locally npm run check, scoped typecheck, 60 focused
+tests, two temporary synthetic interop probes, ./test.sh with loopback access
+and the secret scan passed. Overlay tests require explicit invocation per
+.psmfd/qualification/README.md. No production pin or release change.
+Next mark #85 ready for CodeRabbit after owner approval, then inspect
+gh pr view 85 --repo psmfd/pi --json reviews,comments,headRefOid.
+Live transport and atomic host writes remain outstanding. Keep managed
+resume and activation disabled.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k · Owner approved publication, findings fixes and merge of Pi #85.
+Ready transition via connector failed, then GitHub API confirmed ready on
+1f0cc0154. Next wait for CodeRabbit, examine threads and review summaries,
+validate fixes and merge the reviewed head after CI. No activation.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k · CodeRabbit thread PRRT_kwDOS34l5M7HOme5 flags unvalidated
+optional history metadata. Reproduce malformed tools, text signatures,
+assistant and usage fields, constrain retained messages to supported
+schemas, verify both synthetic Pi histories and rerun Pi checks before push.
+
+## CF-3k · 2026-12-21 · #201 Pi history receiver
+
+CF-3k reproduced malformed toolsAdded acceptance before schema changes.
+Closed supported records and validated optional fields. All 61 focused
+tests, scoped typecheck and both temporary cross-repository replay probes
+passed with identical messages. Next rerun npm run check and ./test.sh,
+scan, push, resolve PRRT_kwDOS34l5M7HOme5 and verify final review and CI.
+
+## CF-3k · 2026-12-22 · #201 Pi history receiver
+
+CF-3k · Pi #85 fix 096a7ebd7860330a29d9febaa1c591b384049ba3 pushed
+after full isolated suite, static checks and secret scan passed.
+Next verify CodeRabbit on that commit and CI, resolve the corrected thread
+and merge only the reviewed head. Production gates unchanged.
+
+## CF-3k · 2026-12-22 · #201 Pi history receiver
+
+CF-3k · [Pi #85](https://github.com/psmfd/pi/pull/85) squash merged
+and verified on main at a66db5f36d755b15503679cee15844df1b484b83.
+CodeRabbit's optional metadata finding was reproduced, fixed in 096a7ebd7
+and resolved. Final review and seven CI checks passed, conditional offline
+release build skipped. Local ./test.sh, npm run check, overlay typecheck,
+61 focused tests, two temporary synthetic replay probes and scan passed.
+Connector merge returned 403, authenticated GitHub CLI merged the exact
+reviewed head. No pin, release or activation change. Next design the trusted
+transfer from FingerTrap #272 to the in-memory receiver with a stale-base
+rejection test before enabling any writes. For overlay verification use
+the commands in Pi .psmfd/qualification/README.md.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · Approved continuation from FingerTrap e187c96 and Pi a66db5f.
+Implement a one-shot internal pipe handoff with bounded receipt verification,
+check original file identity, digest and listing before accepting a receipt
+and again at proposal preflight. Test bad acknowledgements, concurrent
+edits, replay and two profiles using Pi #85. No durable saves, pane routing,
+release or activation. Next reproduce stale acceptance with a missing guard.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · Branch created after retrying sandboxed Git ref lock. Default
+Homebrew .NET 11 lacks runtime 10 and sandbox denied test-worker pipes.
+Direct test DLL with ~/.dotnet runtime 10 reproduced three stale failures
+without version comparison (edit, replacement, edit before acknowledgement).
+Next restore identity and digest comparison and run Pi #85 through pipes.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · .NET 10 build clean. All 28 browser cases passed after restoring
+version equality. Both new native Pi probes rejected the selection. macOS
+resolves the temporary /var directory to /private/var as process.cwd().
+Pass the independently host-selected workspace literally, retain exact
+comparison and rerun both profiles.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · Both Pi profiles restored via private streams with explicit host
+workspace. All 30 focused tests passed. UI offline install lacked the Tauri
+tarball, locked install with registry access passed lint and build (chunk
+size warning). Clippy lacked a sidecar, then passed with fmt after isolated
+osx-arm64 publish. Next verify receipt replay, cancellation, full suite and
+PTY smoke against that binary with temporary HOME.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · All 31 focused cases including replay and cancellation passed.
+Repository checks and published PTY smoke with real Pi passed. Release
+suite had 479 pass, 12 skip and one null greeting in RpcPaneServiceTests.
+Next rerun Spawn_ReturnsHelloInfo_ForThePaneHeader alone and repeat the
+suite without changing the greeting timeout or assertions.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · Local verification passed. [Handoff contract](cf2-profile-session-contract.md#cf-3k-and-cf-3l-verified-history-handoff)
+covers two Pi #85 profiles, nonce-bound receipts and stale-base rejection.
+31 focused cases passed. RPC greeting passed in isolation and full .NET 10
+rerun passed 480 with 12 skipped. No timeout or assertion changes.
+Release build, real Pi PTY smoke, UI lint/build, Rust fmt/Clippy and repo
+checks passed. Next scan and publish a draft against dev, then verify CI.
+Proposal persistence still requires an atomic write strategy. No activation.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · [FingerTrap #273](https://github.com/psmfd/FingerTrap/pull/273)
+is a draft against dev at a8905399b442dd32ffb64d0de80ad779b242f992.
+Secret scan passed. Next verify gh pr checks 273 --repo psmfd/FingerTrap
+and triage any failures. No managed resume activation or persistent write.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · [FingerTrap #273](https://github.com/psmfd/FingerTrap/pull/273)
+is a draft against dev at a8905399b442dd32ffb64d0de80ad779b242f992.
+All 17 reported CI checks passed, including macOS packaging and smoke.
+Local .NET 10 rerun passed 480 with 12 skipped, including successful
+opt-in history transfer to Pi #85 for both profiles. See the
+[contract](cf2-profile-session-contract.md#cf-3k-and-cf-3l-verified-history-handoff).
+Next mark #273 ready for review when authorized, then check CodeRabbit
+with gh pr view 273 --repo psmfd/FingerTrap --json reviews,comments.
+Keep pane resume disabled until the trusted launch and atomic persistence
+gates are met. No production runtime selection change.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · #273 published for review at a890539 after 17 draft CI checks passed.
+GitHub API confirmed ready after the connector failed. CodeRabbit Security
+started. Next inspect review body and threads, validate findings and verify
+CI on the final head. Merge remains with the maintainer.
+
+## CF-3l · 2026-12-22 · #201 verified history handoff
+
+CF-3l · [#273](https://github.com/psmfd/FingerTrap/pull/273) is open
+against dev. CodeRabbit completed on a890539 with no actionable comments
+or threads. Security was neutral with partial coverage. All 13 required
+status checks passed. GitHub still reported BLOCKED and no CodeQL run or
+analysis for refs/pull/273/head. Next verify CodeQL after publishing this
+checkpoint and review the new head with gh pr checks 273 --repo psmfd/FingerTrap.
+No change to protections, persistence or activation.

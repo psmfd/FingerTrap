@@ -30,6 +30,7 @@
   <ItemGroup>
     <!-- RPC contract goldens (#139): committed transcripts consumed by the
          replay lane, plus the recorder's pi extension fixture. -->
+    <Content Include="history-receiver.mjs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Goldens\data\**" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Goldens\fixtures\**" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\packages\agent-runtime\contracts\runtime-profile.v1.cases.json"

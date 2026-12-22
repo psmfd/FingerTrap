@@ -349,6 +349,47 @@ the expected session before prompts are admitted. A separate write policy
 must prevent lost updates when the original file has changed. The test
 child proves byte delivery only.
 
+### CF-3k and CF-3l verified history handoff
+
+[Pi #85](https://github.com/psmfd/pi/pull/85) supplies an in-memory
+receiver for a subset of v3 text histories. FingerTrap supplies a private
+request pipe and a dedicated reply pipe for qualification. The trusted
+launcher chooses the profile, runtime, workspace and session independently.
+The workspace string must match exactly, including filesystem aliases.
+No session filename, credential or history is passed on the command line.
+
+1. Consume a claim once, even on cancellation or a partial write. Send a
+   UTF-8 JSON line containing a random nonce and the expected receipt
+   (profileId, runtimeId, workspace, sessionId, length and digest), followed
+   by the exact captured bytes. The request does not require EOF.
+2. Pi verifies the selection and bytes, restores context and returns its
+   receipt with the nonce. The test adapter closes the reply pipe. The
+   caller supplies cancellation, a deadline and process cleanup. Reject
+   replies over 64 KiB, duplicate keys, trailing data or any mismatch.
+   The nonce prevents reuse of an old reply. A trusted child and private
+   pipes are essential since a child could simply echo the header.
+3. Rescan the same managed scope after acknowledgement and once more
+   when checking a proposal. Reject a refreshed listing, changed file
+   identity, changed digest or missing session. A failed check consumes
+   the preflight. Pending entries stay in memory.
+
+**Write policy.** No write is authorized. Even a successful rescan can race
+another writer. Before accepting durable changes, bind the proposed entries
+to the receipt and enforce an atomic comparison and commit across all
+writers, or preserve a separate continuation without replacing the base.
+Pane resume, provider dispatch and the production runtime pin stay unchanged.
+
+Run the optional two-profile pipe test with .NET 10 and Node 24 on PATH.
+Use a trusted Pi checkout at a66db5f36d755b15503679cee15844df1b484b83
+with its locked dependencies and compiled workspace packages available.
+The fixture imports the receiver directly. With the variable unset, only
+the two external Pi cases skip in the browser suite on macOS.
+
+```sh
+FT_TEST_PI_HISTORY_RECEIVER="$PI_ROOT/.psmfd/qualification/managed-history.ts" \
+  dotnet test src-sidecar -c Release -- --filter-class '*ManagedSessionBrowserTests'
+```
+
 ## Issue 201 acceptance checkpoint
 
 | Requirement | Evidence and remaining work |

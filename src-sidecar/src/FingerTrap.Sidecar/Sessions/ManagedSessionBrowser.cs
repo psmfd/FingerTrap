@@ -74,8 +74,23 @@ internal sealed class ManagedSessionBrowser(ProfileDiscovery discovery)
             token.ThrowIfCancellationRequested();
             if (!claim) return null;
             _current.Remove(reference);
+            var generation = _current;
             return new ManagedSessionHistory(discovery.Profile.Id, discovery.Profile.RuntimeId,
-                discovery.Workspace, binding.Id, binding.Version.Digest, bytes!);
+                discovery.Workspace, binding.Id, binding.Version.Digest, bytes!,
+                cancellation => CheckBaseAsync(binding, generation, cancellation));
+        }
+    }
+
+    private async Task CheckBaseAsync(Binding binding, Dictionary<string, Binding> generation, CancellationToken token)
+    {
+        var (rows, versions, _) = await ScanAsync(token).ConfigureAwait(false);
+        lock (_gate)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_current != generation || !versions.TryGetValue(binding.Path, out var version)
+                || version != binding.Version
+                || !rows.Any(row => row.SessionPath == binding.Path && row.Id == binding.Id && !row.CwdMissing))
+                throw InvalidReference();
         }
     }
 

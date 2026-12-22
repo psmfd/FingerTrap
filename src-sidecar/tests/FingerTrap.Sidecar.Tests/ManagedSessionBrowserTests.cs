@@ -241,6 +241,153 @@ public sealed class ManagedSessionBrowserTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => browser.TakeHistoryAsync(reference, Token));
     }
 
+    [Theory]
+    [InlineData("alpha")]
+    [InlineData("beta")]
+    public async Task Handoff_RestoresInPiReceiver(string profileId)
+    {
+        var source = Environment.GetEnvironmentVariable("FT_TEST_PI_HISTORY_RECEIVER");
+        Assert.SkipWhen(string.IsNullOrEmpty(source), "Opt in with the Pi #85 receiver and Node 24.");
+        var (browser, file) = Create(profileId);
+        const string timestamp = "2026-01-01T00:00:00Z";
+        var header = new { type = "session", version = 3, id = "s-42", cwd = _app, timestamp };
+        var entry = new
+        {
+            type = "message", id = "one", parentId = (string?)null, timestamp,
+            message = new { role = "user", content = profileId + " café", timestamp = 1 },
+        };
+        File.WriteAllLines(file, [JsonConvert.SerializeObject(header), JsonConvert.SerializeObject(entry)]);
+        var original = File.ReadAllBytes(file);
+        var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
+        var history = await browser.TakeHistoryAsync(reference, Token);
+        var start = new ProcessStartInfo("node")
+        {
+            WorkingDirectory = _app,
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            ArgumentList = { Path.Combine(AppContext.BaseDirectory, "history-receiver.mjs"), Path.GetFullPath(source!), profileId },
+        };
+        start.Environment.Clear();
+        start.Environment["HOME"] = _app;
+        start.Environment["FT_TEST_WORKSPACE"] = _app;
+        using var child = Process.Start(start)!;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        budget.CancelAfter(TimeSpan.FromSeconds(20));
+        try
+        {
+            var preflight = await history.TransferAsync(child.StandardInput.BaseStream,
+                child.StandardOutput.BaseStream, budget.Token);
+            await child.WaitForExitAsync(budget.Token);
+            Assert.Equal(0, child.ExitCode);
+            await preflight.CheckProposalAsync(budget.Token);
+            Assert.Equal(original, File.ReadAllBytes(file));
+        }
+        finally
+        {
+            if (!child.HasExited) child.Kill();
+        }
+    }
+
+    [Fact]
+    public async Task Handoff_PreviousReceiptCannotAcknowledgeAnIdenticalSnapshot()
+    {
+        var (browser, _) = Create("alpha");
+        async Task<ManagedSessionHistory> ClaimAsync()
+        {
+            var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
+            return await browser.TakeHistoryAsync(reference, Token);
+        }
+        using var reply = new MemoryStream();
+        using var request = new ReceiptPipe(reply, header => header);
+        await (await ClaimAsync()).TransferAsync(request, reply, Token);
+        reply.Position = 0;
+        var next = await ClaimAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => next.TransferAsync(Stream.Null, reply, Token));
+        var cancelled = await ClaimAsync();
+        using var stop = new CancellationTokenSource();
+        stop.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            cancelled.TransferAsync(Stream.Null, reply, stop.Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cancelled.TransferAsync(request, reply, Token));
+    }
+
+    private sealed class ReceiptPipe(MemoryStream reply, Func<string, string> respond) : MemoryStream
+    {
+        public override Task FlushAsync(CancellationToken cancellationToken)
+        {
+            var data = ToArray();
+            var header = System.Text.Encoding.UTF8.GetString(data, 0, Array.IndexOf(data, (byte)'\n'));
+            reply.Write(System.Text.Encoding.UTF8.GetBytes(respond(header)));
+            reply.Position = 0;
+            return Task.CompletedTask;
+        }
+    }
+
+    [Theory]
+    [InlineData("scope")]
+    [InlineData("nonce")]
+    [InlineData("digest")]
+    [InlineData("duplicate")]
+    [InlineData("partial")]
+    [InlineData("oversize")]
+    [InlineData("extra")]
+    public async Task Handoff_RequiresCompleteMatchingReceipt(string fault)
+    {
+        var (browser, _) = Create("alpha");
+        var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
+        var history = await browser.TakeHistoryAsync(reference, Token);
+        using var reply = new MemoryStream();
+        using var request = new ReceiptPipe(reply, header => fault switch
+        {
+            "scope" => header.Replace("alpha", "other", StringComparison.Ordinal),
+            "nonce" => header.Replace("\"nonce\":\"", "\"nonce\":\"0", StringComparison.Ordinal),
+            "digest" => header.Replace(history.Digest, "wrong", StringComparison.Ordinal),
+            "duplicate" => "{\"nonce\":null," + header[1..],
+            "partial" => header[..^1],
+            "oversize" => header + new string(' ', 65536),
+            "extra" => header + "{}",
+            _ => throw new ArgumentOutOfRangeException(nameof(fault)),
+        });
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => history.TransferAsync(request, reply, Token));
+        Assert.DoesNotContain(_app, error.Message, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => history.TransferAsync(request, reply, Token));
+    }
+
+    [Theory]
+    [InlineData("before")]
+    [InlineData("edit")]
+    [InlineData("replace")]
+    [InlineData("refresh")]
+    [InlineData("unchanged")]
+    public async Task Handoff_RechecksBaseAtReceiptAndBeforeProposal(string change)
+    {
+        var (browser, file) = Create("alpha");
+        var reference = Assert.Single((await browser.ListAsync(Token)).Sessions).SessionRef!;
+        var history = await browser.TakeHistoryAsync(reference, Token);
+        using var reply = new MemoryStream();
+        using var request = new ReceiptPipe(reply, header => header);
+        if (change == "before")
+        {
+            File.AppendAllText(file, "\n");
+            await Assert.ThrowsAsync<InvalidOperationException>(() => history.TransferAsync(request, reply, Token));
+            return;
+        }
+        var preflight = await history.TransferAsync(request, reply, Token);
+        if (change == "edit") File.AppendAllText(file, "\n");
+        if (change == "replace")
+        {
+            File.Copy(file, file + ".new");
+            File.Move(file + ".new", file, overwrite: true);
+        }
+        if (change == "refresh") await browser.ListAsync(Token);
+        var expected = File.ReadAllBytes(file);
+        if (change == "unchanged") await preflight.CheckProposalAsync(Token);
+        else await Assert.ThrowsAsync<InvalidOperationException>(() => preflight.CheckProposalAsync(Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => preflight.CheckProposalAsync(Token));
+        Assert.Equal(expected, File.ReadAllBytes(file));
+    }
+
     private sealed class InterruptedStream : MemoryStream
     {
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
