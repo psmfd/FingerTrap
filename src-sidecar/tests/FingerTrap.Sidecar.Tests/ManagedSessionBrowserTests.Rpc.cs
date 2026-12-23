@@ -36,7 +36,14 @@ public sealed partial class ManagedSessionBrowserTests
     }
 
     [Fact]
-    public async Task ReadOnlyRpc_RestartsAfterCrashWithoutLosingSiblingOrAcknowledgingEarly()
+    public Task ReadOnlyRpc_RestartsAfterCrashWithoutLosingSiblingOrAcknowledgingEarly() =>
+        CheckPaneCrashAsync(stageTurn: false);
+
+    [Fact]
+    public Task OfflinePane_CrashBeforePublicationDiscardsPendingTurnAndPreservesSibling() =>
+        CheckPaneCrashAsync(stageTurn: true);
+
+    private async Task CheckPaneCrashAsync(bool stageTurn)
     {
         var source = Environment.GetEnvironmentVariable("FT_TEST_PI_RPC_RECEIVER");
         Assert.SkipWhen(string.IsNullOrEmpty(source), "Opt in with the persistent Pi receiver and Node 24.");
@@ -77,6 +84,12 @@ public sealed partial class ManagedSessionBrowserTests
         await using var b = await OpenAsync(beta, "beta", second);
         await a.VerifyMessagesAsync("alpha", token);
         await b.VerifyMessagesAsync("beta", token);
+        if (stageTurn)
+        {
+            await a.StageOfflineTurnAsync(token);
+            Assert.Equal(first, await alpha.RecoverAsync(token));
+            await b.VerifyMessagesAsync("beta", token);
+        }
         await a.CrashAsync(token);
         Assert.Equal(first, await alpha.RecoverAsync(token));
         await b.VerifyMessagesAsync("beta", token);
@@ -171,6 +184,22 @@ public sealed partial class ManagedSessionBrowserTests
             var messages = response.GetProperty("data").GetProperty("messages");
             Assert.Equal(new[] { profile + " café", "next" },
                 messages.EnumerateArray().Select(item => item.GetProperty("content").GetString()));
+        }
+
+        public async Task StageOfflineTurnAsync(CancellationToken token)
+        {
+            await _check(token);
+            var id = Guid.NewGuid().ToString("N");
+            var command = new { type = "stage_test_turn", id, content = "uncommitted alpha" };
+            var input = child.StandardInput.BaseStream;
+            await input.WriteAsync(JsonlCodec.EncodeLine(JsonSerializer.Serialize(command)), token);
+            await input.FlushAsync(token);
+            Assert.True(await lines.MoveNextAsync(), "Child exited before staging the offline turn.");
+            using var doc = JsonDocument.Parse(lines.Current, new JsonDocumentOptions { AllowDuplicateProperties = false });
+            var checkpoint = doc.RootElement;
+            Assert.Equal("staged", checkpoint.GetProperty("type").GetString());
+            Assert.Equal(id, checkpoint.GetProperty("id").GetString());
+            await _check(token);
         }
 
         public async Task CrashAsync(CancellationToken token)

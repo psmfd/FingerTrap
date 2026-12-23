@@ -1,17 +1,17 @@
-## CF-3t · 2026-12-23 · #280 then #201
+## CF-3u · 2026-12-23 · #201 offline pane recovery
 
-[#280](https://github.com/psmfd/FingerTrap/issues/280) on draft
-[PR #281](https://github.com/psmfd/FingerTrap/pull/281) against dev.
-Automation b87c882 passed [Linux recovery CI](https://github.com/psmfd/FingerTrap/actions/runs/51383763904/job/158760045685).
-Local Pi #87 passed 60/60 with no skips. Full suite 509 passed, 12 skipped.
-Missing receiver and missing/skipped beta controls failed as expected.
-The [#201 plan](plan-201.html) maps all six acceptance rows under #216.
-Handoff, ledger and local report updated. Links and repository checks passed.
+[Integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51390267257/job/158795518270) passed 60/60 with zero skips on dev `9464421` after #281 merged.
+#280 closed. Integrated CI passed 15/15. CF-3u on test/201-offline-pane-recovery
+reproduced the missing staging checkpoint, then passed 61/61 with clean
+Pi #87 using python3 scripts/ci/qualify_pi_recovery.py. Full sidecar 510
+passed, 12 skipped. PTY smoke, UI, Rust and repository checks passed.
+The test confirms pending-only append, process death, sibling survival and
+committed-only retry. Pi append closes its read-only session. No writable
+pane claim, provider call, production activation or pin change.
 
-Next run gh pr checks 281 --repo psmfd/FingerTrap on the final head.
-After review and merge verify the dev recovery job before closing #280
-and starting the offline two-pane crash test. No production activation,
-runtime pin change, provider access or backend switch.
+Next verify the draft against dev. After review, qualify a synthetic turn
+on a writable Pi session before exercising pane rebinding and post-commit
+retry. See the [#201 plan](plan-201.html).
 
 ## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
 

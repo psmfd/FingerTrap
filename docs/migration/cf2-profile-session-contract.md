@@ -633,10 +633,10 @@ FT_TEST_PI_RPC_RECEIVER select the same source file. Temporary files are
 removed on exit.
 
 Expect two profile inspections, process death and persistent RPC restart
-in the four PASS lines. Missing files, skips, absent cases and failed tests
+in the PASS lines. Missing files, skips, absent cases and failed tests
 fail the job. For a negative control, point both receiver variables at a
 nonexistent file when running the CF-3s suite directly. When renaming a
-test, review the four expected names against its actual xUnit output.
+test, review the expected names against its actual xUnit output.
 
 To update the test input, review a merged psmfd/pi commit including its
 lockfile and qualification workflow. Change PI_COMMIT in the runner,
@@ -644,3 +644,19 @@ reconcile package order and verify any new model version and SHA-256
 against the reviewed Pi workflow. Repeat the run from a clean checkout.
 Keep runtime manifests and installation defaults unchanged. This check
 covers read-only recovery and cannot authorize live resume or a release.
+
+### CF-3u crash before publication (#201)
+
+The runner requires a fifth named result. Two real Pi receiver processes
+restore separate synthetic histories. The test child stages an additional
+user message with Pi's in-memory append API and reports a correlated
+checkpoint only after checking the pending entry. No proposal or durable
+acknowledgement is returned. The host checks the outstanding recovery
+record, verifies the sibling, kills the first child and waits for exit.
+Reopening from the original digest must return exactly the two committed
+messages, with the sibling still usable.
+
+The append API disposes the read-only session. This covers a pending entry
+in a live child, leaving a writable AgentSession turn, post-commit retry
+and real pane rebinding for separate qualification. No production command
+or provider is involved.

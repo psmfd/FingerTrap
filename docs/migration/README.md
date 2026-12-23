@@ -2,12 +2,13 @@
 
 **23 December 2026 · [Current plan for #201](plan-201.html)**
 
-Under [#216](https://github.com/psmfd/FingerTrap/issues/216), verify
-[#280](https://github.com/psmfd/FingerTrap/issues/280) first on
-[PR #281](https://github.com/psmfd/FingerTrap/pull/281) and then on dev.
-The next #201 test covers two live panes offline after read-only recovery.
-Keep production activation and runtime pin changes deferred. Check
-[STATUS](STATUS.md) for progress before starting work.
+[PR #281](https://github.com/psmfd/FingerTrap/pull/281) merged into dev.
+[#280 recovery CI](https://github.com/psmfd/FingerTrap/actions/runs/51390267257/job/158795518270)
+passed on 9464421 and #280 closed. Under #216, CF-3u adds a two-process
+staged-turn crash test for #201. Reproduce with
+`python3 scripts/ci/qualify_pi_recovery.py`. See [STATUS](STATUS.md)
+for the current checks. Live writable recovery remains open. Hold production
+activation and pin changes.
 
 ## Historical baseline and prior instructions
 
