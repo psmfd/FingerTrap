@@ -1,13 +1,12 @@
-## CF-3s · 2026-12-22 · #201 persistent read-only RPC recovery
+## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
 
-[Pi draft #87](https://github.com/psmfd/pi/pull/87) at abdada571 passed
-seven checks. The upstream-only release job skipped. FingerTrap verified
-[persistent recovery](cf2-profile-session-contract.md#cf-3s-persistent-read-only-rpc-recovery)
-with 60 browser tests, 59 plus one skip with #86, and 57 plus three
-skips without external Pi. Full .NET passed 509 with 12 skipped. Packaged
+[PR #279](https://github.com/psmfd/FingerTrap/pull/279) now disposes
+an unexpected successful reader before the wrong-profile assertion fails.
+The isolated PID check confirmed the fix. All 60 browser tests passed
+with both Pi receivers. Full .NET passed 509 with 12 skipped. Packaged
 smoke, UI lint/build, Rust fmt/clippy and repository checks passed.
-Next publish the FingerTrap companion draft against dev and verify CI.
-Production activation and provider access remain disabled.
+Automated coverage is tracked in [#280](https://github.com/psmfd/FingerTrap/issues/280).
+Next verify the pushed commit and updated checks before merging into dev.
 
 ## CF-3r · 2026-12-22 · #201 offline recovery inspection
 

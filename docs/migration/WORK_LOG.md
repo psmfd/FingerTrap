@@ -5459,3 +5459,71 @@ skips without external Pi. Full .NET passed 509 with 12 skipped. Packaged
 smoke, UI lint/build, Rust fmt/clippy and repository checks passed.
 Next publish the FingerTrap companion draft against dev and verify CI.
 Production activation and provider access remain disabled.
+
+## CF-3s · 2026-12-22 · #201 persistent read-only RPC recovery
+
+Pushed 0279c55ac7d5bf2395a4c4e3fdb580b7bb8801b6 to
+[FingerTrap draft #279](https://github.com/psmfd/FingerTrap/pull/279)
+against dev. Secret scans clean in both repositories. Next verify
+gh pr checks 279 --repo psmfd/FingerTrap. No production change.
+
+## CF-3s · 2026-12-22 · #201 persistent read-only RPC recovery
+
+[Pi #87](https://github.com/psmfd/pi/pull/87) at abdada571 and
+[FingerTrap #279](https://github.com/psmfd/FingerTrap/pull/279) at
+0279c55 are drafts. All 23 FingerTrap checks and seven applicable Pi
+checks passed. Pi's sync-only job skipped. The [CF-3s test](cf2-profile-session-contract.md#cf-3s-persistent-read-only-rpc-recovery)
+passed locally with both receivers enabled. Next publish Pi #87 for
+CodeRabbit upon authorization, then verify the companion test against
+the final Pi revision before merging #279. No provider, pin or production
+activation change.
+
+## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
+
+Published [Pi #87](https://github.com/psmfd/pi/pull/87) at abdada571.
+Next verify CodeRabbit and check any findings against the qualification
+receiver before the authorized Pi merge. FingerTrap #279 stays in draft.
+
+## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
+
+[Pi #87](https://github.com/psmfd/pi/pull/87) merged into main at
+f0ded2d60356249c541fb28ba9c4439c38012997. Verified main and the merged PR.
+CodeRabbit reported no actionable findings on abdada571. Eight checks
+passed, release workspace skipped. Local overlay typecheck and 38 focused
+Pi tests passed. Next compare the merged tree and run the #279 companion
+test. No activation, pin or FingerTrap PR state change.
+
+## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
+
+[Pi #87](https://github.com/psmfd/pi/pull/87) merged into main at
+f0ded2d60356249c541fb28ba9c4439c38012997. The source tree matches the
+reviewed abdada571. CodeRabbit reported no actionable findings and all
+eight applicable checks passed. Local verification passed 38 Pi tests and
+60 FingerTrap browser tests with both receivers enabled. Next publish
+[FingerTrap #279](https://github.com/psmfd/FingerTrap/pull/279) for review
+upon authorization. No production activation or pin changes.
+
+## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
+
+Address the [#279 cleanup observation](https://github.com/psmfd/FingerTrap/pull/279#issuecomment-7966947734).
+Exercise unexpected successful startup, confirm disposal before test failure,
+then restore the wrong-profile case, rerun both real receivers and CI.
+Track automated Pi integration coverage separately before the approved merge.
+
+## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
+
+Tracked automated keyless integration coverage in [#280](https://github.com/psmfd/FingerTrap/issues/280).
+An isolated successful-launch control found the helper still alive after
+the failed assertion before the fix. With await using, the assertion
+still failed and the helper was already gone. Next complete validation,
+link #280 in the PR body and verify the updated checks.
+
+## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
+
+[PR #279](https://github.com/psmfd/FingerTrap/pull/279) now disposes
+an unexpected successful reader before the wrong-profile assertion fails.
+The isolated PID check confirmed the fix. All 60 browser tests passed
+with both Pi receivers. Full .NET passed 509 with 12 skipped. Packaged
+smoke, UI lint/build, Rust fmt/clippy and repository checks passed.
+Automated coverage is tracked in [#280](https://github.com/psmfd/FingerTrap/issues/280).
+Next verify the pushed commit and updated checks before merging into dev.

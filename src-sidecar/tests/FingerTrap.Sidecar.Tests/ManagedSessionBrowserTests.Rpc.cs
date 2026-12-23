@@ -68,7 +68,11 @@ public sealed partial class ManagedSessionBrowserTests
         var first = Assert.IsType<ContinuationRecovery>(await alpha.RecoverAsync(token));
         var second = Assert.IsType<ContinuationRecovery>(await beta.RecoverAsync(token));
         Assert.True(first.Published && second.Published);
-        await Assert.ThrowsAsync<InvalidDataException>(() => OpenAsync(alpha, "beta", first));
+        await Assert.ThrowsAsync<InvalidDataException>(async () =>
+        {
+            // If the profile guard regresses, reap the child before the assertion fails.
+            await using var unexpected = await OpenAsync(alpha, "beta", first);
+        });
         await using var a = await OpenAsync(alpha, "alpha", first);
         await using var b = await OpenAsync(beta, "beta", second);
         await a.VerifyMessagesAsync("alpha", token);
