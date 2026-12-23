@@ -1,5 +1,17 @@
 # Agent runtime issue migration ledger
 
+**23 December 2026 · [Current plan for #201](plan-201.html)**
+
+Under [#216](https://github.com/psmfd/FingerTrap/issues/216), verify
+[#280](https://github.com/psmfd/FingerTrap/issues/280) first on
+[PR #281](https://github.com/psmfd/FingerTrap/pull/281) and then on dev.
+The next #201 test covers two live panes offline after read-only recovery.
+Keep production activation and runtime pin changes deferred. Check
+[STATUS](STATUS.md) for progress before starting work.
+
+## Historical baseline and prior instructions
+
+
 The [active Pi upgrade and SDK tracker](STATUS.md#pi-upgrade-and-sdk-evaluation-tracker--2026-11-18)
 records current sequencing and approval state for #216, #217, #210, #219, #201
 and #202. CF1-01 through CF1-03 passed on #225 and CF1-04 passed on verified

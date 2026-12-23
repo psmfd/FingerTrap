@@ -5527,3 +5527,82 @@ with both Pi receivers. Full .NET passed 509 with 12 skipped. Packaged
 smoke, UI lint/build, Rust fmt/clippy and repository checks passed.
 Automated coverage is tracked in [#280](https://github.com/psmfd/FingerTrap/issues/280).
 Next verify the pushed commit and updated checks before merging into dev.
+
+## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
+
+Pushed a3c8620d182ef83c888c210e80afb514bc19b72f to #279. Scan clean.
+Linked #280 in the PR body. Next verify gh pr checks 279 --repo
+psmfd/FingerTrap and merge the verified head into dev when clear.
+
+## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
+
+[PR #279](https://github.com/psmfd/FingerTrap/pull/279) squash-merged
+into dev at ab94e2e4e1ab792eae308b627f5f2e1f090eead8. Verified dev tip.
+The cleanup commit a3c8620 passed 23 CI checks. CodeRabbit remained
+neutral after the single rate-limited request and did not review that
+commit. The forced-success control confirmed helper disposal. All 60
+browser tests passed with Pi enabled. Full .NET passed 509, skipped 12.
+Next track the separate [CI follow-up #280](https://github.com/psmfd/FingerTrap/issues/280)
+with gh issue view 280 --repo psmfd/FingerTrap. Live resume is gated.
+
+## CF-3t · 2026-12-23 · #280 then #201
+
+Approved sequence under #216. First implement #280 on ci/280-managed-pi-recovery
+from dev ab94e2e. Run both pinned Pi receivers in an isolated CI job. Prove
+a missing receiver, skipped test or missing case fails. Then publish a
+consolidated completion plan for #201 and align the issue ledger, handoff
+and local review. No production activation, runtime pin or SDK change.
+
+## CF-3t · 2026-12-23 · #280 then #201
+
+Implemented the isolated job and evidence check locally on ci/280-managed-pi-recovery.
+Actionlint passed. The #279 browser report passed with both profiles and both
+crash cases. Removing beta or marking it skipped failed as expected. Next run
+python3 scripts/ci/qualify_pi_recovery.py from a fresh Pi checkout and verify
+missing receiver behavior. Follow #280 with the #201 plan under #216.
+No activation, runtime pin change or provider calls.
+
+## CF-3t · 2026-12-23 · #280 then #201
+
+Fresh Pi #87 checkout passed all 60 browser cases without skips. Missing
+receiver failed four as expected. Smoke, UI, Rust, workflow and repo checks
+passed. The wrapper used a reserved zsh variable after success. A subsequent
+no-restore sidecar build failed because obj referenced the deleted temporary
+NuGet home. Next isolate the sidecar build tree, restore the original locked
+assets, rerun qualification then the full suite. #201 follows #280 with
+activation and production pin deferred.
+
+## CF-3t · 2026-12-23 · #280 then #201
+
+CF-3t #280 locally verified on ci/280-managed-pi-recovery. The runner
+now builds in disposable storage. Fresh Pi #87 passed 60/60, zero skips.
+Locked restore repaired local assets. Full suite 509 passed, 12 skipped,
+zero failures. PTY smoke, Rust, UI, actionlint and repository checks passed.
+Missing receiver, absent beta and skipped beta controls failed as intended.
+Next open the draft against dev, verify managed-pi-recovery on Linux and
+consolidate the #201 plan under #216. No production activation or pin change.
+
+## CF-3t · 2026-12-23 · #280 then #201
+
+#280 automation committed and pushed at b87c882 on
+[PR #281](https://github.com/psmfd/FingerTrap/pull/281) against dev.
+Fresh Pi #87 passed 60/60 with zero skips locally. Full suite 509 passed,
+12 skipped. Next verify managed-pi-recovery in CI. CF-3t planning follow-up
+consolidates #201 under #216 into plan-201.html and aligns the issue ledger,
+handoff and local report. Validate links and all six acceptance rows.
+No production activation, runtime pin change or backend switch.
+
+## CF-3t · 2026-12-23 · #280 then #201
+
+[#280](https://github.com/psmfd/FingerTrap/issues/280) on draft
+[PR #281](https://github.com/psmfd/FingerTrap/pull/281) against dev.
+Automation b87c882 passed [Linux recovery CI](https://github.com/psmfd/FingerTrap/actions/runs/51383763904/job/158760045685).
+Local Pi #87 passed 60/60 with no skips. Full suite 509 passed, 12 skipped.
+Missing receiver and missing/skipped beta controls failed as expected.
+The [#201 plan](plan-201.html) maps all six acceptance rows under #216.
+Handoff, ledger and local report updated. Links and repository checks passed.
+
+Next run gh pr checks 281 --repo psmfd/FingerTrap on the final head.
+After review and merge verify the dev recovery job before closing #280
+and starting the offline two-pane crash test. No production activation,
+runtime pin change, provider access or backend switch.

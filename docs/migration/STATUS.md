@@ -1,12 +1,28 @@
+## CF-3t · 2026-12-23 · #280 then #201
+
+[#280](https://github.com/psmfd/FingerTrap/issues/280) on draft
+[PR #281](https://github.com/psmfd/FingerTrap/pull/281) against dev.
+Automation b87c882 passed [Linux recovery CI](https://github.com/psmfd/FingerTrap/actions/runs/51383763904/job/158760045685).
+Local Pi #87 passed 60/60 with no skips. Full suite 509 passed, 12 skipped.
+Missing receiver and missing/skipped beta controls failed as expected.
+The [#201 plan](plan-201.html) maps all six acceptance rows under #216.
+Handoff, ledger and local report updated. Links and repository checks passed.
+
+Next run gh pr checks 281 --repo psmfd/FingerTrap on the final head.
+After review and merge verify the dev recovery job before closing #280
+and starting the offline two-pane crash test. No production activation,
+runtime pin change, provider access or backend switch.
+
 ## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
 
-[PR #279](https://github.com/psmfd/FingerTrap/pull/279) now disposes
-an unexpected successful reader before the wrong-profile assertion fails.
-The isolated PID check confirmed the fix. All 60 browser tests passed
-with both Pi receivers. Full .NET passed 509 with 12 skipped. Packaged
-smoke, UI lint/build, Rust fmt/clippy and repository checks passed.
-Automated coverage is tracked in [#280](https://github.com/psmfd/FingerTrap/issues/280).
-Next verify the pushed commit and updated checks before merging into dev.
+[PR #279](https://github.com/psmfd/FingerTrap/pull/279) squash-merged
+into dev at ab94e2e4e1ab792eae308b627f5f2e1f090eead8. Verified dev tip.
+The cleanup commit a3c8620 passed 23 CI checks. CodeRabbit remained
+neutral after the single rate-limited request and did not review that
+commit. The forced-success control confirmed helper disposal. All 60
+browser tests passed with Pi enabled. Full .NET passed 509, skipped 12.
+Next track the separate [CI follow-up #280](https://github.com/psmfd/FingerTrap/issues/280)
+with gh issue view 280 --repo psmfd/FingerTrap. Live resume is gated.
 
 ## CF-3r · 2026-12-22 · #201 offline recovery inspection
 

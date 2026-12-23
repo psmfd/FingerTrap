@@ -614,3 +614,33 @@ verified, require operator reconciliation before reuse. A replacement
 cannot recover records from another scope or an older registry layout.
 Never copy or retag records to authorize termination. Persistent managed
 activation requires a tested drain or handoff across these transitions.
+
+### CF-3t automated recovery qualification (#280)
+
+From the repository root on Linux or macOS with Git, tar, Python 3.10+,
+.NET 10 and Node 24 with npm on PATH, run
+`python3 scripts/ci/qualify_pi_recovery.py`. The managed-pi-recovery job
+runs this command on Ubuntu. Setup needs public GitHub, npm and NuGet
+access. No provider account or local Pi installation is needed.
+
+The [runner](../../scripts/ci/qualify_pi_recovery.py) fetches the exact
+public Pi commit, installs locked dependencies without lifecycle scripts,
+checks the model archive digest and manifest, and compiles the receiver's
+workspace dependencies. It restores the sidecar in locked mode. A separate
+test home and an allowlisted environment keep operator settings and tokens
+out of the synthetic tests. Both FT_TEST_PI_HISTORY_RECEIVER and
+FT_TEST_PI_RPC_RECEIVER select the same source file. Temporary files are
+removed on exit.
+
+Expect two profile inspections, process death and persistent RPC restart
+in the four PASS lines. Missing files, skips, absent cases and failed tests
+fail the job. For a negative control, point both receiver variables at a
+nonexistent file when running the CF-3s suite directly. When renaming a
+test, review the four expected names against its actual xUnit output.
+
+To update the test input, review a merged psmfd/pi commit including its
+lockfile and qualification workflow. Change PI_COMMIT in the runner,
+reconcile package order and verify any new model version and SHA-256
+against the reviewed Pi workflow. Repeat the run from a clean checkout.
+Keep runtime manifests and installation defaults unchanged. This check
+covers read-only recovery and cannot authorize live resume or a release.

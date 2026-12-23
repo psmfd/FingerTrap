@@ -1,5 +1,17 @@
 # Agent runtime migration inventory
 
+**23 December 2026 · [Current plan for #201](plan-201.html)**
+
+Under [#216](https://github.com/psmfd/FingerTrap/issues/216), verify
+[#280](https://github.com/psmfd/FingerTrap/issues/280) first on
+[PR #281](https://github.com/psmfd/FingerTrap/pull/281) and then on dev.
+The next #201 test covers two live panes offline after read-only recovery.
+Keep production activation and runtime pin changes deferred. Check
+[STATUS](STATUS.md) for progress before starting work.
+
+## Historical baseline and prior instructions
+
+
 **Active sequence: client foundation before further extension catalog import/review.**
 The maintainer selected [foundation #216](https://github.com/psmfd/FingerTrap/issues/216)
 and [packaged-client baseline #217](https://github.com/psmfd/FingerTrap/issues/217).
