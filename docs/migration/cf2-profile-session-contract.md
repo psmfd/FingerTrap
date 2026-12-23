@@ -382,8 +382,8 @@ Pane resume, provider dispatch and the production runtime pin stay unchanged.
 Run the optional two-profile pipe test with .NET 10 and Node 24 on PATH.
 Use a trusted Pi checkout at 3bb058d2aab16957839b947873d6ff521e48e87c
 with its locked dependencies and compiled workspace packages available.
-The fixture imports the receiver directly. With the variable unset, only
-the two external Pi cases skip in the browser suite on macOS.
+The fixture imports the receiver directly. Without this variable the two
+external inspection cases skip. CF-3s has its own opt-in below.
 
 ```sh
 FT_TEST_PI_HISTORY_RECEIVER="$PI_ROOT/.psmfd/qualification/managed-history.ts" \
@@ -538,6 +538,40 @@ home is empty. The forced termination case also inspects the recovered
 branch when the receiver is configured. Without it, that case still tests
 local crash recovery. This fixture does not enable live pane resume.
 
+### CF-3s persistent read-only RPC recovery
+
+The [Pi #87 qualification receiver](https://github.com/psmfd/pi/pull/87)
+keeps one in-memory AgentSession open for repeated `get_messages` reads.
+Use a trusted checkout at `abdada57110a889da744dcf28bd0ed2c8e979328` with
+the CF-3l prerequisites. The following command runs the previous inspection
+cases and the persistent process test. Both variables select executable
+test code. Use synthetic histories only.
+
+```sh
+receiver="$PI_ROOT/.psmfd/qualification/managed-history.ts"
+FT_TEST_PI_HISTORY_RECEIVER="$receiver" FT_TEST_PI_RPC_RECEIVER="$receiver" \
+  dotnet test src-sidecar -c Release -- --filter-class '*ManagedSessionBrowserTests'
+```
+
+1. Launch one Node test child per profile with an empty environment except
+   for its isolated home and host-selected roots. Send the CF-3k header
+   and exact snapshot. A different profile fails before a receipt is sent.
+2. In this private fixture the first response line frames the complete
+   receipt. Pass only that line to the existing verifier. Bind the
+   preflight once for reads, consuming the option to save a proposal.
+3. Recheck the listing generation, file identity and digest before dispatch
+   and before accepting a reply. Each pipe carries one outstanding request
+   with a fresh ID. The child allows only correlated `get_messages` reads.
+   A stale selection requires a new claim. Close stdin for orderly exit.
+4. Kill one child while its sibling stays available. Confirm the pending
+   attempt survives. Restart from a fresh claim, read both messages twice
+   and close the child before acknowledging. Refresh the sibling listing
+   during a read and verify its response is rejected and its marker retained.
+
+This tests a read-only subset of Pi RPC with a bounded test transport.
+The standard CLI and pane launch paths remain gated. Prompt handling,
+provider recovery and automatic replay are outside this qualification.
+
 ## Issue 201 acceptance checkpoint
 
 | Requirement | Evidence and remaining work |
@@ -545,7 +579,7 @@ local crash recovery. This fixture does not enable live pane resume.
 | Common profile | Profile v1 and its shared C# and TypeScript fixtures cover storage and references. Credential resolution belongs to CF-4. |
 | Consumer migration | Session listing, worktree discovery, meters and RPC child ownership have scoped contracts. Worktree execution and subagent dispatch remain gated. |
 | Explicit launch | The candidate passed PTY and RPC checks. Managed history resume still requires a verified handoff, and real auxiliary children need qualification. |
-| Concurrent and failed sessions | CF-3p covers forced termination during staging and recovery, sibling saves and offline restore. Live pane crash and resume proof remains open. |
+| Concurrent and failed sessions | CF-3p covers interrupted saves. CF-3s adds read-only RPC crash recovery and sibling survival. Live pane crash and resume proof remains open. |
 | Extension discovery | The corrected candidate passed all 18 direct cases and both hosted profiles. The production pin is unchanged. Both migrated meters passed direct Pi RPC qualification. CF-3i also covers hosted RPC recording and relisting. |
 | Repository identity | Opt-in import and profile storage are covered. The trusted host must maintain Git index stability and provide confirmation UI before enabling import. |
 

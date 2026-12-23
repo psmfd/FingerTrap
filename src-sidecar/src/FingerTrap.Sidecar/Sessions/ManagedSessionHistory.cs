@@ -121,6 +121,16 @@ internal sealed class HistoryPreflight(Func<CancellationToken, Task> checkBase, 
 {
     private int _attempted;
 
+    // The read-only host checks the original selection before each request
+    // and again before accepting its response. Binding spends the preflight.
+    internal async Task<Func<CancellationToken, Task>> BindReaderAsync(CancellationToken token)
+    {
+        Consume();
+        if (continuation is not null) throw new InvalidOperationException("Cannot bind a proposed change.");
+        await checkBase(token).ConfigureAwait(false);
+        return checkBase;
+    }
+
     internal Task CheckProposalAsync(CancellationToken token)
     {
         Consume();

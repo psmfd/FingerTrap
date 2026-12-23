@@ -1,13 +1,20 @@
+## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
+
+[PR #279](https://github.com/psmfd/FingerTrap/pull/279) now disposes
+an unexpected successful reader before the wrong-profile assertion fails.
+The isolated PID check confirmed the fix. All 60 browser tests passed
+with both Pi receivers. Full .NET passed 509 with 12 skipped. Packaged
+smoke, UI lint/build, Rust fmt/clippy and repository checks passed.
+Automated coverage is tracked in [#280](https://github.com/psmfd/FingerTrap/issues/280).
+Next verify the pushed commit and updated checks before merging into dev.
+
 ## CF-3r · 2026-12-22 · #201 offline recovery inspection
 
-[Offline recovery inspection](cf2-profile-session-contract.md#cf-3q-and-cf-3r-offline-managed-session-inspection)
-verified with Pi #86. Reversing the inspected messages in a temporary
-adapter caused both profile recoveries to fail before acknowledgement.
-Both passed again with the verified source. Browser tests passed 58
-with Pi and 56 with two skips without Pi. Full .NET passed 507 with
-12 skipped. Packaged Pi smoke, UI lint/build, Rust fmt/clippy and repo
-checks passed. Next open the draft against dev and verify the matrix.
-No production launch or pin change.
+[PR #278](https://github.com/psmfd/FingerTrap/pull/278) merged into dev
+at 5a8f63f549d1b3a51b2380d4b314bacf8d35488a. Verified the dev tip.
+All 26 checks passed on aa59baf, Security neutral, no review findings.
+Offline inspection is complete. Pi #86 disposes the session before it
+returns, and managed-v1 still refuses path-based resume.
 
 ## CF-3q · 2026-12-22 · #201 managed session binding
 
