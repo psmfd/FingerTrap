@@ -55,6 +55,22 @@ jobs:
           path: src-sidecar/tests/**/TestResults/
           if-no-files-found: ignore
 
+  managed-pi-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: python3 scripts/ci/qualify_pi_recovery.py
+
   ui:
     name: ui (${{ matrix.os }})
     strategy:

@@ -1,12 +1,23 @@
+## CF-3t · 2026-12-23 · #280 then #201
+
+CF-3t #280 locally verified on ci/280-managed-pi-recovery. The runner
+now builds in disposable storage. Fresh Pi #87 passed 60/60, zero skips.
+Locked restore repaired local assets. Full suite 509 passed, 12 skipped,
+zero failures. PTY smoke, Rust, UI, actionlint and repository checks passed.
+Missing receiver, absent beta and skipped beta controls failed as intended.
+Next open the draft against dev, verify managed-pi-recovery on Linux and
+consolidate the #201 plan under #216. No production activation or pin change.
+
 ## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
 
-[PR #279](https://github.com/psmfd/FingerTrap/pull/279) now disposes
-an unexpected successful reader before the wrong-profile assertion fails.
-The isolated PID check confirmed the fix. All 60 browser tests passed
-with both Pi receivers. Full .NET passed 509 with 12 skipped. Packaged
-smoke, UI lint/build, Rust fmt/clippy and repository checks passed.
-Automated coverage is tracked in [#280](https://github.com/psmfd/FingerTrap/issues/280).
-Next verify the pushed commit and updated checks before merging into dev.
+[PR #279](https://github.com/psmfd/FingerTrap/pull/279) squash-merged
+into dev at ab94e2e4e1ab792eae308b627f5f2e1f090eead8. Verified dev tip.
+The cleanup commit a3c8620 passed 23 CI checks. CodeRabbit remained
+neutral after the single rate-limited request and did not review that
+commit. The forced-success control confirmed helper disposal. All 60
+browser tests passed with Pi enabled. Full .NET passed 509, skipped 12.
+Next track the separate [CI follow-up #280](https://github.com/psmfd/FingerTrap/issues/280)
+with gh issue view 280 --repo psmfd/FingerTrap. Live resume is gated.
 
 ## CF-3r · 2026-12-22 · #201 offline recovery inspection
 
