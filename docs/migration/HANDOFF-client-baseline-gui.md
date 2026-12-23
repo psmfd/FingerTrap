@@ -1,5 +1,17 @@
 # CF-1C session handoff — 2026-11-09
 
+**23 December 2026 · [Current plan for #201](plan-201.html)**
+
+Under [#216](https://github.com/psmfd/FingerTrap/issues/216), verify
+[#280](https://github.com/psmfd/FingerTrap/issues/280) first on
+[PR #281](https://github.com/psmfd/FingerTrap/pull/281) and then on dev.
+The next #201 test covers two live panes offline after read-only recovery.
+Keep production activation and runtime pin changes deferred. Check
+[STATUS](STATUS.md) for progress before starting work.
+
+## Historical baseline and prior instructions
+
+
 ## #227 source/evidence checks green — 2026-11-09
 
 Published source/evidence head `d89b7c994a022b142227c45eee8e283784a11695` passes

@@ -5581,3 +5581,28 @@ zero failures. PTY smoke, Rust, UI, actionlint and repository checks passed.
 Missing receiver, absent beta and skipped beta controls failed as intended.
 Next open the draft against dev, verify managed-pi-recovery on Linux and
 consolidate the #201 plan under #216. No production activation or pin change.
+
+## CF-3t · 2026-12-23 · #280 then #201
+
+#280 automation committed and pushed at b87c882 on
+[PR #281](https://github.com/psmfd/FingerTrap/pull/281) against dev.
+Fresh Pi #87 passed 60/60 with zero skips locally. Full suite 509 passed,
+12 skipped. Next verify managed-pi-recovery in CI. CF-3t planning follow-up
+consolidates #201 under #216 into plan-201.html and aligns the issue ledger,
+handoff and local report. Validate links and all six acceptance rows.
+No production activation, runtime pin change or backend switch.
+
+## CF-3t · 2026-12-23 · #280 then #201
+
+[#280](https://github.com/psmfd/FingerTrap/issues/280) on draft
+[PR #281](https://github.com/psmfd/FingerTrap/pull/281) against dev.
+Automation b87c882 passed [Linux recovery CI](https://github.com/psmfd/FingerTrap/actions/runs/51383763904/job/158760045685).
+Local Pi #87 passed 60/60 with no skips. Full suite 509 passed, 12 skipped.
+Missing receiver and missing/skipped beta controls failed as expected.
+The [#201 plan](plan-201.html) maps all six acceptance rows under #216.
+Handoff, ledger and local report updated. Links and repository checks passed.
+
+Next run gh pr checks 281 --repo psmfd/FingerTrap on the final head.
+After review and merge verify the dev recovery job before closing #280
+and starting the offline two-pane crash test. No production activation,
+runtime pin change, provider access or backend switch.

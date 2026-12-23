@@ -1,3 +1,28 @@
+# Resume managed profile qualification
+
+**23 December 2026 · [Current plan for #201](plan-201.html)**
+
+Under [#216](https://github.com/psmfd/FingerTrap/issues/216), verify
+[#280](https://github.com/psmfd/FingerTrap/issues/280) first on
+[PR #281](https://github.com/psmfd/FingerTrap/pull/281) and then on dev.
+The next #201 test covers two live panes offline after read-only recovery.
+Keep production activation and runtime pin changes deferred. Check
+[STATUS](STATUS.md) for progress before starting work.
+
+1. Read CONTRIBUTING.md, STATUS.md and the latest WORK_LOG.md entry.
+   Check the current PR head with
+   `gh pr checks 281 --repo psmfd/FingerTrap`. If merged, verify the
+   corresponding dev push run before advancing.
+2. Reproduce with `python3 scripts/ci/qualify_pi_recovery.py`. Require
+   both profile inspections, process death and persistent RPC restart.
+   See [CF-3t](cf2-profile-session-contract.md#cf-3t-automated-recovery-qualification-280).
+3. After integration, record the dev commit and result on #280, #201
+   and #216. Start the failing two-pane test from step 1 of the plan.
+   Use synthetic data and no provider calls. Keep #201 open until all
+   six acceptance rows have integrated evidence.
+
+## Historical review readback
+
 # Next session — Pi upgrade and SDK evaluation
 
 The [active tracker and first execution plan](STATUS.md#pi-upgrade-and-sdk-evaluation-tracker--2026-11-18)
