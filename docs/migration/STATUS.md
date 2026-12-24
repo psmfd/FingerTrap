@@ -1,17 +1,36 @@
-## CF-3u · 2026-12-23 · #201 offline pane recovery
+## CF-3w · 2026-12-24 · #201 post-commit recovery and pane rebinding
 
-[Integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51390267257/job/158795518270) passed 60/60 with zero skips on dev `9464421` after #281 merged.
-#280 closed. Integrated CI passed 15/15. CF-3u on test/201-offline-pane-recovery
-reproduced the missing staging checkpoint, then passed 61/61 with clean
-Pi #87 using python3 scripts/ci/qualify_pi_recovery.py. Full sidecar 510
-passed, 12 skipped. PTY smoke, UI, Rust and repository checks passed.
-The test confirms pending-only append, process death, sibling survival and
-committed-only retry. Pi append closes its read-only session. No writable
-pane claim, provider call, production activation or pin change.
+Pi #88 merged at 410bb77. CF-3w locally verified on
+test/201-post-commit-pane-rebinding from dev d44ec34. The sixth required
+case failed against Pi #87 and passed five consecutive runs on #88.
+Fresh qualification passed 62/62 after awaiting both exit notifications
+and confirming empty registries. Full sidecar passed 511 with 12 skips.
+PTY smoke, UI, Rust and repository checks passed. Next verify draft CI
+and all six results with python3 scripts/ci/qualify_pi_recovery.py.
+Only the test receiver revision changed. Production and activation remain
+deferred. See the [plan](plan-201.html) and [contract](cf2-profile-session-contract.md).
 
-Next verify the draft against dev. After review, qualify a synthetic turn
-on a writable Pi session before exercising pane rebinding and post-commit
-retry. See the [#201 plan](plan-201.html).
+## CF-3v · 2026-12-24 · #201 writable session qualification
+
+[Pi #88](https://github.com/psmfd/pi/pull/88) merged as 410bb77 after
+a clean CodeRabbit review of 3be1eb109. All eight applicable checks passed.
+The sync-only release job skipped. The fixed synthetic turn passed 19 Pi
+tests and 61 FingerTrap compatibility cases without changing any production
+settings. The merged tree matches the reviewed source.
+
+## CF-3u · 2026-12-24 · #201 offline pane recovery
+
+[PR #282](https://github.com/psmfd/FingerTrap/pull/282) merged into dev at d44ec34 after CodeRabbit reported no findings. [Integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51592523787/job/159461140517) passed 61/61 with zero skips and all five required cases. [Dev CI](https://github.com/psmfd/FingerTrap/actions/runs/51592523787) finished 15/15 after two Windows retries on unchanged code.
+
+Windows follow-up remains open. [Attempt 1](https://github.com/psmfd/FingerTrap/actions/runs/51592523787/job/159461140464) failed the first read after killing the recovering writer (ManagedSessionBrowserTests.cs:727). [Attempt 2](https://github.com/psmfd/FingerTrap/actions/runs/51592523787/job/159465817003) timed out during FakePi EOF shutdown (PiRpcClientTests.cs:366). [Attempt 3](https://github.com/psmfd/FingerTrap/actions/runs/51592523787/job/159470364933) passed. Root causes unconfirmed. Reproduce these cases independently on Windows and capture sanitized failure categories before changing timing or lease handling.
+
+All four disposable macOS workers passed and cleaned up. #201 and #216
+updated. Recheck with gh run view 51592523787 --repo psmfd/FingerTrap.
+Next CF-3v qualifies an offline writable session in Pi on the #87 tree
+f0ded2d60356249c541fb28ba9c4439c38012997. Use a synthetic turn, preserve
+read-only restrictions, then qualify post-commit retry and pane rebinding
+in FingerTrap. Pi requires explicit commit approval. Production, backend
+and runtime pins remain unchanged.
 
 ## CF-3s · 2026-12-23 · #201 persistent read-only RPC recovery
 

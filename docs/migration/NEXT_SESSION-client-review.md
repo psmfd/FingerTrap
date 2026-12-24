@@ -1,14 +1,17 @@
 # Resume managed profile qualification
 
-**23 December 2026 · [Current plan for #201](plan-201.html)**
+**24 December 2026 · [Current plan for #201](plan-201.html)**
 
-[PR #281](https://github.com/psmfd/FingerTrap/pull/281) merged into dev.
-[#280 recovery CI](https://github.com/psmfd/FingerTrap/actions/runs/51390267257/job/158795518270)
-passed on 9464421 and #280 closed. Under #216, CF-3u adds a two-process
-staged-turn crash test for #201. Reproduce with
-`python3 scripts/ci/qualify_pi_recovery.py`. See [STATUS](STATUS.md)
-for the current checks. Live writable recovery remains open. Hold production
-activation and pin changes.
+#282 merged into dev at d44ec34. [Integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51592523787/job/159461140517)
+passed 61/61. See [STATUS](STATUS.md) for the separate Windows failures.
+Use `gh run view 51592523787 --repo psmfd/FingerTrap` to verify the run.
+[Pi #88](https://github.com/psmfd/pi/pull/88) merged at 410bb77.
+CF-3w on test/201-post-commit-pane-rebinding uses that test-only source.
+Run `python3 scripts/ci/qualify_pi_recovery.py` and require all six named
+cases. See [current status](STATUS.md) for CI and review progress.
+The [post-commit test](cf2-profile-session-contract.md#cf-3w-post-commit-recovery-and-rpc-pane-rebinding-201)
+uses the real pane service with a private adapter and user-message
+persistence. Keep production activation, backend and runtime pins unchanged.
 
 ## Historical review readback
 

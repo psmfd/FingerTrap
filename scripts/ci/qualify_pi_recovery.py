@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 # Test inputs only. See docs/migration/cf2-profile-session-contract.md.
-PI_COMMIT = "f0ded2d60356249c541fb28ba9c4439c38012997"
+PI_COMMIT = "410bb77d4e27523030fab96d8f68f99f660eeaf4"
 MODEL_VERSION = "1.3.0"
 MODEL_SHA256 = "5343e1639bf343bdc3344df3ad6c31c05a50b68bad07ac6bce10890d4b6b8a61"
 BROWSER = "FingerTrap.Sidecar.Tests.ManagedSessionBrowserTests"
@@ -19,6 +19,7 @@ REQUIRED = {
     'Handoff_RestoresInPiReceiver(profileId: "beta")',
     "Continuation_ProcessDeathReleasesLeaseAndPreservesCommittedHistory",
     "OfflinePane_CrashBeforePublicationDiscardsPendingTurnAndPreservesSibling",
+    "OfflinePane_RebindsAfterCommitWithoutReplayOrEarlyAcknowledgement",
     "ReadOnlyRpc_RestartsAfterCrashWithoutLosingSiblingOrAcknowledgingEarly",
 }
 
