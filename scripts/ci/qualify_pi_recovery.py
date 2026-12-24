@@ -21,6 +21,7 @@ REQUIRED = {
     'Handoff_RestoresInPiReceiver(profileId: "beta")',
     "CompleteTurn_RebindsAfterCommitWithoutReplay",
     "Continuation_ProcessDeathReleasesLeaseAndPreservesCommittedHistory",
+    "NativeIpc_AbortPreservesCommittedTurnAcrossHostRestart",
     "OfflinePane_CrashBeforePublicationDiscardsPendingTurnAndPreservesSibling",
     "OfflinePane_RebindsAfterCommitWithoutReplayOrEarlyAcknowledgement",
     "ReadOnlyRpc_RestartsAfterCrashWithoutLosingSiblingOrAcknowledgingEarly",

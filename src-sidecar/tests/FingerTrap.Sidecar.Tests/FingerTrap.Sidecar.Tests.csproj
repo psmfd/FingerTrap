@@ -35,6 +35,7 @@
     <Content Include="history-receiver.mjs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="history-rpc.mjs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="pane.mjs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="native.mjs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Goldens\data\**" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Goldens\fixtures\**" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\packages\agent-runtime\contracts\runtime-profile.v1.cases.json"
