@@ -5986,3 +5986,26 @@ affected DOM node. An exited pane accepts queued transcript data until
 replacement or close, ignoring duplicate exits and delayed controls.
 116 UI tests, lint, types, build and Pi trace replay passed locally.
 Next push the correction, check review status and repeat CI before merge.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+#284 correction 74c82e9 pushed. The focus thread is resolved. All 24 CI
+checks passed again, including managed recovery job 159563033801.
+CodeRabbit reported a 33-minute limit at 16:16:46 UTC. Next verify the
+correction after the reset, then merge the checked head into dev and
+confirm integrated recovery before native IPC work.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+CodeRabbit reviewed 74c82e9. The focus thread is resolved. Its new
+summary finding is valid because notify is a transcript item handled
+outside the reducer. Test a queued warning before and after replacement,
+then allow only non-truncated display notices through the exit guard.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+The new test failed to find the queued warning on 74c82e9. Moving
+non-truncated notify into transcript handling restored its severity and
+kept late dialogs suppressed. All 116 UI tests, lint, types, build and
+the Pi trace replay passed. Next verify the final CI run and threads
+before merging #284 into dev. No production activation or pin change.

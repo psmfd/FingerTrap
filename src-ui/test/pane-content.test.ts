@@ -286,6 +286,21 @@ describe('RPC launch identity', () => {
     expect(first.content.container.querySelector<HTMLElement>('.ui-request-overlay')!.hidden).toBe(
       true,
     );
+    const warning = {
+      ...event('extension_ui_request', {
+        type: 'extension_ui_request',
+        method: 'notify',
+        notifyType: 'warning',
+        message: 'queued warning',
+      }),
+      sessionId,
+    };
+    registry.handleRpcEvent(warning);
+    await vi.waitFor(() =>
+      expect(first.content.container.querySelector('.t-warning')?.textContent).toBe(
+        'queued warning',
+      ),
+    );
     const final = {
       ...event('message_end', {
         type: 'message_end',
@@ -299,6 +314,7 @@ describe('RPC launch identity', () => {
     const current = await registry.replaceExitedRpc(first);
     const active = vi.spyOn(current.content as RpcPaneContent, 'appendEvent');
     registry.handleRpcEvent(final);
+    registry.handleRpcEvent(warning);
     expect(old).not.toHaveBeenCalled();
     expect(active).not.toHaveBeenCalled();
     registry.close(sessionId);

@@ -1,10 +1,10 @@
 ## CF-3z · 2026-12-24 · #201 complete turn recovery
 
-Both #284 findings reproduced and corrected. Replacement swaps only the
-affected DOM node. An exited pane accepts queued transcript data until
-replacement or close, ignoring duplicate exits and delayed controls.
-116 UI tests, lint, types, build and Pi trace replay passed locally.
-Next push the correction, check review status and repeat CI before merge.
+The new test failed to find the queued warning on 74c82e9. Moving
+non-truncated notify into transcript handling restored its severity and
+kept late dialogs suppressed. All 116 UI tests, lint, types, build and
+the Pi trace replay passed. Next verify the final CI run and threads
+before merging #284 into dev. No production activation or pin change.
 
 ## CF-3y · 2026-12-24 · #201 complete turn recovery
 

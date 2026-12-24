@@ -296,7 +296,15 @@ export class RpcPaneContent implements PaneContent {
   appendEvent(n: api.RpcEventNotification, transcriptOnly = false): void {
     try {
       this.markDirty(reduceTranscript(this.state, n));
-      if (!transcriptOnly) this.handleControlEvent(n);
+      // A queued notify is transcript output even if exit won the race.
+      const event = n.eventType === 'extension_ui_request' && !n.truncated ? asRecord(n.event) : null;
+      if (event?.method === 'notify') {
+        this.markDirty([
+          appendSystemBlock(this.state, asText(event.message), notifySeverity(event.notifyType)),
+        ]);
+      } else if (!transcriptOnly) {
+        this.handleControlEvent(n);
+      }
     } catch (err) {
       // Backstop: one malformed event must not take down the pane's event
       // handling for the rest of the session (mirrors the sidecar's
@@ -391,11 +399,6 @@ export class RpcPaneContent implements PaneContent {
     }
 
     switch (method) {
-      case 'notify':
-        this.markDirty([
-          appendSystemBlock(this.state, asText(event.message), notifySeverity(event.notifyType)),
-        ]);
-        break;
       case 'setTitle':
         // Live tab rename (#133): hand the requested title to the registry,
         // which updates the tab and re-renders. The title is untrusted pi
