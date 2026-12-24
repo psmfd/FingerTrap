@@ -2,16 +2,18 @@
 
 **24 December 2026 · [Current plan for #201](plan-201.html)**
 
-[FingerTrap #283](https://github.com/psmfd/FingerTrap/pull/283) merged to dev at cb6603b. The tree matches 9d033b7 reviewed by CodeRabbit. [Integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51609540766/job/159518101048) passed 62/62 with zero skips, including all six required cases against Pi #88. The committed user message survived writer death and a failed replacement exactly once. Generation checks are in the private test adapter. [Integrated dev CI](https://github.com/psmfd/FingerTrap/actions/runs/51609540766) passed 15/15 on the first attempt. All four macOS workers completed and cleaned up.
+[PR #284](https://github.com/psmfd/FingerTrap/pull/284) merged into dev at 7533921. Both CodeRabbit reviews were addressed. All 24 CI checks passed on b8a17d1. The final notice correction was rate limited for additional bot review. The merged tree matches the tested head and [integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51634568787/job/159601958101) passed. [Dev CI](https://github.com/psmfd/FingerTrap/actions/runs/51634568787) passed 15/15.
 
-CF-3x through CF-3z qualify atomic storage of a completed plain-text pair and launch-specific UI routing. An interrupted save exposes only the original history or one linked pair. After writer death and a failed replacement, the next reader restored both messages once. The UI replay ignored the retired event and both exit notifications. The replay uses a synthetic Pi session and mocked WebView transport. Production activation and runtime pins remain deferred.
+CF-3aa exercises rpc/abort through the actual sidecar stdio connection with an offline Pi fixture. A second pane remains readable. After shutdown and relaunch the committed pair appears once, the pending journal is unchanged until explicit acknowledgement, and the child registry is empty. Shutdown now waits up to two seconds for confirmed child exits to clear the registry independently of UI delivery. This covers a pending prompt and a graceful host restart. Packaged WebView transport and live provider cancellation remain unverified.
 
-Local clean qualification passed 76/76 plus the UI replay. Check the draft
-for `feat/201-complete-turn-recovery` against dev and inspect managed-pi-recovery.
-Run `pnpm --dir src-ui install --frozen-lockfile --ignore-scripts` then
-`python3 scripts/ci/qualify_pi_recovery.py --with-ui`. After review and
-dev verification, test cancellation and restart across native IPC offline.
-Keep the #282 Windows follow-up in STATUS open.
+Clean Pi #88 qualification passed 77/77 with zero skips, eight required cases and the UI replay. Five repeated native runs passed. Full sidecar 527 passed, 12 skipped. Blocked UI delivery, PTY smoke, repo checks, Rust fmt and Clippy passed.
+
+Check the draft for `test/201-native-ipc-restart` against dev. Reproduce
+with `pnpm --dir src-ui install --frozen-lockfile --ignore-scripts` then
+`python3 scripts/ci/qualify_pi_recovery.py --with-ui`. Confirm the named
+NativeIpc test and replay before review. Keep #282 Windows follow-up,
+managed activation and production pins unchanged. Next test the packaged
+shell and WebView offline with isolated synthetic data.
 
 ## Historical review readback
 

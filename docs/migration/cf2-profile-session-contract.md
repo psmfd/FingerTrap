@@ -721,3 +721,23 @@ a failed replacement. A temporary trace carries recovered messages, a
 deliberately delayed event and exits into a real registry with mocked IPC.
 No trace is uploaded. This does not qualify live providers, tool calls,
 native WebView transport or cancellation in the assembled application.
+
+## CF-3aa · Native IPC cancellation and restart
+
+The same clean command now requires eight named cases plus the replay.
+`NativeIpc_AbortPreservesCommittedTurnAcrossHostRestart` starts a separate
+qualification host with production Program.cs framing. A .NET JSON-RPC
+client spawns two panes against a synthetic committed branch. The fixture
+holds the prompt response until abort, even if the fixed offline model
+finishes first. Cancellation revokes the Pi receiver and rejects the
+pending prompt. The sibling must still read the original three messages.
+
+After shutdown a fresh browser must recover the same digest and journal.
+A second host starts with the same verified fixture bytes and observes one
+copy of the user and assistant pair. Only then does the test acknowledge.
+This tests sidecar IPC. The packaged shell and WebView remain separate.
+
+The RPC service now drains confirmed exits before returning from disposal.
+All entries share a two-second registry budget inside the existing 20-second
+desktop watchdog. UI exit delivery is independent. A blocked registry or
+unconfirmed child retains startup recovery authority.

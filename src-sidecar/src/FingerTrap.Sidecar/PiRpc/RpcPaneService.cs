@@ -200,7 +200,8 @@ internal sealed class RpcPaneService : IAsyncDisposable
                 // The ID is reserved by this spawn until its finally block.
                 _sessions[sessionId] = entry;
                 entry.PumpTask = Task.Run(() => PumpEventsAsync(sessionId, client), CancellationToken.None);
-                entry.ExitTask = Task.Run(() => PumpExitAsync(sessionId, client, entry.ChildPid), CancellationToken.None);
+                entry.Retirement = Task.Run(() => RetireAsync(sessionId, entry), CancellationToken.None);
+                entry.ExitTask = Task.Run(() => PumpExitAsync(sessionId, entry), CancellationToken.None);
                 return hello;
             }
         }
@@ -301,9 +302,24 @@ internal sealed class RpcPaneService : IAsyncDisposable
         }
         // Start existing shutdown ladders immediately. A blocked registration
         // must not consume the desktop shell's shutdown budget first.
-        var clients = _sessions.Values.Select(e => e.Client).ToArray();
+        var entries = _sessions.Values.ToArray();
         _sessions.Clear();
-        await Task.WhenAll(_spawnsDrained.Task, Task.WhenAll(clients.Select(DisposeOneAsync))).ConfigureAwait(false);
+        var shutdown = Task.WhenAll(entries.Select(entry => DisposeOneAsync(entry.Client)));
+        await Task.WhenAll(_spawnsDrained.Task, shutdown).ConfigureAwait(false);
+
+        // Exited completes before the registry write. Drain confirmed exits
+        // without waiting for a disconnected UI or forgetting an unconfirmed
+        // child. One shared deadline leaves room for PTY cleanup in the shell.
+        var retirements = entries.Where(entry => entry.Client.Exited.IsCompletedSuccessfully)
+            .Select(entry => entry.Retirement);
+        try
+        {
+            await Task.WhenAll(retirements).WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            // A blocked registry remains available to the next startup reap.
+        }
     }
 
     private static async Task DisposeOneAsync(PiRpcClient client)
@@ -355,15 +371,22 @@ internal sealed class RpcPaneService : IAsyncDisposable
         }
     }
 
-    private async Task PumpExitAsync(string sessionId, PiRpcClient client, int childPid)
+    private async Task RetireAsync(string sessionId, PaneEntry entry)
     {
-        var fault = await client.Exited.ConfigureAwait(false);
+        await entry.Client.Exited.ConfigureAwait(false);
         // The child is gone (clean exit or killed): drop its reap entry so a
         // future launch does not chase a dead pid (#124).
-        if (client.ProcessStartTimeUtc is DateTime started) _childRegistry?.Unregister(childPid, started);
+        if (entry.Client.ProcessStartTimeUtc is DateTime started) _childRegistry?.Unregister(entry.ChildPid, started);
 
         // Keep the ID reserved through any wait for the registry lock.
         _sessions.TryRemove(sessionId, out _);
+    }
+
+    private async Task PumpExitAsync(string sessionId, PaneEntry entry)
+    {
+        await entry.Retirement.ConfigureAwait(false);
+        var client = entry.Client;
+        var fault = await client.Exited.ConfigureAwait(false);
         var sink = _sink;
         if (sink is not null)
         {
@@ -392,6 +415,8 @@ internal sealed class RpcPaneService : IAsyncDisposable
         public int ChildPid { get; set; }
 
         public Task? PumpTask { get; set; }
+
+        public Task Retirement { get; set; } = Task.CompletedTask;
 
         public Task? ExitTask { get; set; }
     }

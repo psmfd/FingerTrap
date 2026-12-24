@@ -1,3 +1,13 @@
+## CF-3aa · 2026-12-24 · #201 native IPC cancellation and restart
+
+[PR #284](https://github.com/psmfd/FingerTrap/pull/284) merged into dev at 7533921. Both CodeRabbit reviews were addressed. All 24 CI checks passed on b8a17d1. The final notice correction was rate limited for additional bot review. The merged tree matches the tested head and [integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51634568787/job/159601958101) passed. [Dev CI](https://github.com/psmfd/FingerTrap/actions/runs/51634568787) passed 15/15.
+
+CF-3aa exercises rpc/abort through the actual sidecar stdio connection with an offline Pi fixture. A second pane remains readable. After shutdown and relaunch the committed pair appears once, the pending journal is unchanged until explicit acknowledgement, and the child registry is empty. Shutdown now waits up to two seconds for confirmed child exits to clear the registry independently of UI delivery. This covers a pending prompt and a graceful host restart. Packaged WebView transport and live provider cancellation remain unverified.
+
+Clean Pi #88 qualification passed 77/77 with zero skips, eight required cases and the UI replay. Five repeated native runs passed. Full sidecar 527 passed, 12 skipped. Blocked UI delivery, PTY smoke, repo checks, Rust fmt and Clippy passed.
+Next push test/201-native-ipc-restart and verify draft CI on all platforms.
+Keep runtime pins and managed activation deferred.
+
 ## CF-3z · 2026-12-24 · #201 complete turn recovery
 
 The new test failed to find the queued warning on 74c82e9. Moving

@@ -146,6 +146,30 @@ public sealed class RpcPaneServiceTests
     }
 
     [Fact]
+    public async Task Dispose_DrainsRegistryWithoutWaitingForExitDelivery()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            var path = Path.Combine(root.FullName, "registry.json");
+            using var sink = new CollectingSink { ExitDelivery = release.Task };
+            await using var service = new RpcPaneService(childRegistry: new RpcChildRegistry(path));
+            service.AttachSink(sink);
+            await SpawnFakePiAsync(service, "held", Step("writeLine", HelloLine), Step("waitForEof", true));
+            Assert.Contains("held", File.ReadAllText(path), StringComparison.Ordinal);
+            await service.DisposeAsync().AsTask().WaitAsync(TestBudget, TestContext.Current.CancellationToken);
+            Assert.Equal("[]", File.ReadAllText(path));
+            Assert.Equal("held", (await sink.WaitForExitAsync()).SessionId);
+        }
+        finally
+        {
+            release.TrySetResult();
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Spawn_LockedRegistry_RejectsPaneAndAllowsRetry()
     {
         var root = Directory.CreateTempSubdirectory();
@@ -515,10 +539,12 @@ public sealed class RpcPaneServiceTests
             return Task.CompletedTask;
         }
 
+        public Task ExitDelivery { get; init; } = Task.CompletedTask;
+
         public Task PublishExitAsync(string sessionId, int exitCode, string stderrTail)
         {
             _exit.TrySetResult(new CollectedExit(sessionId, exitCode, stderrTail));
-            return Task.CompletedTask;
+            return ExitDelivery;
         }
 
         public async Task WaitForEventsAsync(int count)

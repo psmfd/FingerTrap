@@ -8,8 +8,8 @@ use crate::sidecar_process::{finish_shutdown, wait_for_exit, SidecarProcess, Wri
 use tauri::{ipc::Channel, Manager, State};
 use tauri_plugin_shell::ShellExt;
 
-// Covers the sidecar RPC disposer (10 s + 5 s drain), PTY cleanup (2 s),
-// and scheduling overhead. Keep this outer deadline above the inner budgets.
+// Covers RPC shutdown (10 s + 5 s monitor + 2 s registry), PTY cleanup
+// (2 s), and scheduling overhead. Keep this outer deadline above the inner budgets.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(20);
 const SHUTDOWN_PAYLOAD: &[u8] = br#"{"jsonrpc":"2.0","method":"shutdown"}"#;
 const SHUTDOWN_RUNNING: u8 = 0;

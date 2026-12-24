@@ -6009,3 +6009,47 @@ non-truncated notify into transcript handling restored its severity and
 kept late dialogs suppressed. All 116 UI tests, lint, types, build and
 the Pi trace replay passed. Next verify the final CI run and threads
 before merging #284 into dev. No production activation or pin change.
+
+## CF-3aa · 2026-12-24 · #201 native IPC cancellation and restart
+
+[PR #284](https://github.com/psmfd/FingerTrap/pull/284) merged into dev at 7533921. Both CodeRabbit reviews were addressed. All 24 CI checks passed on b8a17d1. The final notice correction was rate limited for additional bot review. The merged tree matches the tested head and [integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51634568787/job/159601958101) passed.
+
+CF-3aa on test/201-native-ipc-restart. Launch the qualification build of
+the real sidecar over framed stdio. Cancel a pending offline prompt, check
+sibling liveness and unchanged committed history, shut down and relaunch.
+Verify fresh Pi readback, no duplicate turn and child registry cleanup.
+Require the named test in clean recovery CI. Keep production and pins off.
+
+## CF-3aa · 2026-12-24 · #201 native IPC cancellation and restart
+
+CF-3aa red. The new process test read the linked history from Pi, opened
+a sibling and observed turn_start on the real stdio host. Without abort
+support the launcher returned failure at the rpc/abort assertion. Next
+wire the offline cancellation signal and verify clean shutdown and restart.
+
+## CF-3aa · 2026-12-24 · #201 native IPC cancellation and restart
+
+CF-3aa abort now reaches the test Pi signal and the sibling remains
+responsive. The real sidecar exited with code zero while its child registry
+still contained a row. RpcPaneService.DisposeAsync races PumpExitAsync.
+Wait within the native deadline for confirmed-exit registry cleanup only,
+independent of sink delivery. Rerun the process test and shutdown suite.
+
+## CF-3aa · 2026-12-24 · #201 native IPC cancellation and restart
+
+The native test now passes through cancellation, sibling read, shutdown,
+second host read and acknowledgement. Both registries were empty. The
+fix separates exit bookkeeping from UI notification and gives confirmed
+exits a shared two-second drain. Next test blocked UI delivery, repeat
+native runs and require the new case in the clean recovery job. Four dev
+macOS jobs were queued. Runner group 5 verified and drain requested.
+
+## CF-3aa · 2026-12-24 · #201 native IPC cancellation and restart
+
+[PR #284](https://github.com/psmfd/FingerTrap/pull/284) merged into dev at 7533921. Both CodeRabbit reviews were addressed. All 24 CI checks passed on b8a17d1. The final notice correction was rate limited for additional bot review. The merged tree matches the tested head and [integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51634568787/job/159601958101) passed. [Dev CI](https://github.com/psmfd/FingerTrap/actions/runs/51634568787) passed 15/15.
+
+CF-3aa exercises rpc/abort through the actual sidecar stdio connection with an offline Pi fixture. A second pane remains readable. After shutdown and relaunch the committed pair appears once, the pending journal is unchanged until explicit acknowledgement, and the child registry is empty. Shutdown now waits up to two seconds for confirmed child exits to clear the registry independently of UI delivery. This covers a pending prompt and a graceful host restart. Packaged WebView transport and live provider cancellation remain unverified.
+
+Clean Pi #88 qualification passed 77/77 with zero skips, eight required cases and the UI replay. Five repeated native runs passed. Full sidecar 527 passed, 12 skipped. Blocked UI delivery, PTY smoke, repo checks, Rust fmt and Clippy passed.
+Next push test/201-native-ipc-restart and verify draft CI on all platforms.
+Keep runtime pins and managed activation deferred.

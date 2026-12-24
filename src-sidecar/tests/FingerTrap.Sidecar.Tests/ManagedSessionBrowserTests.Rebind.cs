@@ -227,16 +227,16 @@ public sealed partial class ManagedSessionBrowserTests
         }
     }
 
-    private static string InstallPaneFixture(ManagedLaunchFixture fixture, string source)
+    private static string InstallPaneFixture(ManagedLaunchFixture fixture, string source,
+        string name = "pane.mjs", string bootstrap = "")
     {
         if (OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
         var nodeDir = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator)
             .First(dir => Path.IsPathFullyQualified(dir) && File.Exists(Path.Combine(dir, "node")));
-        const string name = "pane.mjs";
         var path = Path.Combine(fixture.ArtifactRoot, name);
         var script = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, name));
         File.WriteAllText(path, "#!/usr/bin/env node\nconst source = " +
-            JsonSerializer.Serialize(Path.GetFullPath(source)) + ";\n" + script);
+            JsonSerializer.Serialize(Path.GetFullPath(source)) + ";\n" + bootstrap + script);
         File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         fixture.Descriptor["executable"] = name;
         fixture.Descriptor["files"]!.AsArray().Add(new JsonObject
