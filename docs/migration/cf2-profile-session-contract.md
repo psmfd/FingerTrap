@@ -660,3 +660,38 @@ The append API disposes the read-only session. This covers a pending entry
 in a live child, leaving a writable AgentSession turn, post-commit retry
 and real pane rebinding for separate qualification. No production command
 or provider is involved.
+
+### CF-3w post-commit recovery and RPC pane rebinding (#201)
+
+[Pi #88](https://github.com/psmfd/pi/pull/88) added a single-use in-memory
+turn with a fixed faux response. The test-only revision in
+`scripts/ci/qualify_pi_recovery.py` selects its merge commit. Reproduce on
+Linux or macOS using the CF-3t command. The sixth required result is
+`OfflinePane_RebindsAfterCommitWithoutReplayOrEarlyAcknowledgement`.
+
+The [test](../../src-sidecar/tests/FingerTrap.Sidecar.Tests/ManagedSessionBrowserTests.Rebind.cs)
+runs two real RpcPaneService instances with separate managed profiles,
+the same pane ID, workspace and initial session ID. The test launcher uses
+the managed replacement environment. Its Node interpreter and Pi checkout
+are external test inputs. The [adapter](../../src-sidecar/tests/FingerTrap.Sidecar.Tests/pane.mjs)
+carries small synthetic frames over the private test RPC connection.
+
+1. Run the Pi turn against verified history. Validate completion and
+   propose only the authorized user text. The synthetic assistant reply
+   stays in memory. The existing sidecar validates and publishes the
+   continuation under its own ID.
+2. Kill the writer before journal acknowledgement. Wait for the exit pump.
+   Rebuild from the pending journal and a fresh listing, checking the
+   persisted digest. Invalidate the first replacement's listing and
+   verify the pending record survives its shutdown.
+3. Reuse the pane ID with a fresh generation. Reject both prior generation
+   IDs and a repeated turn. Confirm exactly one committed user message in
+   addition to the seed before acknowledging. Reject a second acknowledgement.
+4. Confirm the sibling still responds, only one continuation exists and
+   both registries are empty after the exit notifications.
+
+Generation checks here belong to the qualification adapter. Production
+IPC, the WebView, PTY resume and the runtime pin remain unchanged. Further
+work must cover delayed UI events during replacement, assistant persistence
+and cancellation in the assembled client. This test grants no production
+launch or replay authority.
