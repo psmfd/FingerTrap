@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // jsdom does not reliably provide requestAnimationFrame; markDirty's
@@ -24,6 +25,7 @@ vi.mock('../src/api', () => ({
 
 import * as api from '../src/api';
 import { RpcPaneContent } from '../src/pane-content';
+import { PaneRegistry } from '../src/registry';
 
 function event(eventType: string, payload: Record<string, unknown>, truncated = false) {
   return { sessionId: 's1', eventType, event: payload, truncated };
@@ -257,3 +259,164 @@ describe('RpcPaneContent session resume (FT-2 slice 5)', () => {
     expect(api.rpcGetMessages).not.toHaveBeenCalled();
   });
 });
+
+describe('RPC launch identity', () => {
+  it('drains a final transcript event on the exited pane until replacement', async () => {
+    const registry = new PaneRegistry(document.createElement('div'), vi.fn());
+    const first = await registry.open({ kind: 'pi-rpc' });
+    const sessionId = first.sessionId;
+    registry.handleRpcEvent({
+      ...event('message_start', {
+        type: 'message_start',
+        message: { role: 'assistant', content: [] },
+      }),
+      sessionId,
+    });
+    registry.handleRpcExit({ sessionId, exitCode: 0, stderrTail: '' });
+    registry.handleRpcEvent({
+      ...event('extension_ui_request', {
+        type: 'extension_ui_request',
+        id: 'late',
+        method: 'confirm',
+        title: 'Late request',
+        message: 'Continue?',
+      }),
+      sessionId,
+    });
+    expect(first.content.container.querySelector<HTMLElement>('.ui-request-overlay')!.hidden).toBe(
+      true,
+    );
+    const warning = {
+      ...event('extension_ui_request', {
+        type: 'extension_ui_request',
+        method: 'notify',
+        notifyType: 'warning',
+        message: 'queued warning',
+      }),
+      sessionId,
+    };
+    registry.handleRpcEvent(warning);
+    await vi.waitFor(() =>
+      expect(first.content.container.querySelector('.t-warning')?.textContent).toBe(
+        'queued warning',
+      ),
+    );
+    const final = {
+      ...event('message_end', {
+        type: 'message_end',
+        message: { role: 'assistant', content: [{ type: 'text', text: 'final reply' }] },
+      }),
+      sessionId,
+    };
+    registry.handleRpcEvent(final);
+    await vi.waitFor(() => expect(first.content.container.textContent).toContain('final reply'));
+    const old = vi.spyOn(first.content as RpcPaneContent, 'appendEvent');
+    const current = await registry.replaceExitedRpc(first);
+    const active = vi.spyOn(current.content as RpcPaneContent, 'appendEvent');
+    registry.handleRpcEvent(final);
+    registry.handleRpcEvent(warning);
+    expect(old).not.toHaveBeenCalled();
+    expect(active).not.toHaveBeenCalled();
+    registry.close(sessionId);
+  });
+
+  it('rejects late events and exits across repeated replacements in one layout slot', async () => {
+    vi.clearAllMocks();
+    const host = document.body.appendChild(document.createElement('div'));
+    const registry = new PaneRegistry(host, vi.fn());
+    const first = await registry.open({ kind: 'pi-rpc' });
+    const sibling = await registry.split('row', { kind: 'pi-rpc' });
+    sibling.content.focus();
+    const focused = document.activeElement;
+    expect(sibling.content.container.contains(focused)).toBe(true);
+    const tab = registry.tabs()[0].id;
+    const sendExit = (sessionId: string) =>
+      registry.handleRpcExit({ sessionId, exitCode: 1, stderrTail: 'retired child' });
+    const sendEvent = (sessionId: string) =>
+      registry.handleRpcEvent({ ...event('turn_start', { type: 'turn_start' }), sessionId });
+
+    await expect(registry.replaceExitedRpc(first)).rejects.toThrow();
+    sendExit(first.sessionId);
+    const second = await registry.replaceExitedRpc(first);
+    const secondId = vi.mocked(api.rpcSpawn).mock.calls.at(-1)![0].sessionId;
+    expect(secondId).not.toBe(first.sessionId);
+    sendExit(secondId);
+    const current = await registry.replaceExitedRpc(second);
+    const currentId = vi.mocked(api.rpcSpawn).mock.calls.at(-1)![0].sessionId;
+    expect(new Set([first.sessionId, secondId, currentId]).size).toBe(3);
+    expect(current.sessionId).toBe(first.sessionId);
+    expect(registry.active()).toBe(sibling);
+    expect(document.activeElement).toBe(focused);
+    expect(registry.tabs()[0].id).toBe(tab);
+
+    const append = vi.spyOn(current.content as RpcPaneContent, 'appendEvent');
+    const notice = vi.spyOn(current.content, 'writeSystemMessage');
+    for (const stale of [first.sessionId, secondId]) {
+      sendEvent(stale);
+      sendExit(stale);
+    }
+    expect(append).not.toHaveBeenCalled();
+    expect(notice).not.toHaveBeenCalled();
+    expect(current.state).toBe('running');
+    sendEvent(currentId);
+    expect(append).toHaveBeenCalledOnce();
+    sendExit(currentId);
+    sendExit(currentId);
+    expect(append).toHaveBeenCalledOnce();
+    expect(notice).toHaveBeenCalledTimes(2);
+    expect(current.state).toBe('exited');
+    await expect(registry.replaceExitedRpc(first)).rejects.toThrow();
+    expect(sibling.state).toBe('running');
+    registry.close(current.sessionId);
+    expect(api.rpcKill).toHaveBeenCalledWith({ sessionId: currentId });
+    registry.close(sibling.sessionId);
+    host.remove();
+  });
+});
+
+// Only the combined CI runner supplies this ephemeral sidecar trace.
+const tracePath = process.env.FT_TEST_PANE_TRACE;
+if (tracePath) {
+  it('renders one recovered Pi turn after interrupted replacements', async () => {
+    const trace = JSON.parse(readFileSync(tracePath, 'utf8'));
+    const { writerExit, retiredExit, replacement, delayedEvent, messages } = trace;
+    expect(delayedEvent.sessionId).toBe(writerExit.sessionId);
+    expect(delayedEvent.eventType).toBe('message_start');
+    expect(new Set([writerExit.sessionId, retiredExit.sessionId, replacement]).size).toBe(3);
+    const registry = new PaneRegistry(document.createElement('div'), vi.fn());
+    const uuid = vi.spyOn(crypto, 'randomUUID');
+    try {
+      uuid.mockReturnValueOnce(writerExit.sessionId);
+      const writer = await registry.open({ kind: 'pi-rpc' });
+      registry.handleRpcExit(writerExit);
+      uuid.mockReturnValueOnce(retiredExit.sessionId);
+      const retired = await registry.replaceExitedRpc(writer);
+      registry.handleRpcExit(retiredExit);
+      uuid.mockReturnValueOnce(replacement);
+      vi.mocked(api.rpcGetMessages).mockResolvedValueOnce({
+        success: true,
+        data: { messages },
+      } as never);
+      const current = await registry.replaceExitedRpc(retired, {
+        sessionPath: '/synthetic/fixture',
+      });
+      expect(current.rpcLaunchId).toBe(replacement);
+      expect(api.rpcGetMessages).toHaveBeenCalledWith({ sessionId: replacement });
+      const append = vi.spyOn(current.content as RpcPaneContent, 'appendEvent');
+      registry.handleRpcEvent(delayedEvent);
+      registry.handleRpcExit(writerExit);
+      registry.handleRpcExit(retiredExit);
+      expect(append).not.toHaveBeenCalled();
+      expect(current.state).toBe('running');
+      await vi.waitFor(() => {
+        const text = current.content.container.textContent ?? '';
+        expect(text.match(/Offline turn/g)).toHaveLength(1);
+        expect(text.match(/Offline reply/g)).toHaveLength(1);
+        expect(text).not.toContain('retired marker');
+      });
+      registry.close(current.sessionId);
+    } finally {
+      uuid.mockRestore();
+    }
+  });
+}

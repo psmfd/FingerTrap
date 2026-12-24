@@ -30,8 +30,10 @@ for await (const chunk of process.stdin) {
         const expected = history.context().messages;
         const messages = await history.inspectSession(process.env.FT_TEST_APPLICATION_ROOT);
         assert.deepEqual(messages, expected);
-        assert.deepEqual(messages.map(message => message.content),
-            sessionId === "s-42" ? [profileId + " café"] : [profileId + " café", "next"]);
+        const content = [profileId + " café"];
+        if (sessionId !== "s-42") content.push("next");
+        if (process.env.FT_TEST_COMPLETE_TURN) content.push([{ type: "text", text: "answer café" }]);
+        assert.deepEqual(messages.map(message => message.content), content);
         assert.deepEqual(history.pendingEntries(), []);
     } catch {
         process.exitCode = 1;

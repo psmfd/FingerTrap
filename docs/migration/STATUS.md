@@ -1,14 +1,33 @@
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+The new test failed to find the queued warning on 74c82e9. Moving
+non-truncated notify into transcript handling restored its severity and
+kept late dialogs suppressed. All 116 UI tests, lint, types, build and
+the Pi trace replay passed. Next verify the final CI run and threads
+before merging #284 into dev. No production activation or pin change.
+
+## CF-3y · 2026-12-24 · #201 complete turn recovery
+
+CF-3y committed as 15a01d6. A new registry test failed on the missing
+replacement operation and passed after introducing launch-specific routing.
+All 115 UI tests passed along with lint, typecheck and build. No IPC schema
+change. Next exercise this path with recovered messages and retired events.
+
+## CF-3x · 2026-12-24 · #201 complete turn recovery
+
+CF-3x ac75116 committed locally. The initial complete and tamper cases
+failed with the legacy parser. All 13 tests now pass, including the
+unchanged source, one publication, restart, rejected replay and malformed
+inputs. Next CF-3y adds launch-specific RPC routing in the UI. No activation.
+
 ## CF-3w · 2026-12-24 · #201 post-commit recovery and pane rebinding
 
-Pi #88 merged at 410bb77. CF-3w locally verified on
-test/201-post-commit-pane-rebinding from dev d44ec34. The sixth required
-case failed against Pi #87 and passed five consecutive runs on #88.
-Fresh qualification passed 62/62 after awaiting both exit notifications
-and confirming empty registries. Full sidecar passed 511 with 12 skips.
-PTY smoke, UI, Rust and repository checks passed. Next verify draft CI
-and all six results with python3 scripts/ci/qualify_pi_recovery.py.
-Only the test receiver revision changed. Production and activation remain
-deferred. See the [plan](plan-201.html) and [contract](cf2-profile-session-contract.md).
+[FingerTrap #283](https://github.com/psmfd/FingerTrap/pull/283) merged to dev at cb6603b. The tree matches 9d033b7 reviewed by CodeRabbit. [Integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51609540766/job/159518101048) passed 62/62 with zero skips, including all six required cases against Pi #88. The committed user message survived writer death and a failed replacement exactly once. Generation checks are in the private test adapter.
+
+[Integrated dev CI](https://github.com/psmfd/FingerTrap/actions/runs/51609540766) passed 15/15 on the first attempt. All four macOS workers completed and cleaned up.
+Reproduce with python3 scripts/ci/qualify_pi_recovery.py.
+Next qualify atomic persistence of a complete synthetic user and assistant turn. Simulate interruption before and after publication, reopen and verify one pair without replay. Keep the current user-only validation strict. Separately test delayed events and exits from a retired RPC launch against its replacement before enabling managed UI resume.
+Keep production activation and runtime pin changes deferred.
 
 ## CF-3v · 2026-12-24 · #201 writable session qualification
 

@@ -69,7 +69,11 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - run: python3 scripts/ci/qualify_pi_recovery.py
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - run: pnpm --dir src-ui install --frozen-lockfile --ignore-scripts
+      - run: python3 scripts/ci/qualify_pi_recovery.py --with-ui
 
   ui:
     name: ui (${{ matrix.os }})

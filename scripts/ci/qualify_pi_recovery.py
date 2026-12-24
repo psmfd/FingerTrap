@@ -1,6 +1,8 @@
 """Run the real Pi receiver against synthetic managed-session fixtures (#280)."""
 
+import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -17,6 +19,7 @@ BROWSER = "FingerTrap.Sidecar.Tests.ManagedSessionBrowserTests"
 REQUIRED = {
     'Handoff_RestoresInPiReceiver(profileId: "alpha")',
     'Handoff_RestoresInPiReceiver(profileId: "beta")',
+    "CompleteTurn_RebindsAfterCommitWithoutReplay",
     "Continuation_ProcessDeathReleasesLeaseAndPreservesCommittedHistory",
     "OfflinePane_CrashBeforePublicationDiscardsPendingTurnAndPreservesSibling",
     "OfflinePane_RebindsAfterCommitWithoutReplayOrEarlyAcknowledgement",
@@ -39,7 +42,7 @@ def verify_report(report):
         print(f"PASS {name}")
 
 
-def qualify(work):
+def qualify(work, with_ui=False):
     home = work / "home"
     home.mkdir()
     env = {
@@ -91,12 +94,28 @@ def qualify(work):
     test_home.mkdir()
     env.update(HOME=str(test_home), FT_TEST_PI_HISTORY_RECEIVER=str(receiver),
                FT_TEST_PI_RPC_RECEIVER=str(receiver))
+    if with_ui:
+        env["FT_TEST_PANE_TRACE"] = str(work / "pane.json")
     run("dotnet", "src-sidecar/tests/FingerTrap.Sidecar.Tests/bin/Release/net10.0/FingerTrap.Sidecar.Tests.dll",
         "--filter-class", BROWSER, "--fail-skips", "on", "--report-xunit",
         "--report-xunit-filename", "browser.xml", "--results-directory", work, cwd=work)
     verify_report(work / "browser.xml")
+    if with_ui:
+        title = "renders one recovered Pi turn after interrupted replacements"
+        report = work / "ui.json"
+        run("node", "node_modules/vitest/vitest.mjs", "run", "test/pane-content.test.ts",
+            "-t", title, "--reporter=json", f"--outputFile={report}", cwd=ROOT / "src-ui")
+        results = json.loads(report.read_text(encoding="utf-8"))
+        passed = [case["title"] for suite in results["testResults"]
+                  for case in suite["assertionResults"] if case["status"] == "passed"]
+        if passed != [title]:
+            raise RuntimeError("Missing recovered pane replay")
+        print(f"PASS {title}")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--with-ui", action="store_true", help="Replay recovered messages in the UI")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="ft-recovery-") as directory:
-        qualify(Path(directory).resolve())
+        qualify(Path(directory).resolve(), args.with_ui)

@@ -294,7 +294,8 @@ public sealed partial class ManagedSessionBrowserTests : IDisposable
     }
 
     private async Task<HistoryPreflight> ReceiveAsync(ManagedSessionHistory history, string source,
-        string profileId, string sessionId, ContinuationIntent? intent, string? applicationRoot = null)
+        string profileId, string sessionId, ContinuationIntent? intent, string? applicationRoot = null,
+        bool complete = false)
     {
         var start = new ProcessStartInfo("node")
         {
@@ -309,6 +310,7 @@ public sealed partial class ManagedSessionBrowserTests : IDisposable
         var home = Directory.CreateDirectory(Path.Combine(_app, "isolated-home")).FullName;
         start.Environment["HOME"] = home;
         start.Environment["USERPROFILE"] = home;
+        if (complete) start.Environment["FT_TEST_COMPLETE_TURN"] = "1";
         start.Environment["FT_TEST_APPLICATION_ROOT"] = applicationRoot ?? _app;
         start.Environment["FT_TEST_WORKSPACE"] = _app;
         using var child = Process.Start(start)!;
@@ -668,7 +670,7 @@ public sealed partial class ManagedSessionBrowserTests : IDisposable
                 throw new TimeoutException("Parent did not terminate the paused writer.");
             }
 
-            await SaveFixtureAsync(profile, root, point == "stage" ? Pause : null);
+            await SaveFixtureAsync(profile, root, point == "stage" ? Pause : null, complete: true);
             var reader = new ManagedSessionBrowser(new ProfileDiscovery(profile, root, Pause));
             await reader.RecoverAsync(Token);
             Assert.Fail("Crash checkpoint was missed.");
@@ -732,9 +734,16 @@ public sealed partial class ManagedSessionBrowserTests : IDisposable
         var branch = rows.Single(row => row.Id == id);
         var history = await restart.TakeHistoryAsync(branch.SessionRef!, Token);
         Assert.Equal(recovered.Record.Digest, history.Digest);
+        var published = Assert.Single(Directory.GetFiles(alpha.SessionsDir, "*.ft-continuation"));
+        var lines = File.ReadAllLines(published);
+        Assert.Equal(4, lines.Length);
+        var pair = TurnProposal();
+        for (var index = 0; index < pair.Count; index++)
+            Assert.True(System.Text.Json.Nodes.JsonNode.DeepEquals(pair[index],
+                System.Text.Json.Nodes.JsonNode.Parse(lines[index + 2])));
         if (Environment.GetEnvironmentVariable("FT_TEST_PI_HISTORY_RECEIVER") is { Length: > 0 } source)
         {
-            var restored = await ReceiveAsync(history, source, "alpha", id, null);
+            var restored = await ReceiveAsync(history, source, "alpha", id, null, complete: true);
             await restored.CheckProposalAsync(Token);
         }
         await restart.AcknowledgeAsync(recovered, Token);
@@ -854,15 +863,18 @@ public sealed partial class ManagedSessionBrowserTests : IDisposable
         Assert.Equal(bytes, File.ReadAllBytes(saved));
     }
 
-    private async Task SaveFixtureAsync(RuntimeProfile profile, string? workspace = null, Action<string>? opening = null)
+    private async Task SaveFixtureAsync(RuntimeProfile profile, string? workspace = null, Action<string>? opening = null,
+        bool complete = false)
     {
-        var intent = new ContinuationIntent(Guid.NewGuid(), "next");
+        var intent = new ContinuationIntent(Guid.NewGuid(), "next", complete ? new AssistantTarget("faux", "faux-1") : null);
         var browser = new ManagedSessionBrowser(new ProfileDiscovery(profile, workspace ?? _app, opening));
         var original = (await browser.ListAsync(Token)).Sessions.Single(row => row.Id == "s-42");
         var history = await browser.TakeHistoryAsync(original.SessionRef!, Token);
         using var reply = new MemoryStream();
-        using var request = new ReceiptPipe(reply, header => header[..^1] +
-            ""","proposal":{"type":"message","id":"two","parentId":"one","timestamp":"2026-01-01T00:00:01Z","message":{"role":"user","content":"next","timestamp":2}}}""");
+        var pair = TurnProposal();
+        var proposal = complete ? pair : pair[0]!;
+        using var request = new ReceiptPipe(reply, header =>
+            header[..^1] + ",\"proposal\":" + proposal.ToJsonString() + "}");
         var pending = await history.TransferAsync(request, reply, Token, intent);
         _ = await pending.SaveContinuationAsync(Token);
     }
