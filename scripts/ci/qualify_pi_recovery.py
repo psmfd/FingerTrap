@@ -18,6 +18,7 @@ REQUIRED = {
     'Handoff_RestoresInPiReceiver(profileId: "alpha")',
     'Handoff_RestoresInPiReceiver(profileId: "beta")',
     "Continuation_ProcessDeathReleasesLeaseAndPreservesCommittedHistory",
+    "OfflinePane_CrashBeforePublicationDiscardsPendingTurnAndPreservesSibling",
     "ReadOnlyRpc_RestartsAfterCrashWithoutLosingSiblingOrAcknowledgingEarly",
 }
 

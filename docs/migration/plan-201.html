@@ -23,15 +23,11 @@ li{padding:.45rem 0}code{overflow-wrap:anywhere}footer{padding:1rem 0;border-top
 <nav><a href="#now">Next decision</a><a href="#steps">Delivery order</a><a href="#proof">Closure checklist</a><a href="#release">Release boundary</a></nav></div></header>
 <main>
 <section id="now"><small>01 &nbsp; / &nbsp; Next decision</small>
-<h2>Land recovery CI first</h2>
-<p><a href="https://github.com/psmfd/FingerTrap/pull/279">FingerTrap #279</a> and
-<a href="https://github.com/psmfd/pi/pull/87">Pi #87</a> established persistent read-only recovery.
-<a href="https://github.com/psmfd/FingerTrap/issues/280">#280</a> makes that proof repeatable.
-The isolated local run passed 60 cases with zero skips. The four required results cover both profile inspections, forced termination and persistent RPC restart.</p>
-<p>Verify <code>managed-pi-recovery</code> on the reviewed head and again on merged dev. Keep the
-<a href="cf2-profile-session-contract.md">reproduction instructions</a> with the test.
-Use <a href="STATUS.md">status</a> for the current commit and outstanding checks.</p>
-<aside><strong>First change after #280</strong> &nbsp; Write a failing, offline two-pane test for the transition from verified history to a usable session. Kill one pane before acknowledgement. Verify that retry reads only committed history, the sibling still responds and the old child has exited. Keep the entry point internal.</aside>
+<h2>Recovery CI passed on dev</h2>
+<p><a href="https://github.com/psmfd/FingerTrap/pull/281">#281</a> merged at 9464421.
+<a href="https://github.com/psmfd/FingerTrap/actions/runs/51390267257/job/158795518270">All 60 integration cases passed</a> without skips, including both profiles, process death and persistent restart. #280 is closed.</p>
+<p>CF-3u adds a fifth required result. The local suite passed 61/61 after staging an in-memory message, killing the child and verifying committed-only recovery and sibling survival. See <a href="cf2-profile-session-contract.md">the test contract</a> and <a href="STATUS.md">current status</a>.</p>
+<aside><strong>Next decision</strong> &nbsp; Pi’s append API closes its read-only session. Qualify an offline writable session with a synthetic turn, then exercise the pane before and after commit. Keep the entry point internal.</aside>
 </section>
 <section id="steps"><small>02 &nbsp; / &nbsp; Recommended delivery order</small><h2>One tested workflow at a time</h2>
 <p>Reuse Profile v1 and executable RPC. Start each change with its failure case. Where Pi needs a capability, merge its isolated test and implementation first, then qualify that exact source in FingerTrap. Keep each pair traceable in the work log.</p>

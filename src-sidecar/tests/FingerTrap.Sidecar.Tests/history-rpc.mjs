@@ -13,6 +13,7 @@ async function send(value) {
     if (!process.stdout.write(JSON.stringify(value) + "\n")) await once(process.stdout, "drain");
 }
 
+let history;
 let reader;
 try {
     let input = Buffer.alloc(65536 + 8 * 1024 * 1024);
@@ -32,7 +33,7 @@ try {
                 offset = lf + 1;
             }
             if (used - offset < frame.receipt.length) continue;
-            const history = receive(frame.receipt, input.subarray(offset, used));
+            history = receive(frame.receipt, input.subarray(offset, used));
             reader = await history.openReadOnlySession(process.env.FT_TEST_APPLICATION_ROOT);
             input = Buffer.alloc(1024);
             used = 0;
@@ -45,6 +46,16 @@ try {
         if (lf !== used - 1) throw new Error();
         const command = JSON.parse(input.toString("utf8", 0, lf));
         used = 0;
+        // Fixture-only checkpoint. Appending closes the read-only session.
+        // Keep the pending entry private until the parent kills this process.
+        if (command.type === "stage_test_turn") {
+            if (history.pendingEntries().length !== 0) throw new Error();
+            history.appendUserText(command.content);
+            const pending = history.pendingEntries();
+            if (pending.length !== 1 || pending[0].message.content !== command.content) throw new Error();
+            await send({ type: "staged", id: command.id });
+            continue;
+        }
         await send(reader.dispatch(command));
     }
     if (!reader || used !== 0) throw new Error();

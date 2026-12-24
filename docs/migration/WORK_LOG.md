@@ -5606,3 +5606,80 @@ Next run gh pr checks 281 --repo psmfd/FingerTrap on the final head.
 After review and merge verify the dev recovery job before closing #280
 and starting the offline two-pane crash test. No production activation,
 runtime pin change, provider access or backend switch.
+
+## CF-3t · 2026-12-23 · #280 then #201
+
+#280 automation b87c882 and [consolidated #201 plan](plan-201.html)
+50e8b5f committed and pushed to [draft #281](https://github.com/psmfd/FingerTrap/pull/281)
+against dev. All 23 checks passed on 50e8b5f. [Linux recovery](https://github.com/psmfd/FingerTrap/actions/runs/51384352166/job/158762352170)
+passed 60/60 with no skips and all four required cases. Reproduce with
+python3 scripts/ci/qualify_pi_recovery.py. Local full suite passed 509,
+skipped 12. GitHub #280, #201 and #216, handoff, local checklist and
+report updated. All four #280 items verified on the draft. No activation,
+provider access, runtime pin change or backend switch.
+
+Next publish #281 for review when authorized. Check gh pr checks 281
+--repo psmfd/FingerTrap and verify managed-pi-recovery again after merge
+on dev before closing #280. Then start the #201 offline two-pane crash
+test. The six acceptance rows remain open pending integrated evidence.
+
+## CF-3t · 2026-12-23 · #280 then #201
+
+Published [#281](https://github.com/psmfd/FingerTrap/pull/281) for
+CodeRabbit review at 50e8b5f with 25 passing checks before publication.
+Next inspect review threads and summary, validate any fixes with the
+recovery job and platform checks, then squash into dev as authorized.
+Verify the exact dev push job and all four cases before starting the
+[offline two-pane test](plan-201.html). Production and pins stay unchanged.
+
+## CF-3t · 2026-12-23 · #280 then #201
+
+#281 merged into dev at 94644219c04d12d85e91ddd133ed9d5c90fcf99a.
+CodeRabbit reviewed 50e8b5f without actionable comments. Security reported
+zero findings, 28 checks passed, no threads. Next verify the exact dev push
+and four required managed-pi-recovery results before closing #280 and
+starting the offline #201 test. Production activation and pin stay deferred.
+
+## CF-3t · 2026-12-23 · #280 then #201
+
+#281 merged as 94644219c04d12d85e91ddd133ed9d5c90fcf99a after
+CodeRabbit found no issues on 50e8b5f. Trees match. Dev CI 51390267257
+is pending behind 51140179222 waiting on four Tart jobs. Group 5 policy
+verified. Running python3 scripts/ci/tart-runner.py drain --max-jobs 4
+for that backlog. Next check the dev recovery results and serve its four
+macOS jobs. Hold #201 until the integrated recovery job passes.
+
+## CF-3u · 2026-12-23 · #201 offline pane recovery
+
+[Integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51390267257/job/158795518270) passed 60/60 with zero skips on dev `9464421` after #281 merged.
+All four required cases verified. The older blocked dev run passed its
+four Tart jobs. #201 and #216 updated. On test/201-offline-pane-recovery
+start CF-3u with a failing two-pane test. Kill one process before turn
+acknowledgement and prove committed-only retry, old child exit and sibling
+liveness. Run the filtered browser tests with both Pi receivers and verify
+the existing recovery suite. No production, provider or pin changes.
+
+## CF-3u · 2026-12-23 · #201 offline pane recovery
+
+[Integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51390267257/job/158795518270) passed 60/60 with zero skips on dev `9464421` after #281 merged.
+#280 closed. Both four-job macOS batches passed and cleaned up. CF-3u
+red control reproduced the missing staging checkpoint on the single new
+OfflinePane test. Next stage a synthetic user message with Pi's existing
+appendUserText in the test child, confirm it remains pending, then kill the
+child before publication. This closes the read-only session. Live writable
+pane behavior remains unproven. Verify both crash paths and full CI runner.
+
+## CF-3u · 2026-12-23 · #201 offline pane recovery
+
+[Integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51390267257/job/158795518270) passed 60/60 with zero skips on dev `9464421` after #281 merged.
+#280 closed. Integrated CI passed 15/15. CF-3u on test/201-offline-pane-recovery
+reproduced the missing staging checkpoint, then passed 61/61 with clean
+Pi #87 using python3 scripts/ci/qualify_pi_recovery.py. Full sidecar 510
+passed, 12 skipped. PTY smoke, UI, Rust and repository checks passed.
+The test confirms pending-only append, process death, sibling survival and
+committed-only retry. Pi append closes its read-only session. No writable
+pane claim, provider call, production activation or pin change.
+
+Next verify the draft against dev. After review, qualify a synthetic turn
+on a writable Pi session before exercising pane rebinding and post-commit
+retry. See the [#201 plan](plan-201.html).
