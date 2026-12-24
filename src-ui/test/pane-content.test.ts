@@ -24,6 +24,7 @@ vi.mock('../src/api', () => ({
 
 import * as api from '../src/api';
 import { RpcPaneContent } from '../src/pane-content';
+import { PaneRegistry } from '../src/registry';
 
 function event(eventType: string, payload: Record<string, unknown>, truncated = false) {
   return { sessionId: 's1', eventType, event: payload, truncated };
@@ -255,5 +256,55 @@ describe('RpcPaneContent session resume (FT-2 slice 5)', () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
 
     expect(api.rpcGetMessages).not.toHaveBeenCalled();
+  });
+});
+
+describe('RPC launch identity', () => {
+  it('rejects late events and exits across repeated replacements in one layout slot', async () => {
+    vi.clearAllMocks();
+    const registry = new PaneRegistry(document.createElement('div'), vi.fn());
+    const first = await registry.open({ kind: 'pi-rpc' });
+    const sibling = await registry.split('row', { kind: 'pi-rpc' });
+    const tab = registry.tabs()[0].id;
+    const sendExit = (sessionId: string) =>
+      registry.handleRpcExit({ sessionId, exitCode: 1, stderrTail: 'retired child' });
+    const sendEvent = (sessionId: string) =>
+      registry.handleRpcEvent({ ...event('turn_start', { type: 'turn_start' }), sessionId });
+
+    await expect(registry.replaceExitedRpc(first)).rejects.toThrow();
+    sendExit(first.sessionId);
+    const second = await registry.replaceExitedRpc(first);
+    const secondId = vi.mocked(api.rpcSpawn).mock.calls.at(-1)![0].sessionId;
+    expect(secondId).not.toBe(first.sessionId);
+    sendExit(secondId);
+    const current = await registry.replaceExitedRpc(second);
+    const currentId = vi.mocked(api.rpcSpawn).mock.calls.at(-1)![0].sessionId;
+    expect(new Set([first.sessionId, secondId, currentId]).size).toBe(3);
+    expect(current.sessionId).toBe(first.sessionId);
+    expect(registry.active()).toBe(sibling);
+    expect(registry.tabs()[0].id).toBe(tab);
+
+    const append = vi.spyOn(current.content as RpcPaneContent, 'appendEvent');
+    const notice = vi.spyOn(current.content, 'writeSystemMessage');
+    for (const stale of [first.sessionId, secondId]) {
+      sendEvent(stale);
+      sendExit(stale);
+    }
+    expect(append).not.toHaveBeenCalled();
+    expect(notice).not.toHaveBeenCalled();
+    expect(current.state).toBe('running');
+    sendEvent(currentId);
+    expect(append).toHaveBeenCalledOnce();
+    sendExit(currentId);
+    sendExit(currentId);
+    sendEvent(currentId);
+    expect(append).toHaveBeenCalledOnce();
+    expect(notice).toHaveBeenCalledTimes(2);
+    expect(current.state).toBe('exited');
+    await expect(registry.replaceExitedRpc(first)).rejects.toThrow();
+    expect(sibling.state).toBe('running');
+    registry.close(current.sessionId);
+    expect(api.rpcKill).toHaveBeenCalledWith({ sessionId: currentId });
+    registry.close(sibling.sessionId);
   });
 });

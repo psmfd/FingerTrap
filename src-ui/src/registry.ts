@@ -24,7 +24,9 @@ export type PaneState = 'running' | 'exited';
  * registry never reaches past `content` into xterm or the RPC skeleton.
  */
 export interface Pane {
+  /** Stable layout key. A replacement RPC child has its own wire identity. */
   readonly sessionId: string;
+  readonly rpcLaunchId?: string;
   /** Mutable so a pane can rename its own tab live (#133): an extension
    * setTitle request flows content → onTitle → here → re-render. */
   title: string;
@@ -116,6 +118,9 @@ function nextFrame(): Promise<void> {
  */
 export class PaneRegistry {
   private readonly panes = new Map<string, Pane>();
+  // Only live RPC launches receive notifications. Never fall back to a
+  // layout key when a retired child sends a late event or exit.
+  private readonly rpcLaunches = new Map<string, Pane>();
   private readonly tabList: Tab[] = [];
   private readonly host: HTMLElement;
   private readonly onChange: () => void;
@@ -212,6 +217,31 @@ export class PaneRegistry {
 
     await this.spawnInto(pane, opts);
     return pane;
+  }
+
+  /** Replace only the exact exited instance. No automatic resume or replay. */
+  async replaceExitedRpc(
+    previous: Pane,
+    opts: Pick<OpenOptions, 'cwd' | 'sessionPath'> = {},
+  ): Promise<Pane> {
+    const id = previous.sessionId;
+    const tab = this.tabList.find((candidate) => leaves(candidate.tree).includes(id));
+    if (
+      !tab ||
+      this.panes.get(id) !== previous ||
+      !previous.rpcLaunchId ||
+      previous.state !== 'exited'
+    ) {
+      throw new Error('RPC pane is not available for replacement');
+    }
+    const options: OpenOptions = { ...opts, kind: 'pi-rpc' };
+    const replacement = this.createPane(options, previous);
+    previous.content.dispose();
+    this.renderTab(tab);
+    this.onChange();
+    await this.spawnInto(replacement, options);
+    if (this.active() === replacement) replacement.content.focus();
+    return replacement;
   }
 
   activateTab(tabId: string): void {
@@ -326,7 +356,7 @@ export class PaneRegistry {
   /** A self-exit marks the pane dead but keeps it (and its scrollback). */
   handleExit(n: api.PtyExitNotification): void {
     const pane = this.panes.get(n.sessionId);
-    if (!pane) return;
+    if (!pane || pane.rpcLaunchId) return;
     pane.content.writeSystemMessage(`[process exited (${n.exitCode})]`, 'info');
     pane.state = 'exited';
     this.onChange();
@@ -334,7 +364,7 @@ export class PaneRegistry {
 
   /** Route a relayed pi event to its native RPC pane. */
   handleRpcEvent(n: api.RpcEventNotification): void {
-    const content = this.panes.get(n.sessionId)?.content;
+    const content = this.rpcLaunches.get(n.sessionId)?.content;
     if (content instanceof RpcPaneContent) {
       content.appendEvent(n);
     }
@@ -343,8 +373,9 @@ export class PaneRegistry {
   /** The RPC pane's pi child is gone: same badge posture as a PTY exit,
    * plus the child's stderr tail — its actual last words. */
   handleRpcExit(n: api.RpcExitNotification): void {
-    const pane = this.panes.get(n.sessionId);
+    const pane = this.rpcLaunches.get(n.sessionId);
     if (!pane) return;
+    this.rpcLaunches.delete(n.sessionId);
     pane.content.writeSystemMessage(`[pi exited (${n.exitCode})]`, 'info');
     if (n.stderrTail.length > 0) {
       pane.content.writeSystemMessage(n.stderrTail, 'error');
@@ -410,18 +441,21 @@ export class PaneRegistry {
 
   /** Build the pane (content, wiring) without mounting it — the caller
    * places the container via its tab's layout render. */
-  private createPane(opts: OpenOptions): Pane {
-    const sessionId = randomSessionId();
+  private createPane(opts: OpenOptions, previous?: Pane): Pane {
+    const launchId = randomSessionId();
+    const sessionId = previous?.sessionId ?? launchId;
     const pane: Pane = {
       sessionId,
-      title: `${opts.kind ?? this.defaultKind} ${this.nextIndex++}`,
-      content: this.contentFactory(sessionId, opts.kind),
+      rpcLaunchId: opts.kind === 'pi-rpc' ? launchId : undefined,
+      title: previous?.title ?? `${opts.kind ?? this.defaultKind} ${this.nextIndex++}`,
+      content: this.contentFactory(launchId, opts.kind),
       state: 'running',
     };
     // Live tab rename (#133): a pane's setTitle request updates its own title
     // and re-renders the tab bar. Empty/whitespace requests are ignored so a
     // misbehaving extension cannot blank a tab label.
     pane.content.onTitle = (title: string) => {
+      if (this.panes.get(sessionId) !== pane || pane.state === 'exited') return;
       const trimmed = title.trim();
       if (trimmed.length === 0) {
         return;
@@ -429,6 +463,7 @@ export class PaneRegistry {
       pane.title = trimmed;
       this.onChange();
     };
+    if (pane.rpcLaunchId) this.rpcLaunches.set(pane.rpcLaunchId, pane);
     this.panes.set(sessionId, pane);
     return pane;
   }
@@ -439,11 +474,14 @@ export class PaneRegistry {
     // measurement divides by near-zero and reports thousands of cols,
     // which the sidecar would set as the real pty winsize.
     await nextFrame();
+    if (this.panes.get(pane.sessionId) !== pane) return;
     pane.content.resize();
 
     try {
       await pane.content.open({ cwd: opts.cwd, sessionPath: opts.sessionPath });
     } catch (err) {
+      if (this.panes.get(pane.sessionId) !== pane) return;
+      if (pane.rpcLaunchId) this.rpcLaunches.delete(pane.rpcLaunchId);
       // Rendered into the pane the spawn failed to fill — where the
       // operator is already looking. A missing pi arrives here as an
       // actionable message from the sidecar (PiNotFoundException), rather
@@ -455,6 +493,7 @@ export class PaneRegistry {
   }
 
   private disposePane(pane: Pane): void {
+    if (pane.rpcLaunchId) this.rpcLaunches.delete(pane.rpcLaunchId);
     pane.content.dispose();
     this.panes.delete(pane.sessionId);
   }
