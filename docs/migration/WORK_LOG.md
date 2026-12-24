@@ -5938,3 +5938,51 @@ Local verification passed with python3 scripts/ci/qualify_pi_recovery.py --with-
 Full sidecar 525 passed, 12 skipped. UI 115 passed, lint, types and build
 passed. Repository checks, actionlint, Rust fmt and Clippy, PTY smoke passed.
 Next push feat/201-complete-turn-recovery and inspect the draft CI results.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+[Draft #284](https://github.com/psmfd/FingerTrap/pull/284) targets dev at 033c2f1. Commits ac75116, 15a01d6 and 033c2f1 are pushed. Both secret scans passed.
+
+CF-3x through CF-3z qualify atomic storage of a completed plain-text pair and launch-specific UI routing. An interrupted save exposes only the original history or one linked pair. After writer death and a failed replacement, the next reader restored both messages once. The UI replay ignored the retired event and both exit notifications. The replay uses a synthetic Pi session and mocked WebView transport. Production activation and runtime pins remain deferred.
+Local 76/76 plus UI replay passed. Next check gh pr checks 284 --repo psmfd/FingerTrap and verify managed-pi-recovery before review.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+[Draft #284](https://github.com/psmfd/FingerTrap/pull/284) targets dev at 033c2f1. Commits ac75116, 15a01d6 and 033c2f1 are pushed. Both secret scans passed.
+
+[Recovery CI](https://github.com/psmfd/FingerTrap/actions/runs/51615759584/job/159538924137) passed 76/76 with zero skips, all seven named cases and the UI replay. All 24 draft checks passed. Next mark #284 ready for CodeRabbit review, then triage findings before any merge. Recheck on dev after merge. Native IPC cancellation and restart remain unverified.
+
+CF-3x through CF-3z qualify atomic storage of a completed plain-text pair and launch-specific UI routing. An interrupted save exposes only the original history or one linked pair. After writer death and a failed replacement, the next reader restored both messages once. The UI replay ignored the retired event and both exit notifications. The replay uses a synthetic Pi session and mocked WebView transport. Production activation and runtime pins remain deferred.
+Reproduce with pnpm --dir src-ui install --frozen-lockfile --ignore-scripts
+and python3 scripts/ci/qualify_pi_recovery.py --with-ui.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+Published #284 at 033c2f1 after all 24 draft checks passed. CodeRabbit
+reported its included review limit. Requested one review after reset
+(https://github.com/psmfd/FingerTrap/pull/284#issuecomment-8038466005).
+Next verify the reviewed head, findings and checks before merge to dev.
+Native IPC qualification follows the merge. No activation or pin change.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+#284 review returned two valid findings on 033c2f1. The layout rebuild
+can detach the focused sibling. Independent pumps can publish an exit
+before queued transcript events. Reproduce both in UI tests, preserve
+sibling focus and allow transcript drain only until replacement or close.
+Recheck platform CI, review threads and both recovery reports before merge.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+Both review regressions failed on 033c2f1. The composer lost focus to
+document.body and the queued message_end disappeared. Replace only the
+affected DOM node and allow transcript-only delivery while the original
+exited pane remains mounted. Recheck the UI suite and combined replay.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+Both #284 findings reproduced and corrected. Replacement swaps only the
+affected DOM node. An exited pane accepts queued transcript data until
+replacement or close, ignoring duplicate exits and delayed controls.
+116 UI tests, lint, types, build and Pi trace replay passed locally.
+Next push the correction, check review status and repeat CI before merge.

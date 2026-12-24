@@ -261,11 +261,58 @@ describe('RpcPaneContent session resume (FT-2 slice 5)', () => {
 });
 
 describe('RPC launch identity', () => {
-  it('rejects late events and exits across repeated replacements in one layout slot', async () => {
-    vi.clearAllMocks();
+  it('drains a final transcript event on the exited pane until replacement', async () => {
     const registry = new PaneRegistry(document.createElement('div'), vi.fn());
     const first = await registry.open({ kind: 'pi-rpc' });
+    const sessionId = first.sessionId;
+    registry.handleRpcEvent({
+      ...event('message_start', {
+        type: 'message_start',
+        message: { role: 'assistant', content: [] },
+      }),
+      sessionId,
+    });
+    registry.handleRpcExit({ sessionId, exitCode: 0, stderrTail: '' });
+    registry.handleRpcEvent({
+      ...event('extension_ui_request', {
+        type: 'extension_ui_request',
+        id: 'late',
+        method: 'confirm',
+        title: 'Late request',
+        message: 'Continue?',
+      }),
+      sessionId,
+    });
+    expect(first.content.container.querySelector<HTMLElement>('.ui-request-overlay')!.hidden).toBe(
+      true,
+    );
+    const final = {
+      ...event('message_end', {
+        type: 'message_end',
+        message: { role: 'assistant', content: [{ type: 'text', text: 'final reply' }] },
+      }),
+      sessionId,
+    };
+    registry.handleRpcEvent(final);
+    await vi.waitFor(() => expect(first.content.container.textContent).toContain('final reply'));
+    const old = vi.spyOn(first.content as RpcPaneContent, 'appendEvent');
+    const current = await registry.replaceExitedRpc(first);
+    const active = vi.spyOn(current.content as RpcPaneContent, 'appendEvent');
+    registry.handleRpcEvent(final);
+    expect(old).not.toHaveBeenCalled();
+    expect(active).not.toHaveBeenCalled();
+    registry.close(sessionId);
+  });
+
+  it('rejects late events and exits across repeated replacements in one layout slot', async () => {
+    vi.clearAllMocks();
+    const host = document.body.appendChild(document.createElement('div'));
+    const registry = new PaneRegistry(host, vi.fn());
+    const first = await registry.open({ kind: 'pi-rpc' });
     const sibling = await registry.split('row', { kind: 'pi-rpc' });
+    sibling.content.focus();
+    const focused = document.activeElement;
+    expect(sibling.content.container.contains(focused)).toBe(true);
     const tab = registry.tabs()[0].id;
     const sendExit = (sessionId: string) =>
       registry.handleRpcExit({ sessionId, exitCode: 1, stderrTail: 'retired child' });
@@ -283,6 +330,7 @@ describe('RPC launch identity', () => {
     expect(new Set([first.sessionId, secondId, currentId]).size).toBe(3);
     expect(current.sessionId).toBe(first.sessionId);
     expect(registry.active()).toBe(sibling);
+    expect(document.activeElement).toBe(focused);
     expect(registry.tabs()[0].id).toBe(tab);
 
     const append = vi.spyOn(current.content as RpcPaneContent, 'appendEvent');
@@ -298,7 +346,6 @@ describe('RPC launch identity', () => {
     expect(append).toHaveBeenCalledOnce();
     sendExit(currentId);
     sendExit(currentId);
-    sendEvent(currentId);
     expect(append).toHaveBeenCalledOnce();
     expect(notice).toHaveBeenCalledTimes(2);
     expect(current.state).toBe('exited');
@@ -307,6 +354,7 @@ describe('RPC launch identity', () => {
     registry.close(current.sessionId);
     expect(api.rpcKill).toHaveBeenCalledWith({ sessionId: currentId });
     registry.close(sibling.sessionId);
+    host.remove();
   });
 });
 

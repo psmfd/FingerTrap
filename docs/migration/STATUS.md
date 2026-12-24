@@ -1,12 +1,10 @@
 ## CF-3z · 2026-12-24 · #201 complete turn recovery
 
-CF-3x through CF-3z qualify atomic storage of a completed plain-text pair and launch-specific UI routing. An interrupted save exposes only the original history or one linked pair. After writer death and a failed replacement, the next reader restored both messages once. The UI replay ignored the retired event and both exit notifications. The replay uses a synthetic Pi session and mocked WebView transport. Production activation and runtime pins remain deferred.
-
-Local verification passed with python3 scripts/ci/qualify_pi_recovery.py --with-ui
-(76 browser cases, no skips, seven named cases and one required UI replay).
-Full sidecar 525 passed, 12 skipped. UI 115 passed, lint, types and build
-passed. Repository checks, actionlint, Rust fmt and Clippy, PTY smoke passed.
-Next push feat/201-complete-turn-recovery and inspect the draft CI results.
+Both #284 findings reproduced and corrected. Replacement swaps only the
+affected DOM node. An exited pane accepts queued transcript data until
+replacement or close, ignoring duplicate exits and delayed controls.
+116 UI tests, lint, types, build and Pi trace replay passed locally.
+Next push the correction, check review status and repeat CI before merge.
 
 ## CF-3y · 2026-12-24 · #201 complete turn recovery
 

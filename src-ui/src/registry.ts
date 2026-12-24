@@ -118,7 +118,7 @@ function nextFrame(): Promise<void> {
  */
 export class PaneRegistry {
   private readonly panes = new Map<string, Pane>();
-  // Only live RPC launches receive notifications. Never fall back to a
+  // Routes last until the pane is replaced or closed. Never fall back to a
   // layout key when a retired child sends a late event or exit.
   private readonly rpcLaunches = new Map<string, Pane>();
   private readonly tabList: Tab[] = [];
@@ -236,8 +236,11 @@ export class PaneRegistry {
     }
     const options: OpenOptions = { ...opts, kind: 'pi-rpc' };
     const replacement = this.createPane(options, previous);
+    this.rpcLaunches.delete(previous.rpcLaunchId);
+    // Keep sibling inputs mounted, including their selection and focus.
+    previous.content.container.replaceWith(replacement.content.container);
     previous.content.dispose();
-    this.renderTab(tab);
+    this.applyFocusClasses(tab);
     this.onChange();
     await this.spawnInto(replacement, options);
     if (this.active() === replacement) replacement.content.focus();
@@ -364,9 +367,11 @@ export class PaneRegistry {
 
   /** Route a relayed pi event to its native RPC pane. */
   handleRpcEvent(n: api.RpcEventNotification): void {
-    const content = this.rpcLaunches.get(n.sessionId)?.content;
-    if (content instanceof RpcPaneContent) {
-      content.appendEvent(n);
+    const pane = this.rpcLaunches.get(n.sessionId);
+    if (pane?.content instanceof RpcPaneContent) {
+      // The sidecar publishes events and exit independently. Drain the
+      // transcript without reopening dialogs or sending commands after exit.
+      pane.content.appendEvent(n, pane.state === 'exited');
     }
   }
 
@@ -374,8 +379,7 @@ export class PaneRegistry {
    * plus the child's stderr tail — its actual last words. */
   handleRpcExit(n: api.RpcExitNotification): void {
     const pane = this.rpcLaunches.get(n.sessionId);
-    if (!pane) return;
-    this.rpcLaunches.delete(n.sessionId);
+    if (!pane || pane.state === 'exited') return;
     pane.content.writeSystemMessage(`[pi exited (${n.exitCode})]`, 'info');
     if (n.stderrTail.length > 0) {
       pane.content.writeSystemMessage(n.stderrTail, 'error');

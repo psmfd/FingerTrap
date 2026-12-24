@@ -293,10 +293,10 @@ export class RpcPaneContent implements PaneContent {
   }
 
   /** One relayed event: transcript fold + control-plane wiring. */
-  appendEvent(n: api.RpcEventNotification): void {
+  appendEvent(n: api.RpcEventNotification, transcriptOnly = false): void {
     try {
       this.markDirty(reduceTranscript(this.state, n));
-      this.handleControlEvent(n);
+      if (!transcriptOnly) this.handleControlEvent(n);
     } catch (err) {
       // Backstop: one malformed event must not take down the pane's event
       // handling for the rest of the session (mirrors the sidecar's

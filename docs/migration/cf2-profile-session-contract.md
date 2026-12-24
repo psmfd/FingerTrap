@@ -706,8 +706,10 @@ The existing size limit, digest, staging file, journal and atomic move cover
 the whole branch. A journal acknowledgement never resubmits the prompt.
 
 The UI keeps the layout slot but allocates a fresh RPC session ID per launch.
-Only a current exited RPC pane can be replaced. Events and exits route
-through live launch IDs. Closing or retiring a launch removes its route.
+Only a current exited RPC pane can be replaced. Exit suppresses duplicate
+notices and control actions. Queued transcript events can still reach the
+original pane until close or replacement removes its route. Replacing only
+the affected DOM node keeps the sibling composer focused.
 
 Run `pnpm --dir src-ui install --frozen-lockfile --ignore-scripts` then
 `python3 scripts/ci/qualify_pi_recovery.py --with-ui` with Node 24 and .NET 10.
