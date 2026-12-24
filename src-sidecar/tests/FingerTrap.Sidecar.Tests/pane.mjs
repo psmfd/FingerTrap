@@ -1,4 +1,5 @@
 // Test-only managed launcher. The fixture supplies the trusted receiver source.
+import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
@@ -27,15 +28,23 @@ try {
             const history = receive(receipt, bytes.subarray(split + 1));
             const data = { nonce, receipt: history.receipt };
             if (type === "turn") {
-                // The host authorizes only the user's text. The synthetic assistant
-                // reply verifies completion but never becomes a storage proposal.
                 const turn = await history.runOfflineTurn(root);
                 const text = turn.at(-2)?.content[0]?.text;
                 if (turn.at(-2)?.role !== "user" || text !== "Offline turn" ||
                     turn.at(-1)?.role !== "assistant" || turn.at(-1)?.content[0]?.text !== "Offline reply" ||
                     history.pendingEntries().length !== 0) throw new Error();
                 history.appendUserText(text);
-                [data.proposal] = history.pendingEntries();
+                const [user] = history.pendingEntries();
+                data.proposal = user;
+                if (command.complete) {
+                    const message = turn.at(-1);
+                    data.proposal = [user, {
+                        type: "message", id: randomUUID(), parentId: user.id,
+                        timestamp: new Date(message.timestamp).toISOString(), message,
+                    }];
+                    console.log(JSON.stringify({ type: "message_start",
+                        message: { role: "user", content: "retired marker", timestamp: 1 } }));
+                }
             } else {
                 reader = await history.openReadOnlySession(root);
             }

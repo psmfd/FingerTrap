@@ -5836,3 +5836,105 @@ PTY smoke, UI, Rust and repository checks passed. Next verify draft CI
 and all six results with python3 scripts/ci/qualify_pi_recovery.py.
 Only the test receiver revision changed. Production and activation remain
 deferred. See the [plan](plan-201.html) and [contract](cf2-profile-session-contract.md).
+
+## CF-3w · 2026-12-24 · #201 post-commit recovery and pane rebinding
+
+[Pi #88](https://github.com/psmfd/pi/pull/88) merged at 410bb77 after clean CodeRabbit review. CF-3w [FingerTrap draft #283](https://github.com/psmfd/FingerTrap/pull/283) at 9d033b7 targets dev. It uses the merged test receiver and two real RPC pane services. After commit the writer dies, one replacement is invalidated and a second binds the same pane ID. The authorized user message is recovered once without replay. Generation checks are in the private adapter. Assistant persistence, UI event routing and production resume remain open.
+
+Local clean run 62/62. Full sidecar passed 511 with 12 skipped. Next
+verify gh pr checks 283 --repo psmfd/FingerTrap and the sixth named result.
+Keep production pins and activation deferred.
+
+## CF-3w · 2026-12-24 · #201 post-commit recovery and pane rebinding
+
+[Pi #88](https://github.com/psmfd/pi/pull/88) merged at 410bb77 after clean CodeRabbit review. CF-3w [FingerTrap draft #283](https://github.com/psmfd/FingerTrap/pull/283) at 9d033b7 targets dev. It uses the merged test receiver and two real RPC pane services. After commit the writer dies, one replacement is invalidated and a second binds the same pane ID. The authorized user message is recovered once without replay. Generation checks are in the private adapter. Assistant persistence, UI event routing and production resume remain open.
+
+All 24 draft checks passed. [Recovery CI](https://github.com/psmfd/FingerTrap/actions/runs/51606316760/job/159507199603) verified 62/62 with zero skips. Next review #283 and repeat the recovery check on integrated dev before advancing.
+Run gh pr checks 283 --repo psmfd/FingerTrap. Local clean suite passed
+62/62. Full sidecar passed 511 with 12 skipped. No production activation
+or runtime pin change. See [plan](plan-201.html).
+
+## CF-3w · 2026-12-24 · #201 post-commit recovery and pane rebinding
+
+PR #283 merged to dev at cb6603bd4f57516357e0f650d303415dc8195007 after clean
+CodeRabbit review of 9d033b7. Check integrated run 51609540766, all six
+recovery results and macOS runner cleanup. Next assess delayed events and
+assistant persistence under #201. No runtime pin or activation changes.
+
+## CF-3w · 2026-12-24 · #201 post-commit recovery and pane rebinding
+
+[FingerTrap #283](https://github.com/psmfd/FingerTrap/pull/283) merged to dev at cb6603b. The tree matches 9d033b7 reviewed by CodeRabbit. [Integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51609540766/job/159518101048) passed 62/62 with zero skips, including all six required cases against Pi #88. The committed user message survived writer death and a failed replacement exactly once. Generation checks are in the private test adapter.
+
+Remaining checks on run 51609540766 include macOS workers. Verify their
+results and cleanup. Next qualify atomic persistence of a complete synthetic user and assistant turn. Simulate interruption before and after publication, reopen and verify one pair without replay. Keep the current user-only validation strict. Separately test delayed events and exits from a retired RPC launch against its replacement before enabling managed UI resume. Production and pins remain unchanged.
+
+## CF-3w · 2026-12-24 · #201 post-commit recovery and pane rebinding
+
+[FingerTrap #283](https://github.com/psmfd/FingerTrap/pull/283) merged to dev at cb6603b. The tree matches 9d033b7 reviewed by CodeRabbit. [Integrated recovery](https://github.com/psmfd/FingerTrap/actions/runs/51609540766/job/159518101048) passed 62/62 with zero skips, including all six required cases against Pi #88. The committed user message survived writer death and a failed replacement exactly once. Generation checks are in the private test adapter.
+
+[Integrated dev CI](https://github.com/psmfd/FingerTrap/actions/runs/51609540766) passed 15/15 on the first attempt. All four macOS workers completed and cleaned up.
+Reproduce with python3 scripts/ci/qualify_pi_recovery.py.
+Next qualify atomic persistence of a complete synthetic user and assistant turn. Simulate interruption before and after publication, reopen and verify one pair without replay. Keep the current user-only validation strict. Separately test delayed events and exits from a retired RPC launch against its replacement before enabling managed UI resume.
+Keep production activation and runtime pin changes deferred.
+
+## CF-3x · 2026-12-24 · #201 complete turn recovery
+
+Approved order on feat/201-complete-turn-recovery from dev cb6603b.
+CF-3x atomically persist a validated user and assistant pair. Test rejection
+of partial, malformed and replayed messages and restart recovery. CF-3y
+isolate UI RPC launches from delayed events and exits. CF-3z combine
+interruption, restart, persistence and routing proof. Use Pi #88 offline
+and leave production activation and runtime pins unchanged.
+
+## CF-3x · 2026-12-24 · #201 complete turn recovery
+
+CF-3x ac75116 committed locally. The initial complete and tamper cases
+failed with the legacy parser. All 13 tests now pass, including the
+unchanged source, one publication, restart, rejected replay and malformed
+inputs. Next CF-3y adds launch-specific RPC routing in the UI. No activation.
+
+## CF-3y · 2026-12-24 · #201 complete turn recovery
+
+CF-3y will retain the layout identity while allocating a fresh wire ID
+for each replacement. Verify retired events, duplicate exits, focus and
+sibling isolation with the real PaneRegistry and RpcPaneContent. Then
+combine with Pi-backed recovery under CF-3z.
+
+## CF-3y · 2026-12-24 · #201 complete turn recovery
+
+CF-3y committed as 15a01d6. A new registry test failed on the missing
+replacement operation and passed after introducing launch-specific routing.
+All 115 UI tests passed along with lint, typecheck and build. No IPC schema
+change. Next exercise this path with recovered messages and retired events.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+CF-3z combines the complete-turn contract and replacement routing. Test
+abrupt writer death at staging and after publication, verify the Pi #88
+messages on restart, and replay captured retired RPC notifications through
+the UI registry. Require named CI evidence. Keep production resume off.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+CF-3z red. After correcting a static-helper analyzer error, the new
+CompleteTurn_RebindsAfterCommitWithoutReplay failed at host preflight
+against the user-only launcher. Next submit the actual offline Pi response
+with its user entry and verify both crash boundaries and UI delivery.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+All 76 browser cases passed without skips against the local Pi #88 tree.
+The staging crash exposed only the original. After publication both linked
+entries matched exactly. Pi restored the offline answer once after failed
+rebinding. Next replay the temporary trace through the UI and enforce both
+reports in CI.
+
+## CF-3z · 2026-12-24 · #201 complete turn recovery
+
+CF-3x through CF-3z qualify atomic storage of a completed plain-text pair and launch-specific UI routing. An interrupted save exposes only the original history or one linked pair. After writer death and a failed replacement, the next reader restored both messages once. The UI replay ignored the retired event and both exit notifications. The replay uses a synthetic Pi session and mocked WebView transport. Production activation and runtime pins remain deferred.
+
+Local verification passed with python3 scripts/ci/qualify_pi_recovery.py --with-ui
+(76 browser cases, no skips, seven named cases and one required UI replay).
+Full sidecar 525 passed, 12 skipped. UI 115 passed, lint, types and build
+passed. Repository checks, actionlint, Rust fmt and Clippy, PTY smoke passed.
+Next push feat/201-complete-turn-recovery and inspect the draft CI results.

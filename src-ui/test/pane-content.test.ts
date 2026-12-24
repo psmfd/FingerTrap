@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // jsdom does not reliably provide requestAnimationFrame; markDirty's
@@ -308,3 +309,50 @@ describe('RPC launch identity', () => {
     registry.close(sibling.sessionId);
   });
 });
+
+// Only the combined CI runner supplies this ephemeral sidecar trace.
+const tracePath = process.env.FT_TEST_PANE_TRACE;
+if (tracePath) {
+  it('renders one recovered Pi turn after interrupted replacements', async () => {
+    const trace = JSON.parse(readFileSync(tracePath, 'utf8'));
+    const { writerExit, retiredExit, replacement, delayedEvent, messages } = trace;
+    expect(delayedEvent.sessionId).toBe(writerExit.sessionId);
+    expect(delayedEvent.eventType).toBe('message_start');
+    expect(new Set([writerExit.sessionId, retiredExit.sessionId, replacement]).size).toBe(3);
+    const registry = new PaneRegistry(document.createElement('div'), vi.fn());
+    const uuid = vi.spyOn(crypto, 'randomUUID');
+    try {
+      uuid.mockReturnValueOnce(writerExit.sessionId);
+      const writer = await registry.open({ kind: 'pi-rpc' });
+      registry.handleRpcExit(writerExit);
+      uuid.mockReturnValueOnce(retiredExit.sessionId);
+      const retired = await registry.replaceExitedRpc(writer);
+      registry.handleRpcExit(retiredExit);
+      uuid.mockReturnValueOnce(replacement);
+      vi.mocked(api.rpcGetMessages).mockResolvedValueOnce({
+        success: true,
+        data: { messages },
+      } as never);
+      const current = await registry.replaceExitedRpc(retired, {
+        sessionPath: '/synthetic/fixture',
+      });
+      expect(current.rpcLaunchId).toBe(replacement);
+      expect(api.rpcGetMessages).toHaveBeenCalledWith({ sessionId: replacement });
+      const append = vi.spyOn(current.content as RpcPaneContent, 'appendEvent');
+      registry.handleRpcEvent(delayedEvent);
+      registry.handleRpcExit(writerExit);
+      registry.handleRpcExit(retiredExit);
+      expect(append).not.toHaveBeenCalled();
+      expect(current.state).toBe('running');
+      await vi.waitFor(() => {
+        const text = current.content.container.textContent ?? '';
+        expect(text.match(/Offline turn/g)).toHaveLength(1);
+        expect(text.match(/Offline reply/g)).toHaveLength(1);
+        expect(text).not.toContain('retired marker');
+      });
+      registry.close(current.sessionId);
+    } finally {
+      uuid.mockRestore();
+    }
+  });
+}

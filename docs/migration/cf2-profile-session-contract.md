@@ -695,3 +695,27 @@ IPC, the WebView, PTY resume and the runtime pin remain unchanged. Further
 work must cover delayed UI events during replacement, assistant persistence
 and cancellation in the assembled client. This test grants no production
 launch or replay authority.
+
+## CF-3x through CF-3z · Complete offline turns and replacement events
+
+The trusted host opts into a pair with an expected provider and model.
+It verifies a user entry for the authorized prompt and a completed assistant
+entry linked to that user. Only plain-text blocks with thinking off and a
+normal stop are qualified. The user-only contract still accepts one entry.
+The existing size limit, digest, staging file, journal and atomic move cover
+the whole branch. A journal acknowledgement never resubmits the prompt.
+
+The UI keeps the layout slot but allocates a fresh RPC session ID per launch.
+Only a current exited RPC pane can be replaced. Events and exits route
+through live launch IDs. Closing or retiring a launch removes its route.
+
+Run `pnpm --dir src-ui install --frozen-lockfile --ignore-scripts` then
+`python3 scripts/ci/qualify_pi_recovery.py --with-ui` with Node 24 and .NET 10.
+The managed recovery job requires seven named browser cases, no skips and
+a passing UI replay. The process test kills the writer during staging and
+during recovery of a published pair. The Pi #88 fixture wraps its offline
+reply in a linked entry, kills the RPC writer after publication, then retires
+a failed replacement. A temporary trace carries recovered messages, a
+deliberately delayed event and exits into a real registry with mocked IPC.
+No trace is uploaded. This does not qualify live providers, tool calls,
+native WebView transport or cancellation in the assembled application.
