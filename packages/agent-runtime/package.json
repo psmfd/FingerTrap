@@ -19,7 +19,7 @@
     "typebox": "1.4.10"
   },
   "devDependencies": {
-    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.11.0",
     "@types/node": "26.6.12",
     "eslint": "9.39.5",
     "eslint-plugin-security": "4.2.1",
